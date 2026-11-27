@@ -1,11 +1,11 @@
 package com.minusflow.kidfort.ui.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** All destinations. Parent bottom nav uses exactly 5 buttons. */
@@ -29,8 +29,8 @@ sealed class Screen(val route: String) {
 /** The 5 parent bottom-navigation buttons, in order. */
 enum class BottomNavItem(val route: String, val label: String, val icon: ImageVector) {
     HOME(Screen.ParentHome.route, "Home", Icons.Filled.Home),
-    SCREEN_TIME(Screen.ScreenTime.route, "Screen Time", Icons.Filled.Schedule),
-    APPS(Screen.Apps.route, "Apps", Icons.Filled.Apps),
+    SCREEN_TIME(Screen.ScreenTime.route, "Screen Time", Icons.Filled.DateRange),
+    APPS(Screen.Apps.route, "Apps", Icons.Filled.List),
     LOCATION(Screen.Location.route, "Location", Icons.Filled.LocationOn),
     ALERTS(Screen.Alerts.route, "Alerts", Icons.Filled.Notifications)
 }

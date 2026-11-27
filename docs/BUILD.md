@@ -1,5 +1,14 @@
 # KidFort build route, final scaffold
 
+## Cloud build history, 27 Nov 2026
+
+- Repo minusflowofficial/KidFort, branch main. All 67 scaffold files pushed, commit 9f825f27. Workflow .github/workflows/android.yml added via the GitHub website, commit e1656df.
+- Run #1 failed in 23s at Set up Android SDK: android-actions/setup-android tried to install a package called tools that no longer exists. Fixed in commit 3330da2 by using the runner preinstalled SDK via sdkmanager.
+- Run #2 failed at :app:compileDebugKotlin in 3m 17s, total run 3m 52s, no APK. A browser report of the log claimed the error was AppInfo.kt:20:22, function getTotalTimeSeconds missing from com.kidfort.app.data.model.AppInfo. That claim is NOT verified: no AppInfo.kt, no getTotalTimeSeconds, and no com.kidfort.app package exist in the local project or in the GitHub repo (code search returns 0 matches). Do not trust that path; it looks like a misread log.
+- Real compile error found by full audit of all 44 Kotlin files: ui/navigation/Navigation.kt imports androidx.compose.material.icons.Icons and Icons.Filled.Home, Schedule, Apps, LocationOn, Notifications, but no Material Icons dependency existed in app/build.gradle.kts or the version catalog, and Material 3 1.3.0 (Compose BOM 2024.09.00) no longer bundles the icons library. That is an unresolved reference at compileDebugKotlin. Fixed by adding androidx.compose.material:material-icons-extended 1.7.2 to gradle/libs.versions.toml (materialIcons version) and implementation(libs.androidx.material.icons.extended) in app/build.gradle.kts. The fix was NOT verified by a build: no JDK or Gradle exists in this sandbox, so the next cloud build must confirm it.
+- Other audit findings: no other undefined functions, properties, imports, Room DAO mismatches, or data-class field mismatches were found in the 44 Kotlin files or the 6 test files. Cross-package name collisions exist only as same names in different packages (PairingCode in util vs data.local, ScreenTime in util vs Screen in navigation, Subscription in util vs Screen in navigation); every use resolves unambiguously, and Repositories.kt aliases the util PairingCode as PairingRules. No fix needed there.
+- Unverified without a build: whether material-icons-extended 1.7.2 resolves, whether the lambda CircularProgressIndicator overload in Components.kt is accepted by material3 1.3.0 (both overloads are listed in the current Material 3 API reference), and whether AGP 8.5.2 accepts compileSdk 36 (warning expected). Check the next run log for these.
+
 ## Final scaffold status
 
 No GitHub, no cloud build, no APK build, no downloads, at the owner request.

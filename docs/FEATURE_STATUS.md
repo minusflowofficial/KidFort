@@ -10,6 +10,17 @@ reading them. It does not mean verified running.
 Project: KidFort, package com.minusflow.kidfort, native Kotlin,
 Play Store track only, visible and transparent.
 
+## Cloud build status, 27 Nov 2026
+
+Run #1 failed at Set up Android SDK (package tools not found), fixed
+in commit 3330da2. Run #2 failed at :app:compileDebugKotlin in
+3m 17s, no APK. Full audit found one real compile error: Navigation.kt
+used Material Icons with no icons dependency declared; fixed by adding
+material-icons-extended 1.7.2. The fix is NOT verified by a build yet.
+A browser log report claiming AppInfo.kt / getTotalTimeSeconds /
+com.kidfort.app was checked and is false: no such file, function, or
+package exists locally or in the repo. See docs/BUILD.md.
+
 ## Status key
 
 - Done in code: screen, logic and callers exist in code, reviewed by reading.
