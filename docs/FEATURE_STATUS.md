@@ -1,0 +1,118 @@
+# KidFort, final scaffold, feature status
+
+Honest status, PRD Section 13 method: a feature is Done only when its
+screen, logic and callers are checked in code and exercised running.
+Nothing in this scaffold has been run on a device or emulator, so
+nothing here is claimed as tested running. Done in code means the
+screen, the logic and the callers exist in code and were reviewed by
+reading them. It does not mean verified running.
+
+Project: KidFort, package com.minusflow.kidfort, native Kotlin,
+Play Store track only, visible and transparent.
+
+## Status key
+
+- Done in code: screen, logic and callers exist in code, reviewed by reading.
+- Partial: logic or UI exists and is wired to real state, but a named
+  piece is still missing, usually on-device enforcement or backend sync.
+- UI-only: screen exists, the real action needs the backend, Play
+  Billing, or a device service that is not wired yet.
+- Missing: not in code in this scaffold.
+- Excluded: deliberately not built for the Play track.
+
+## P0 features, Play track, audited
+
+| ID | Feature | Status | Note |
+| --- | --- | --- | --- |
+| FR-02 | Visible protected mode | Done in code | Child screen, time remaining, SOS, works at limit |
+| FR-03 | Uninstall protection | Partial | Device Admin force-lock only, tamper detection. Full block impossible on a normal Play install |
+| FR-04 | Tamper alerts | Partial | Clock, admin, permission, force-stop detection logic, alert creation wired, delivery via sync queue placeholder |
+| FR-05 | Parent lock, PIN plus biometrics | Partial | PIN salted hash, PIN first, BiometricPrompt separate. Not run |
+| FR-07 | Remote lock and unlock | Partial | Lock state plus DevicePolicyManager lockNow, sync queue placeholder |
+| FR-08 | Daily screen-time limit, enforced | Partial | Logic and restrictionNow wired. EnforcementWorker computes, does not force-stop apps yet |
+| FR-10 | Usage statistics | Partial | UsageStatsHelper written. Dashboard top apps are still labelled sample until wired to Room on device |
+| FR-11 | Usage history | Done in code | Room daily_usage, recentUsage, totals by day |
+| FR-12 | Bedtime mode, enforced | Partial | Window logic plus toggle wired to real state. Enforcement action not yet |
+| FR-13 | School mode, enforced | Partial | Window and allowed-apps logic wired to real state. Enforcement action not yet |
+| FR-15 | Block and allow list | Partial | Toggle wired to state and Room AppRule. Foreground block not yet |
+| FR-16 | Block screen | Done in code | Screen names the app. Caller is the foreground check, not yet wired |
+| FR-17 | Install approval | Partial | Real app name and package model, approve and reject state, sync queue placeholder. Backend sync UI-only |
+| FR-20 | Web filter, DNS VPN | Partial | Keyword and category logic done. VpnService skeleton only, no DNS parsing or forwarding |
+| FR-21 | Keyword blocking | Partial | Hostname matching logic done. Enforcement via VPN missing |
+| FR-23 | SafeSearch forcing | Partial | Logic done for Google, Bing, Yahoo. Enforcement via VPN missing |
+| FR-24 | Internet pause | Partial | Pause state wired. Filter start with consent is stated, VPN missing |
+| FR-26 | Safety alerts, honestly scoped | Done in code | Feed from KidFort rules only, no message scanning claim |
+| FR-29 | Live location | Partial | Service skeleton, last known only. Background refresh not implemented |
+| FR-30 | Safe zones | Done in code | Create, edit, delete with name, point, radius, enter and leave events. Map point picking is a later step |
+| FR-32 | SOS button | Partial | Works at limit, alert plus sync queue. Delivery needs backend |
+| FR-34 | Real pairing | Partial | Format, 10 minute expiry, single-use local check. Backend verify UI-only |
+| FR-35 | Multiple children | Partial | Add with plan cap enforced in repository and ViewModel. Cap is 1, 3 or 5 by plan |
+| FR-36 | Parent dashboard | Done in code | Ring matches the numbers, Lock Now, Internet Pause, sync status |
+| FR-38 | Alerts feed | Done in code | SOS, geofence, blocked web, tamper, low-battery feed, mark as read |
+| FR-39 | Feature on and off switches | Partial | Web filter, location, bedtime, school, study toggles in real state. Child honours via sync, sync UI-only |
+| FR-40 | Subscription in the app | UI-only | Screen, 3 plans, product IDs, restore, Play management link. No Play Billing wiring yet |
+
+## P1 features, Play track, audited
+
+| ID | Feature | Status | Note |
+| --- | --- | --- | --- |
+| FR-06 | Forgot PIN | Partial | Reset after website verification is described in Settings, local reset path is a placeholder until the API is connected |
+| FR-09 | Per-app time limits | Partial | Limit logic and UI wired to real state. Enforcement action not yet |
+| FR-14 | Study mode and reward time | Partial | Reward minutes wired, study packages state wired. Real app picker is a later step |
+| FR-22 | Category blocking | Partial | Logic done, server list needs backend. Hardcoded starter list is not used as the launch list |
+| FR-25 | Blocked-attempt counter | Partial | Counter in state and in weekly reports. Counting from VPN traffic needs the VPN service |
+| FR-31 | Location history | Done in code | Room location_history, trail grouped by day, UI shows the trail. Live points need a device |
+| FR-33 | Low-battery alert | Partial | Logic at below 15 percent plus alert creation wired. System battery broadcast receiver is not wired yet |
+| FR-37 | Weekly reports | Done in code | Real report from stored rows: totals by day, totals by app, blocked attempts, alerts. No sentence report |
+
+## P2 features
+
+FR-18 uninstall requests and FR-19 in-app purchase block are Missing
+in this scaffold. FR-27 social and message monitoring and FR-28 call
+and SMS safety are deliberately excluded from the Play track, as in
+the PRD. FR-01 hidden child mode is deliberately excluded from the
+Play track.
+
+## What is complete in code in this final scaffold
+
+- Project scaffold, version catalog, Gradle wrapper properties, minSdk 26, target and compileSdk 36
+- Onboarding, Parent PIN setup and unlock scaffold, Child pairing-code entry
+- Permission checklist UI
+- 5-button parent bottom navigation: Home, Screen Time, Apps, Location, Alerts, with 300 ms slide and fade transitions
+- Home dashboard, Screen Time, Apps, Location, Alerts screens, Child protected screen, Block screen, Settings, Subscription screen
+- Room database v2: children, daily_usage, alerts, safe_zones, app_rules, pairing_codes, location_history, install_requests, sync_queue
+- Usage history storage and real weekly report generation
+- Location history storage and trail by day
+- Safe zones create, edit, delete, enter and leave events
+- Per-app limits, bedtime, school and study modes wired to real state, reward time
+- Install approval model and approve and reject state, with sync queue placeholder
+- Parent registration: profile photo placeholder, ID verification consent, status and deletion path, PIN plus BiometricPrompt
+- Subscription screen: Basic 1 child, Premium Family 3, Premium Plus 5, product IDs kidfort_basic_monthly and yearly, and the premium family and plus IDs, restore button, Play management link, owner API settings placeholder
+- Alerts feed, tamper alerts, low-battery logic, SOS queueing
+- Glassmorphism polish: frosted cards, red gradient buttons, spring progress ring, card entrance, button press scale to 0.96
+- Unit tests: 40 tests in 6 files, reviewed by reading, not run
+
+## What is UI-only or missing, and why
+
+- Cross-device pairing verification: needs POST /v1/pairing/verify on a deployed backend
+- Rule, request and alert sync: queue exists in Room, delivery needs the backend
+- VPN DNS filter: service and consent exist, DNS parsing and forwarding are not implemented
+- Live location background refresh: service exists, refresh is not implemented
+- Enforcement force-stop and foreground block: worker computes the state, the action is not wired until on-device verification
+- UsageStats wiring to the dashboard: helper is written, dashboard top apps are still labelled sample
+- Subscription purchase: no Play Billing wiring, products do not exist in Play Console yet
+- Map point picking for safe zones: name and radius are stored, map picking is a later step
+- Profile photo picker: button is present, picker wiring is a later step
+- Battery broadcast receiver: low-battery logic exists, the system trigger is not wired yet
+
+## Deliberately excluded, Play track
+
+- Hidden child mode (FR-01), hidden icon, disguised name, secret dial code
+- SMS, call content, and social-media message reading (FR-27, FR-28)
+- Telephony permissions
+- Full uninstall blocking on a normal install, see UninstallProtection.kt
+
+## Visibility split
+
+- Play: always visible, VisibilityPolicy.isChildVisible(PLAY, *) returns true
+- Direct APK only: parent-controlled visibility flag, default visible, explicit consent, never merged into the Play build

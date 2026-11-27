@@ -1,0 +1,42 @@
+package com.minusflow.kidfort.util
+
+/**
+ * Pure screen-time logic, unit tested in ScreenTimeTest.
+ * A limit is enforced, not only displayed: at the limit, non-essential
+ * use stops (PRD FR-08). This class only computes the numbers; the
+ * enforcer in the enforcement package acts on the result.
+ */
+object ScreenTime {
+    /** Minutes remaining, never below zero. Reward minutes add to the day. */
+    fun minutesRemaining(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Int =
+        (limitMinutes + rewardMinutes - usedMinutes).coerceAtLeast(0)
+
+    /** True when the child has reached the daily limit. */
+    fun isAtLimit(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Boolean =
+        usedMinutes >= limitMinutes + rewardMinutes
+
+    /** Progress 0.0 to 1.0 for the dashboard ring. Matches the numbers exactly. */
+    fun progressFraction(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Float {
+        val total = (limitMinutes + rewardMinutes).coerceAtLeast(1)
+        return (usedMinutes.toFloat() / total).coerceIn(0f, 1f)
+    }
+
+    /** True when [nowMinutes] is inside the bedtime window, handling overnight windows. */
+    fun isBedtime(nowMinutes: Int, startMinutes: Int, endMinutes: Int): Boolean =
+        if (startMinutes <= endMinutes) nowMinutes in startMinutes until endMinutes
+        else nowMinutes >= startMinutes || nowMinutes < endMinutes
+
+    fun parseTimeToMinutes(time: String): Int {
+        val parts = time.split(":")
+        if (parts.size != 2) return 0
+        val h = parts[0].toIntOrNull() ?: 0
+        val m = parts[1].toIntOrNull() ?: 0
+        return (h * 60 + m).coerceIn(0, 1439)
+    }
+
+    fun formatMinutes(minutes: Int): String {
+        val h = minutes / 60
+        val m = minutes % 60
+        return if (h > 0) "${h}h ${m}m" else "${m}m"
+    }
+}

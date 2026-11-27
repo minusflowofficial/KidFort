@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, proper Urdu script with RTL. No Roman Urdu. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">ہوم</string>
+    <string name="screen_time">اسکرین ٹائم</string>
+    <string name="apps">ایپس</string>
+    <string name="location">مقام</string>
+    <string name="alerts">انتباہات</string>
+    <string name="settings">ترتیبات</string>
+    <string name="time_remaining">باقی وقت</string>
+    <string name="lock_now">ابھی لاک کریں</string>
+    <string name="pause_internet">انٹرنیٹ روکیں</string>
+    <string name="resume_internet">انٹرنیٹ بحال کریں</string>
+    <string name="sos">ایس او ایس: مجھے مدد چاہیے</string>
+    <string name="local_only">صرف مقامی موڈ</string>
+    <string name="protected_on">KidFort آن ہے</string>
+    <string name="blocked_app">یہ ایپ بلاک ہے</string>
+    <string name="no_alerts">ابھی کوئی انتباہ نہیں ہے۔</string>
+    <string name="no_zones">ابھی کوئی محفوظ زون نہیں ہے۔</string>
+</resources>

@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+build/
+app/build/
+*.apk
+*.aab
+gradle/wrapper/gradle-wrapper.jar
+# Never commit: keystore, backend URLs with secrets, API keys
+*.jks
+*.keystore
