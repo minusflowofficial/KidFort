@@ -7,8 +7,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,11 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
@@ -60,7 +64,8 @@ import kidfort.rarestudio.com.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 
 // Starting screens, structural clone of RareVid's SplashScreen and
-// SignInScreen layout: black splash with a 180.dp logo mark, then
+// SignInScreen layout: black splash with the real KidFort logo on a
+// white card, then
 // 28.dp horizontal padding, back arrow, 48.dp spacer, headlineLarge
 // Bold title, muted titleMedium subtitle, 32.dp spacer, 28.dp-radius
 // fields, 14.dp gaps, 56.dp pill buttons, an "or" divider and a
@@ -72,7 +77,7 @@ private fun fadeEnter(delay: Int) =
 
 /**
  * Splash, cloned from RareVid SplashScreen: black background, centred
- * 180.dp logo mark, app name in headlineMedium below it, muted
+ * real KidFort logo on a white card, app name in headlineMedium below it, muted
  * subtitle below that, auto-navigates after about 2 seconds. The logo
  * scales in with a spring and the texts fade in, all under 300 ms.
  */
@@ -99,19 +104,25 @@ fun SplashScreen(onFinished: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Real KidFort logo on a white card: the logo artwork has a
+        // white background, so it sits on white even though the splash
+        // canvas stays dark. The spring scale entrance is unchanged.
         Box(
             modifier = Modifier
-                .size(180.dp)
+                .fillMaxWidth(0.85f)
                 .scale(logoScale)
                 .clip(RoundedCornerShape(28.dp))
-                .background(KidFortRed),
+                .background(Color.White)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.Shield,
+            Image(
+                painter = painterResource(id = R.drawable.kidfort_logo),
                 contentDescription = "KidFort",
-                tint = Color.White,
-                modifier = Modifier.size(90.dp)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2172f / 724f)
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -206,6 +217,26 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
         Spacer(Modifier.height(48.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
             Column {
+                // Small KidFort logo on a white card at the top, same
+                // white-artwork reason as Splash. Fades in with the title.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.kidfort_logo),
+                        contentDescription = "KidFort",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(2172f / 724f)
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
                 Text(
                     "Welcome to KidFort",
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
