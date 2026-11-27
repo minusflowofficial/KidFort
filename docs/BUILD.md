@@ -192,6 +192,76 @@ Still needs: a cloud build and emulator screenshots of Home and
 Settings in Dark, Light and System to verify both themes visually.
 A static check cannot prove that.
 
+## Under Maintenance style and starting animations, 28 Nov 2026
+
+The user asked if the starting screen has proper animations, and to
+copy RareVid's Under Maintenance style too.
+
+Maintenance screen, layout copied from RareVid's
+MaintenanceScreen.kt, KidFort text only:
+- New ui/screens/MaintenanceScreen.kt, route "maintenance" in
+  Navigation.kt, wired in MainActivity.kt. Full-screen black canvas
+  #09090B with a top-to-bottom vignette gradient (#141418 to
+  #09090B). Back is blocked with BackHandler, like RareVid.
+- Hero, 260.dp tall: two crossed caution-tape bands, back band
+  +8 degrees, dim yellow #B89212, 42.dp tall; front band -9 degrees,
+  bright hazard yellow #F5C518, 48.dp tall. Each band is a yellow
+  ribbon with 45 degree black diagonal stripes and black trim lines
+  top and bottom, with a soft drop shadow. Centred locked padlock
+  medallion, 126.dp circle, yellow 2.dp border, dark inner circle,
+  white Lock icon 52.dp.
+- Bottom card: full width, 20.dp horizontal padding, 24.dp radius,
+  card #121215, 1.dp hairline border #14FFFFFF, 24.dp horizontal and
+  28.dp vertical padding, centred title "Under Maintenance"
+  headlineSmall SemiBold white, message bodyMedium grey #A1A1AA,
+  24.dp spacer, then a 52.dp white pill Retry button with black
+  titleMedium SemiBold text, or a checking state with a 20.dp
+  CircularProgressIndicator and "Checking status" muted text.
+  Footer: "KidFort", muted #63636B, 12.sp Medium, 0.6 letter
+  spacing.
+- Entrance animations, all 250 ms or less: tape bands slide in
+  from opposite sides (250 ms, 0 and 50 ms delay), padlock scales
+  in with a spring from 0.8x, card fades and slides up at 150 ms,
+  footer fades in at 300 ms.
+- Preview: DataStore key "maintenance_mode" in KidFortPreferences,
+  maintenanceMode in KidFortUiState, setMaintenanceMode in the
+  ViewModel, default false. Settings has a "Maintenance mode
+  (preview)" Switch card; turning it on opens the Maintenance
+  screen at once. Splash also routes to Maintenance instead of
+  Onboarding when the flag is true. Retry shows the checking state
+  for 1.2 seconds, turns the flag off, and goes to Onboarding.
+
+Starting animations, verified and tightened:
+- Screen transitions in MainActivity: 250 ms slide plus fade.
+- Splash: logo scales in with a spring from 0.8x; name and
+  "MinusFlow" subtitle fade plus slide up, 250 ms at 100 ms delay;
+  auto-navigates after 2000 ms.
+- Onboarding: title and subtitle fade in at 0 ms, buttons and
+  "or" divider at 150 ms, trust line at 300 ms. The shared
+  fadeEnter was 400 ms and is now 250 ms, matching the fast
+  animation style used everywhere else.
+- PIN setup and unlock: title and subtitle at 0 ms, PIN dots and
+  field and buttons at 150 ms (250 ms fades); back arrow now fades
+  plus slides in at 250 ms instead of appearing as a hard cut.
+- PIN dots pop to 1.25x with a spring when a digit is entered;
+  bottom-nav icons scale to 1.15x when selected; primary buttons
+  press to 0.96.
+
+Files changed: new ui/screens/MaintenanceScreen.kt,
+ui/navigation/Navigation.kt (Maintenance route),
+MainActivity.kt (Maintenance destination, Splash routing,
+Settings wiring), data/local/Preferences.kt (maintenance_mode
+key), ui/KidFortViewModel.kt (maintenanceMode state),
+ui/screens/SettingsScreens.kt (Maintenance preview Switch),
+ui/screens/OnboardingScreens.kt (fadeEnter 400 ms to 250 ms,
+back-arrow entrance).
+
+Still needs: a cloud build and emulator screenshots of the
+Maintenance screen (tape bands, padlock, card, Retry, checking
+state), Splash, Onboarding and the PIN screens to verify the
+animations and the new layout visually. A static check cannot
+prove that.
+
 ## Package rename, animations, working permissions, Profile, 28 Nov 2026
 
 Package renamed at the user's request from `com.minusflow.kidfort` to

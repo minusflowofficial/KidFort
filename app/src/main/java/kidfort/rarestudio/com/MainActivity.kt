@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.navigation.BottomNavItem
 import kidfort.rarestudio.com.ui.navigation.Screen
@@ -55,6 +58,7 @@ import kidfort.rarestudio.com.ui.screens.AppsScreen
 import kidfort.rarestudio.com.ui.screens.ChildHomeScreen
 import kidfort.rarestudio.com.ui.screens.HomeScreen
 import kidfort.rarestudio.com.ui.screens.LocationScreen
+import kidfort.rarestudio.com.ui.screens.MaintenanceScreen
 import kidfort.rarestudio.com.ui.screens.OnboardingScreen
 import kidfort.rarestudio.com.ui.screens.PairingCodeScreen
 import kidfort.rarestudio.com.ui.screens.PairingScreen
@@ -231,8 +235,34 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Splash.route) {
                 SplashScreen(
                     onFinished = {
-                        navController.navigate(Screen.Onboarding.route) {
+                        // Maintenance flag on: show the Maintenance
+                        // screen instead of Onboarding after Splash.
+                        val destination = if (state.maintenanceMode) {
+                            Screen.Maintenance.route
+                        } else {
+                            Screen.Onboarding.route
+                        }
+                        navController.navigate(destination) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(Screen.Maintenance.route) {
+                var isChecking by remember { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+                MaintenanceScreen(
+                    isChecking = isChecking,
+                    onRetry = {
+                        if (isChecking) return@MaintenanceScreen
+                        isChecking = true
+                        scope.launch {
+                            delay(1200)
+                            isChecking = false
+                            viewModel.setMaintenanceMode(false)
+                            navController.navigate(Screen.Onboarding.route) {
+                                popUpTo(Screen.Maintenance.route) { inclusive = true }
+                            }
                         }
                     }
                 )
@@ -311,7 +341,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     parentEmail = state.parentEmail,
                     planName = state.plan.name,
                     themePreference = state.themePreference,
-                    onThemePreferenceChange = { viewModel.setThemePreference(it) }
+                    onThemePreferenceChange = { viewModel.setThemePreference(it) },
+                    maintenanceMode = state.maintenanceMode,
+                    onMaintenanceModeChange = { viewModel.setMaintenanceMode(it) },
+                    onOpenMaintenance = { navController.navigate(Screen.Maintenance.route) }
                 )
             }
             composable(Screen.Profile.route) {

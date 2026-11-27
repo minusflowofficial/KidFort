@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,7 +66,10 @@ fun SettingsScreen(
     parentEmail: String = "",
     planName: String = "Basic",
     themePreference: String = "dark",
-    onThemePreferenceChange: (String) -> Unit = {}
+    onThemePreferenceChange: (String) -> Unit = {},
+    maintenanceMode: Boolean = false,
+    onMaintenanceModeChange: (Boolean) -> Unit = {},
+    onOpenMaintenance: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -196,6 +200,31 @@ fun SettingsScreen(
                     selected = themePreference == "system",
                     onClick = { onThemePreferenceChange("system") }
                 )
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Maintenance mode (preview)", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Show the Under Maintenance screen, copied from RareVid: caution tape, locked padlock and a Retry button. Back is blocked on that screen.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = maintenanceMode,
+                        onCheckedChange = { enabled ->
+                            onMaintenanceModeChange(enabled)
+                            if (enabled) onOpenMaintenance()
+                        }
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {

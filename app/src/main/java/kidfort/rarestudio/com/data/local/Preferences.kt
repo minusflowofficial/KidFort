@@ -25,6 +25,7 @@ class KidFortPreferences(private val context: Context) {
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
         val LANGUAGE = stringPreferencesKey("language") // en or ur
         val THEME = stringPreferencesKey("theme") // dark, light or system
+        val MAINTENANCE_MODE = booleanPreferencesKey("maintenance_mode")
         val PARENT_NAME = stringPreferencesKey("parent_name")
         val PARENT_EMAIL = stringPreferencesKey("parent_email")
     }
@@ -34,6 +35,8 @@ class KidFortPreferences(private val context: Context) {
     val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: "en" }
     /** Theme preference, "dark" by default (RareVid style). */
     val themePreference: Flow<String> = context.dataStore.data.map { it[THEME] ?: "dark" }
+    /** Maintenance mode preview flag, false by default. When true the app shows the Maintenance screen. */
+    val maintenanceMode: Flow<Boolean> = context.dataStore.data.map { it[MAINTENANCE_MODE] ?: false }
     /** Parent profile name and email, shown on the Profile screen. Empty until set. */
     val parentName: Flow<String> = context.dataStore.data.map { it[PARENT_NAME] ?: "" }
     val parentEmail: Flow<String> = context.dataStore.data.map { it[PARENT_EMAIL] ?: "" }
@@ -44,6 +47,9 @@ class KidFortPreferences(private val context: Context) {
     suspend fun setThemePreference(theme: String) {
         val value = when (theme) { "light", "system" -> theme else -> "dark" }
         context.dataStore.edit { it[THEME] = value }
+    }
+    suspend fun setMaintenanceMode(enabled: Boolean) {
+        context.dataStore.edit { it[MAINTENANCE_MODE] = enabled }
     }
     suspend fun setParentName(name: String) { context.dataStore.edit { it[PARENT_NAME] = name } }
     suspend fun setParentEmail(email: String) { context.dataStore.edit { it[PARENT_EMAIL] = email } }

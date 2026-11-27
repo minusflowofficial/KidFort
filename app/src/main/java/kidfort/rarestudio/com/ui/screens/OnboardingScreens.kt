@@ -68,7 +68,7 @@ import kotlinx.coroutines.delay
 // card, no pink gradients, no drop shadows. KidFort red is primary;
 // RareVid branding and video features are not copied.
 private fun fadeEnter(delay: Int) =
-    fadeIn(animationSpec = tween(400, delayMillis = delay))
+    fadeIn(animationSpec = tween(250, delayMillis = delay))
 
 /**
  * Splash, cloned from RareVid SplashScreen: black background, centred
@@ -142,20 +142,28 @@ fun SplashScreen(onFinished: () -> Unit) {
     }
 }
 
-/** SignIn-style back arrow, top-left, 28.dp icon in a 48.dp button. */
+/** SignIn-style back arrow, top-left, 28.dp icon in a 48.dp button. Fades in on entry instead of appearing as a hard cut. */
 @Composable
 private fun AuthBackButton(onBack: (() -> Unit)?) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        IconButton(
-            onClick = { onBack?.invoke() },
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(28.dp)
-            )
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(animationSpec = tween(250)) +
+            slideInVertically(animationSpec = tween(250), initialOffsetY = { it / 4 })
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+            IconButton(
+                onClick = { onBack?.invoke() },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }

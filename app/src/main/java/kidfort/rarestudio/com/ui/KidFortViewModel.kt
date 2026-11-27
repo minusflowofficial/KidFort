@@ -85,6 +85,8 @@ data class KidFortUiState(
     val syncQueue: List<SyncQueueItem> = emptyList(),
     /** Theme preference: "dark" (default), "light" or "system". */
     val themePreference: String = "dark",
+    /** Maintenance mode preview flag, false by default. */
+    val maintenanceMode: Boolean = false,
     /** Parent profile, stored in DataStore. Empty until the parent sets it on the Profile screen. */
     val parentName: String = "",
     val parentEmail: String = ""
@@ -130,6 +132,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         viewModelScope.launch {
+            prefs.maintenanceMode.collect { enabled ->
+                _state.update { it.copy(maintenanceMode = enabled) }
+            }
+        }
+        viewModelScope.launch {
             prefs.parentName.collect { name ->
                 _state.update { it.copy(parentName = name) }
             }
@@ -170,6 +177,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         val value = when (theme) { "light", "system" -> theme else -> "dark" }
         _state.update { it.copy(themePreference = value) }
         viewModelScope.launch { prefs.setThemePreference(value) }
+    }
+
+    /** Turns the Maintenance screen preview on or off, saved to DataStore. */
+    fun setMaintenanceMode(enabled: Boolean) {
+        _state.update { it.copy(maintenanceMode = enabled) }
+        viewModelScope.launch { prefs.setMaintenanceMode(enabled) }
     }
 
     /** Saves the parent profile name and email to DataStore. Shown on the Profile screen. */
