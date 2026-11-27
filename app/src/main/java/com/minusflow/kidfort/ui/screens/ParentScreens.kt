@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,17 +46,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.minusflow.kidfort.enforcement.LiveViewStatus
+import com.minusflow.kidfort.enforcement.liveViewStatusText
 import com.minusflow.kidfort.ui.KidFortViewModel
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
 import com.minusflow.kidfort.ui.components.KidFortCard
 import com.minusflow.kidfort.ui.components.KidFortFilterChip
+import com.minusflow.kidfort.ui.components.KidFortSecondaryButton
 import com.minusflow.kidfort.ui.components.KidFortTopBar
 import com.minusflow.kidfort.ui.components.OutlineButton
 import com.minusflow.kidfort.ui.navigation.Screen
 import com.minusflow.kidfort.ui.theme.KidFortRed
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 import com.minusflow.kidfort.util.ScreenTime
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 private data class HomeBanner(val title: String, val subtitle: String, val icon: ImageVector)
@@ -143,10 +149,14 @@ private fun HomeBigCardRow(
 fun HomeScreen(
     viewModel: KidFortViewModel,
     onNavigate: (String) -> Unit = {},
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onAddChild: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
+    var showAddChildForm by remember { mutableStateOf(false) }
+    var newChildName by remember { mutableStateOf("") }
+    var newChildAge by remember { mutableStateOf("10") }
     val banners = listOf(
         HomeBanner("Screen Time", "Set daily limits for your child", Icons.Filled.DateRange),
         HomeBanner("App Control", "Block or allow apps", Icons.Filled.List),
@@ -161,6 +171,12 @@ fun HomeScreen(
     }
     var chip by remember { mutableStateOf("All") }
     val banner = banners[slide]
+    val lastPoint = state.locationHistory.lastOrNull()
+    val lastSeenText = when {
+        state.lastSeenMillis != null -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(state.lastSeenMillis!!))
+        lastPoint != null -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(lastPoint.timestampMillis))
+        else -> "No data yet"
+    }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(
             title = "Home",
@@ -176,6 +192,143 @@ fun HomeScreen(
             }
         )
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            // Controls are at the TOP, always visible without
+            // scrolling. They were buried below Top apps before.
+            KidFortCard {
+                Text("Controls", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GradientButton(
+                        text = if (state.isLocked) "Unlock now" else "Lock Now",
+                        onClick = { if (state.isLocked) viewModel.unlockChild() else viewModel.lockNow() },
+                        modifier = Modifier.weight(1f)
+                    )
+                    KidFortSecondaryButton(
+                        text = if (state.internetPaused) "Resume internet" else "Pause internet",
+                        onClick = { viewModel.toggleInternetPause() },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                KidFortSecondaryButton(
+                    text = if (state.bedtimeEnabled) "Bedtime mode: On" else "Bedtime mode: Off",
+                    onClick = { viewModel.setBedtimeEnabled(!state.bedtimeEnabled) }
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Lock Now locks the child phone. Internet pause works through the web filter. If the filter is not running, the app starts it with consent instead of storing a pause that does nothing.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            if (showAddChildForm) {
+                KidFortCard {
+                    Text("Add Child", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Plan allows ${state.plan.childCap} children. You have ${state.children.size}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = newChildName, onValueChange = { newChildName = it },
+                        label = { Text("Child name") }, singleLine = true,
+                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = newChildAge, onValueChange = { if (it.all { c -> c.isDigit() }) newChildAge = it },
+                        label = { Text("Age") }, singleLine = true,
+                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    GradientButton(
+                        text = "Create child and show pairing code",
+                        onClick = {
+                            if (newChildName.isNotBlank()) {
+                                viewModel.addChild(newChildName.trim(), newChildAge.toIntOrNull() ?: 10)
+                                newChildName = ""
+                                showAddChildForm = false
+                                onAddChild()
+                            }
+                        },
+                        enabled = state.canAddChildNow
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    KidFortSecondaryButton(text = "Cancel", onClick = { showAddChildForm = false })
+                    if (!state.canAddChildNow) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Your plan is full. Upgrade the plan in Subscription to add another child.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            } else {
+                KidFortSecondaryButton(
+                    text = "Add Child",
+                    onClick = { showAddChildForm = true }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            // Live now: what the child is doing right now, from real
+            // stored data. Labels say what is live and what is
+            // last-known. Nothing here is invented.
+            KidFortCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(
+                                color = if (state.currentAppName != null) Color(0xFF22C55E) else Color(0xFFF59E0B),
+                                shape = CircleShape
+                            )
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Live now: ${child?.name ?: "No child yet"}", style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("Current app: ${state.currentAppName ?: "Unknown"}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Screen time today: ${ScreenTime.formatMinutes(state.usedMinutesToday)} used, ${ScreenTime.formatMinutes(state.remainingMinutes)} left",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    "Location: " + if (lastPoint != null) "${lastPoint.latitude}, ${lastPoint.longitude}" else "Not reported yet",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text("Battery: Not reported yet", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Last seen: $lastSeenText" + if (state.usageSource == "REAL") " (live usage data)" else " (last known, sample usage)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.height(12.dp))
+                when (state.liveViewStatus) {
+                    LiveViewStatus.NOT_REQUESTED -> GradientButton(
+                        text = "Request Live View",
+                        onClick = { viewModel.requestLiveView() }
+                    )
+                    LiveViewStatus.SHARING -> KidFortSecondaryButton(
+                        text = "Stop Live View",
+                        onClick = { viewModel.cancelLiveView() }
+                    )
+                    else -> KidFortSecondaryButton(
+                        text = "Cancel Live View request",
+                        onClick = { viewModel.cancelLiveView() }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    liveViewStatusText(state.liveViewStatus) + " Live View needs the child to accept the screen-share prompt and a backend connection. It does not stream in this build.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Spacer(Modifier.height(16.dp))
             Text(state.syncStatus, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(16.dp))
             Box(
@@ -254,6 +407,12 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(24.dp))
             Text("Top apps today", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (state.usageSource == "REAL") "Real usage from UsageStats." else "Sample data. Grant Usage Access in setup to see real usage.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
             Spacer(Modifier.height(12.dp))
             if (state.topApps.isEmpty()) {
                 Text("No usage yet today.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
@@ -270,13 +429,6 @@ fun HomeScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GradientButton(text = if (state.isLocked) "Unlock now" else "Lock Now", onClick = { if (state.isLocked) viewModel.unlockChild() else viewModel.lockNow() }, modifier = Modifier.weight(1f))
-                OutlineButton(text = if (state.internetPaused) "Resume internet" else "Pause internet", onClick = { viewModel.toggleInternetPause() }, modifier = Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("Internet pause works through the web filter. If the filter is not running, the app starts it with consent instead of storing a pause that does nothing.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -373,44 +525,91 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
     }
 }
 
-/** Button 3, Apps (PRD FR-15 to FR-17). Real installed-apps list UI. */
+/** Button 3, Apps (PRD FR-15 to FR-17, FR-18, FR-19).
+ * Real installed-apps list from PackageManager, with Block/Allow
+ * per app, per-app limits, install approval, and uninstall control.
+ * The old version only showed the 3 sample top apps. */
 @Composable
 fun AppsScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        viewModel.loadInstalledApps()
+        viewModel.loadUsageToday()
+    }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
             KidFortTopBar(title = "Apps")
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text("Block or allow apps from the installed-apps list. A blocked app shows the block screen when opened.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(
+                    "Block or allow apps from the real installed-apps list. A blocked app shows the block screen when opened.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (state.installedApps.isEmpty()) "Loading installed apps..." else "${state.installedApps.size} installed apps on this phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
                 Spacer(Modifier.height(16.dp))
             }
         }
-        items(state.topApps) { app ->
+        items(state.installedApps) { app ->
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(app.appName, style = MaterialTheme.typography.titleMedium)
                             Text(app.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                            Text(ScreenTime.formatMinutes(app.minutes) + " today", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                (if (app.minutes > 0) ScreenTime.formatMinutes(app.minutes) + " today. " else "") + if (app.isSystem) "System app." else "Installed app.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
                         }
-                        Switch(checked = !app.blocked, onCheckedChange = { viewModel.toggleAppBlocked(app.packageName) })
+                        Switch(checked = !app.blocked, onCheckedChange = { viewModel.toggleInstalledAppBlocked(app.packageName) })
                     }
                     Text(if (app.blocked) "Blocked" else "Allowed", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlineButton(
+                            text = "Limit 60m",
+                            onClick = { viewModel.setPerAppLimit(app.packageName, 60) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlineButton(
+                            text = "Uninstall",
+                            onClick = {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_DELETE,
+                                    android.net.Uri.parse("package:" + app.packageName)
+                                )
+                                context.startActivity(intent)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Uninstall opens the Android system prompt. The parent must confirm it there; a normal app cannot uninstall silently.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
                 }
             }
         }
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Spacer(Modifier.height(8.dp))
                 Text("Per-app limits", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Text("Set a daily limit for one app. At that limit the app stops for the day. Limits are stored per app in real state.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
-                state.topApps.forEach { app ->
-                    val limit = state.perAppLimits[app.packageName]
+                state.installedApps.filter { app -> state.perAppLimits.containsKey(app.packageName) }.forEach { app ->
                     Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(app.appName + (if (limit != null) " (limit ${ScreenTime.formatMinutes(limit)})" else ""), style = MaterialTheme.typography.bodyMedium)
-                        OutlineButton(text = "Limit 60m", onClick = { viewModel.setPerAppLimit(app.packageName, 60) }, modifier = Modifier.fillMaxWidth(0.4f))
+                        Text(app.appName + " (limit ${ScreenTime.formatMinutes(state.perAppLimits[app.packageName] ?: 0)})", style = MaterialTheme.typography.bodyMedium)
+                        OutlineButton(text = "Remove limit", onClick = { viewModel.removePerAppLimit(app.packageName) }, modifier = Modifier.fillMaxWidth(0.4f))
                     }
                 }
             }
@@ -437,7 +636,7 @@ fun AppsScreen(viewModel: KidFortViewModel) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Note: the full installed-apps list is read with QUERY_ALL_PACKAGES. The manifest keeps a queries fallback so the feature degrades instead of failing review.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text("Note: the installed-apps list is read with PackageManager on this phone. Install approval also blocks new installs until the parent approves them; the child-side install request comes through sync once the backend is connected.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -458,6 +657,19 @@ fun LocationScreen(viewModel: KidFortViewModel) {
                 Text("Live location refreshes automatically from the child device in the background, not only from a manual button. Background refresh is Milestone 2. This milestone shows the last known location only when available.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
                 Text("Last known location: not available yet", style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Live View", style = MaterialTheme.typography.titleMedium)
+                Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(8.dp))
+                Text("Live View needs the child to accept the screen-share prompt and a backend connection. It does not stream in this build.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                if (state.liveViewStatus == LiveViewStatus.NOT_REQUESTED) {
+                    GradientButton(text = "Request Live View", onClick = { viewModel.requestLiveView() })
+                } else {
+                    OutlineButton(text = "Cancel Live View request", onClick = { viewModel.cancelLiveView() })
+                }
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
@@ -522,6 +734,17 @@ fun AlertsScreen(viewModel: KidFortViewModel) {
             KidFortTopBar(title = "Alerts")
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Text("One feed for SOS, safe zone, blocked web, tamper and low-battery alerts. KidFort does not claim message scanning it does not perform.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(16.dp))
+                GlassCard {
+                    Text("Live View", style = MaterialTheme.typography.titleMedium)
+                    Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(12.dp))
+                    if (state.liveViewStatus == LiveViewStatus.NOT_REQUESTED) {
+                        GradientButton(text = "Request Live View", onClick = { viewModel.requestLiveView() })
+                    } else {
+                        OutlineButton(text = "Cancel Live View request", onClick = { viewModel.cancelLiveView() })
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
             }
         }

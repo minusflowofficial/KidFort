@@ -1,6 +1,5 @@
 package com.minusflow.kidfort.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -15,8 +14,10 @@ import androidx.compose.ui.unit.dp
 
 // KidFort theme, cloned from RareVid's DreamVidTheme (Gemini Neon).
 // Monochrome canvas and surfaces, KidFort red as primary, hairline
-// borders, zero drop shadows. Dark first in the source, light mirrors
-// it, following the system setting.
+// borders, zero drop shadows. FORCE DARK: RareVid is a black app and
+// the user tested KidFort in light mode and it looked wrong, so the
+// dark canvas #09090B scheme is always used. The light scheme is
+// kept in code but is not used by default.
 private val KidFortDarkScheme = darkColorScheme(
     primary = KidFortRed,
     onPrimary = KidFortWhite,
@@ -89,9 +90,11 @@ val KidFortShapes = Shapes(
 )
 
 @Composable
-fun KidFortTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colorScheme = if (darkTheme) KidFortDarkScheme else KidFortLightScheme
-    val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
+fun KidFortTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
+    // Forced dark, always: the parameter is kept for call-site
+    // compatibility but is ignored. RareVid is black; KidFort is black.
+    val colorScheme = KidFortDarkScheme
+    val extraColors = DarkExtraColors
     CompositionLocalProvider(LocalKidFortColors provides extraColors) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +48,7 @@ import com.minusflow.kidfort.ui.screens.ChildHomeScreen
 import com.minusflow.kidfort.ui.screens.HomeScreen
 import com.minusflow.kidfort.ui.screens.LocationScreen
 import com.minusflow.kidfort.ui.screens.OnboardingScreen
+import com.minusflow.kidfort.ui.screens.PairingCodeScreen
 import com.minusflow.kidfort.ui.screens.PairingScreen
 import com.minusflow.kidfort.ui.screens.PermissionChecklistScreen
 import com.minusflow.kidfort.ui.screens.PinSetupScreen
@@ -64,7 +66,9 @@ import com.minusflow.kidfort.ui.theme.LocalKidFortColors
  * Bottom nav is cloned from RareVid's BottomNav: 68.dp height,
  * nav bar background at 94 percent, 1.dp top hairline, outlined
  * icons when inactive and filled when active, labelSmall 11.sp,
- * unselected text muted. No hidden mode, no SMS or call reading,
+ * unselected text muted. The nav also uses navigationBarsPadding
+ * so it sits above the Android system navigation buttons instead
+ * of overlapping them. No hidden mode, no SMS or call reading,
  * no telephony permissions in this build.
  */
 class MainActivity : ComponentActivity() {
@@ -86,6 +90,7 @@ private fun KidFortBottomNav(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .background(LocalKidFortColors.current.navBarBackground)
     ) {
         HorizontalDivider(
@@ -213,6 +218,12 @@ fun KidFortNav() {
             composable(Screen.Pairing.route) {
                 PairingScreen(onPaired = { navController.navigate(Screen.ChildHome.route) })
             }
+            composable(Screen.PairingCode.route) {
+                PairingCodeScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.navigateUp() }
+                )
+            }
             composable(Screen.Permissions.route) {
                 PermissionChecklistScreen(
                     items = emptyList(),
@@ -224,7 +235,8 @@ fun KidFortNav() {
                 HomeScreen(
                     viewModel,
                     onNavigate = { route -> navController.navigate(route) },
-                    onSettingsClick = { navController.navigate(Screen.Settings.route) }
+                    onSettingsClick = { navController.navigate(Screen.Settings.route) },
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
                 )
             }
             composable(Screen.ScreenTime.route) { ScreenTimeScreen(viewModel) }
@@ -238,7 +250,8 @@ fun KidFortNav() {
                     backendUrl = backendUrl,
                     onBackendUrlChange = { backendUrl = it },
                     onDeleteAccount = { /* Milestone 2: backend deletion request plus local deletion. */ },
-                    onOpenSubscription = { navController.navigate(Screen.Subscription.route) }
+                    onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
                 )
             }
         }

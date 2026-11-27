@@ -20,6 +20,7 @@ sealed class Screen(val route: String) {
     data object PinSetup : Screen("pin_setup")
     data object PinUnlock : Screen("pin_unlock")
     data object Pairing : Screen("pairing")
+    data object PairingCode : Screen("pairing_code")
     data object Permissions : Screen("permissions")
     data object ParentHome : Screen("parent_home")
     data object ScreenTime : Screen("screen_time")

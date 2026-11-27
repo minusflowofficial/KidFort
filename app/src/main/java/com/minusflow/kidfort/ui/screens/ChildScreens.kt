@@ -1,10 +1,14 @@
 package com.minusflow.kidfort.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,11 +16,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.minusflow.kidfort.enforcement.LiveViewStatus
+import com.minusflow.kidfort.enforcement.ScreenMirror
+import com.minusflow.kidfort.enforcement.ScreenMirrorService
+import com.minusflow.kidfort.enforcement.liveViewStatusText
 import com.minusflow.kidfort.ui.KidFortViewModel
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
 import com.minusflow.kidfort.ui.components.KidFortTopBar
+import com.minusflow.kidfort.ui.components.OutlineButton
 import com.minusflow.kidfort.ui.components.ProgressRing
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 import com.minusflow.kidfort.util.ScreenTime
@@ -27,10 +37,23 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
     val limit = child?.dailyLimitMinutes ?: 120
+    val context = LocalContext.current
+    val captureLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            ScreenMirrorService.start(context)
+            viewModel.setLiveViewStatus(LiveViewStatus.SHARING)
+        } else {
+            viewModel.setLiveViewStatus(LiveViewStatus.DECLINED)
+        }
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         KidFortTopBar(title = "KidFort is on")
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("This phone is protected. Ask a parent if you need more time.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
@@ -40,6 +63,24 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
                 centreText = ScreenTime.formatMinutes(state.remainingMinutes),
                 label = "time remaining"
             )
+            Spacer(Modifier.height(24.dp))
+            GlassCard {
+                Text("Live View", style = MaterialTheme.typography.titleMedium)
+                Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(8.dp))
+                Text("If your parent asks to see your screen, Android shows a screen-share prompt on this phone. Nothing is shared until you accept it.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                if (state.liveViewStatus == LiveViewStatus.SHARING) {
+                    OutlineButton(text = "Stop screen sharing", onClick = {
+                        ScreenMirrorService.stop(context)
+                        viewModel.setLiveViewStatus(LiveViewStatus.NOT_REQUESTED)
+                    })
+                } else {
+                    GradientButton(text = "Start screen sharing", onClick = {
+                        captureLauncher.launch(ScreenMirror.captureIntent(context))
+                    })
+                }
+            }
             Spacer(Modifier.height(24.dp))
             GlassCard {
                 Text("Blocked apps", style = MaterialTheme.typography.titleMedium)

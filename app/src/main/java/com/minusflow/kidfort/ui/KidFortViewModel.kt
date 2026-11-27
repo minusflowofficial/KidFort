@@ -1,6 +1,7 @@
 package com.minusflow.kidfort.ui
 
 import android.app.Application
+import android.content.pm.PackageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.minusflow.kidfort.data.local.AlertEntity
@@ -15,22 +16,28 @@ import com.minusflow.kidfort.data.repository.InstallApprovalRepository
 import com.minusflow.kidfort.data.repository.LocationHistoryRepository
 import com.minusflow.kidfort.data.repository.SyncQueueRepository
 import com.minusflow.kidfort.data.repository.UsageRepository
+import com.minusflow.kidfort.enforcement.LiveViewStatus
 import com.minusflow.kidfort.enforcement.UninstallProtection
+import com.minusflow.kidfort.enforcement.UsageStatsHelper
 import com.minusflow.kidfort.util.Battery
 import com.minusflow.kidfort.util.GeofenceLogic
 import com.minusflow.kidfort.util.Modes
+import com.minusflow.kidfort.util.PairingCode
 import com.minusflow.kidfort.util.Reports
 import com.minusflow.kidfort.util.ScreenTime
 import com.minusflow.kidfort.util.Subscription
 import com.minusflow.kidfort.util.WeeklyReport
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false)
+data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false)
 data class ZoneUi(val id: String, val name: String, val radiusMeters: Float, val latitude: Double = 0.0, val longitude: Double = 0.0)
 
 data class KidFortUiState(
@@ -43,6 +50,20 @@ data class KidFortUiState(
     val selectedChildId: String? = null,
     val usedMinutesToday: Int = 85,
     val topApps: List<AppUsageUi> = emptyList(),
+    /** Real installed apps from PackageManager. Empty until loaded. */
+    val installedApps: List<InstalledAppUi> = emptyList(),
+    val blockedPackages: Set<String> = emptySet(),
+    /** "SAMPLE" until UsageStats returns real minutes, then "REAL". */
+    val usageSource: String = "SAMPLE",
+    /** Current foreground app from UsageStats, null when unknown. */
+    val currentAppName: String? = null,
+    val currentAppPackage: String? = null,
+    /** Last time real usage or location data was seen, null = no data yet. */
+    val lastSeenMillis: Long? = null,
+    val liveViewStatus: LiveViewStatus = LiveViewStatus.NOT_REQUESTED,
+    /** Pairing code issued on the parent phone, null until generated. */
+    val pairingCode: String? = null,
+    val pairingCreatedMillis: Long = 0L,
     val alerts: List<AlertEntity> = emptyList(),
     val zones: List<ZoneUi> = emptyList(),
     val internetPaused: Boolean = false,
@@ -74,14 +95,16 @@ data class KidFortUiState(
 
 /**
  * State holder, wired to real state in this final scaffold.
- * Sample data is kept only for the dashboard top-apps list and is
- * labelled as sample in the UI. Usage history, weekly reports,
- * location history, safe zones, per-app limits, modes, install
- * approvals and alerts below are computed from real stored state,
- * not from a sentence. Room persistence runs in viewModelScope
- * with failures swallowed so the in-memory state stays truthful
- * on screen; sync to the backend is UI-only until the backend is
- * deployed, and queued items are never lost.
+ * Sample data is the starting state for the dashboard top-apps
+ * list and is labelled as sample in the UI until loadUsageToday
+ * replaces it with real UsageStats minutes. Installed apps come
+ * from PackageManager through loadInstalledApps. Usage history,
+ * weekly reports, location history, safe zones, per-app limits,
+ * modes, install approvals and alerts below are computed from
+ * real stored state, not from a sentence. Room persistence runs
+ * in viewModelScope with failures swallowed so the in-memory
+ * state stays truthful on screen; sync to the backend is UI-only
+ * until the backend is deployed, and queued items are never lost.
  */
 class KidFortViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(KidFortUiState())
@@ -159,6 +182,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Removes a per-app limit. A limit of 0 would count as at-limit, so removal deletes the entry. */
+    fun removePerAppLimit(packageName: String) {
+        _state.update { it.copy(perAppLimits = it.perAppLimits - packageName) }
+    }
+
     fun isAppAtLimit(packageName: String): Boolean {
         val limit = _state.value.perAppLimits[packageName] ?: return false
         val used = _state.value.topApps.firstOrNull { it.packageName == packageName }?.minutes ?: 0
@@ -189,6 +217,141 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             })
         }
     }
+
+    /**
+     * Real installed apps from PackageManager (PRD FR-15). Only apps
+     * with a launcher icon are listed, system apps are marked. Runs
+     * on Dispatchers.IO so the list never blocks the UI. Blocked
+     * state comes from blockedPackages, minutes from real usage
+     * when it has been loaded.
+     */
+    fun loadInstalledApps() {
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.IO) {
+                val pm = getApplication<Application>().packageManager
+                val minutesByPackage = _state.value.topApps.associate { it.packageName to it.minutes }
+                val blocked = _state.value.blockedPackages
+                try {
+                    pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                        .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
+                        .map { info ->
+                            val label = try {
+                                pm.getApplicationLabel(info).toString()
+                            } catch (e: Exception) { info.packageName }
+                            InstalledAppUi(
+                                packageName = info.packageName,
+                                appName = label,
+                                minutes = minutesByPackage[info.packageName] ?: 0,
+                                blocked = info.packageName in blocked,
+                                isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                            )
+                        }
+                        .sortedBy { it.appName.lowercase() }
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
+            if (apps.isNotEmpty()) _state.update { it.copy(installedApps = apps) }
+        }
+    }
+
+    /**
+     * Real usage from UsageStats (PRD FR-10). Replaces the sample
+     * top-apps list only when UsageStats actually returns minutes.
+     * When Usage Access is not granted the query returns nothing and
+     * the sample list stays, labelled as sample in the UI.
+     */
+    fun loadUsageToday() {
+        viewModelScope.launch {
+            val helper = UsageStatsHelper(getApplication())
+            val usage = withContext(Dispatchers.IO) {
+                try { helper.todayUsage() } catch (e: Exception) { emptyList() }
+            }
+            if (usage.isEmpty()) return@launch
+            val foreground = withContext(Dispatchers.IO) {
+                try { helper.foregroundPackage() } catch (e: Exception) { null }
+            }
+            val pm = getApplication<Application>().packageManager
+            val foregroundName = foreground?.let {
+                try { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() } catch (e: Exception) { it }
+            }
+            val blocked = _state.value.blockedPackages
+            _state.update { s ->
+                s.copy(
+                    topApps = usage.take(10).map {
+                        AppUsageUi(it.packageName, it.appName, it.minutes, it.packageName in blocked)
+                    },
+                    installedApps = s.installedApps.map { app ->
+                        val minutes = usage.firstOrNull { u -> u.packageName == app.packageName }?.minutes ?: app.minutes
+                        app.copy(minutes = minutes)
+                    },
+                    usedMinutesToday = usage.sumOf { it.minutes },
+                    usageSource = "REAL",
+                    currentAppPackage = foreground,
+                    currentAppName = foregroundName,
+                    lastSeenMillis = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
+    /** Block or allow one installed app. Persists the rule in Room. */
+    fun toggleInstalledAppBlocked(packageName: String) {
+        val blocked = _state.value.blockedPackages.contains(packageName)
+        val next = if (blocked) {
+            _state.value.blockedPackages - packageName
+        } else {
+            _state.value.blockedPackages + packageName
+        }
+        _state.update { s ->
+            s.copy(
+                blockedPackages = next,
+                installedApps = s.installedApps.map {
+                    if (it.packageName == packageName) it.copy(blocked = !blocked) else it
+                },
+                topApps = s.topApps.map {
+                    if (it.packageName == packageName) it.copy(blocked = !blocked) else it
+                }
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                val app = _state.value.installedApps.firstOrNull { it.packageName == packageName }
+                db.appRuleDao().upsert(
+                    com.minusflow.kidfort.data.local.AppRule(
+                        packageName, child.id, app?.appName ?: packageName, !blocked, null
+                    )
+                )
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
+        }
+    }
+
+    /** Issues a new 6 digit pairing code, valid for 10 minutes. */
+    fun generatePairingCode(): String {
+        val code = (100000..999999).random().toString()
+        _state.update { it.copy(pairingCode = code, pairingCreatedMillis = System.currentTimeMillis()) }
+        return code
+    }
+
+    /** Seconds left before the current pairing code expires, 0 or less when expired. */
+    fun pairingSecondsLeft(nowMillis: Long = System.currentTimeMillis()): Long {
+        val created = _state.value.pairingCreatedMillis
+        if (_state.value.pairingCode == null || created == 0L) return 0
+        val left = (PairingCode.expiresAt(created) - nowMillis) / 1000
+        return if (left < 0) 0 else left
+    }
+
+    // Live View / screen mirroring request state. The request is
+    // stored locally and queued for sync; the child must accept the
+    // system screen-share prompt before anything is shared.
+    fun requestLiveView() {
+        _state.update { it.copy(liveViewStatus = LiveViewStatus.REQUESTED) }
+        _state.value.selectedChild?.let { queueSync(it.id, "LIVE_VIEW", "REQUESTED") }
+    }
+
+    fun cancelLiveView() = _state.update { it.copy(liveViewStatus = LiveViewStatus.NOT_REQUESTED) }
+    fun setLiveViewStatus(status: LiveViewStatus) = _state.update { it.copy(liveViewStatus = status) }
 
     fun addZone(name: String, radiusMeters: Float, latitude: Double = 0.0, longitude: Double = 0.0) {
         val zone = ZoneUi(UUID.randomUUID().toString(), name, radiusMeters, latitude, longitude)

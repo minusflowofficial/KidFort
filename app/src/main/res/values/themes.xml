@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KidFort" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Forced dark, like RareVid: black window, black status and nav bars. -->
+    <style name="Theme.KidFort" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/kidfort_background</item>
-        <item name="android:statusBarColor">@color/kidfort_red</item>
+        <item name="android:statusBarColor">#09090B</item>
+        <item name="android:navigationBarColor">#09090B</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

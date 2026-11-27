@@ -31,6 +31,36 @@ package exists locally or in the repo. See docs/BUILD.md.
 - Missing: not in code in this scaffold.
 - Excluded: deliberately not built for the Play track.
 
+## Features reported missing by the user, 28 Nov 2026, implemented in code
+
+The user tested the Run #6 APK on their own phone and reported:
+control buttons missing or hidden, style not like RareVid, no real
+installed-apps list, no app install and uninstall control, no Add
+Child option, pairing must be code plus QR code, more than half the
+features missing, no live view of what the child is doing now, and
+no screen mirroring. Implemented in code on 28 Nov 2026, not yet
+verified by a cloud build, emulator test, or on-device test.
+
+| Item | Status | Note |
+| --- | --- | --- |
+| Force dark theme like RareVid | Done in code | KidFortTheme always uses the dark canvas #09090B scheme and ignores the system light mode. Light tokens stay in code, unused by default. Window background, status bar and nav bar are black. The screenshot was light grey because the theme followed the system; it no longer does |
+| Home control buttons prominent | Done in code | Lock Now, Pause Internet and Bedtime Mode are a Controls card at the top of Home, directly under the top bar, always visible without scrolling. The old buried buttons below Top apps are removed |
+| Real installed apps and app control | Done in code | AppsScreen loads the real installed-apps list from PackageManager on Dispatchers.IO, with label, package, minutes, system-app mark, Block and Allow switch per app, and per-app limits. The old screen only showed the 3 sample top apps |
+| Install and uninstall control | Partial | Install approval Approve and Reject already existed and is kept. Uninstall opens the Android system uninstall prompt for the app, which the parent must confirm; a normal app cannot uninstall silently. Child-side install requests still need backend sync |
+| Add Child | Done in code | Add Child button on Home (form with name and age, plan cap enforced) and a Children card in Settings. Both open the pairing code screen for the new child |
+| Pairing code plus QR code | Done in code | PairingCodeScreen shows both: the 6 digit code and a scannable QR code for "KIDFORT:<code>", with a live expiry countdown. The QR code is drawn by a pure-Kotlin encoder written in this project (util/QrCode.kt, byte mode, EC level M, versions 1 to 4). No QR library was in the catalog and none was downloaded. First scan test must be done on a real phone camera |
+| Live now, what the child is doing | Partial | Home has a Live now card: current foreground app from UsageStats, screen time used and left today, last known location, battery not reported yet, and last-seen time, each labelled live or last-known. Nothing is invented. Battery is not reported yet because no child battery sync exists |
+| Screen mirroring, Live View | Partial | Parent can request Live View from Home, Location and Alerts. The child screen shows the request and starts screen sharing only after the child accepts the Android system screen-share prompt, through MediaProjection and a foreground service stub. Frame capture, encoding, transport and parent-side video are NOT implemented: there is no backend to stream to, so no live video reaches the parent in this build. The app never claims silent capture |
+| Bottom nav overlapping system buttons | Done in code | Bottom nav uses navigationBarsPadding so it sits above the Android system navigation buttons. The screenshot showed the 5 tabs overlapping the system bar |
+
+Updated rows from the audit above: FR-10 Usage statistics is now
+wired in code (loadUsageToday replaces sample data with real
+UsageStats minutes when Usage Access is granted; sample stays,
+labelled, when it is not). FR-15 Block and allow list is now Done
+in code for the list and toggle. FR-34 Pairing is now code plus QR
+code in code. FR-35 Multiple children now has a visible Add Child
+flow in code. FR-29 Live location now has a Live now card in code.
+
 ## P0 features, Play track, audited
 
 | ID | Feature | Status | Note |
@@ -111,6 +141,8 @@ Play track.
 - Live location background refresh: service exists, refresh is not implemented
 - Enforcement force-stop and foreground block: worker computes the state, the action is not wired until on-device verification
 - UsageStats wiring to the dashboard: helper is written, dashboard top apps are still labelled sample
+- QR code scan test: the encoder is written in code and not yet scanned by a real phone camera
+- Live View streaming: MediaProjection prompt and foreground service stub exist, frame capture, encoding, transport and parent-side video are not implemented, and need a backend
 - Subscription purchase: no Play Billing wiring, products do not exist in Play Console yet
 - Map point picking for safe zones: name and radius are stored, map picking is a later step
 - Profile photo picker: button is present, picker wiring is a later step

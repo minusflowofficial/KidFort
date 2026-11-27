@@ -37,10 +37,24 @@ class UsageStatsHelper(private val context: Context) {
             }.sortedByDescending { it.minutes }
     }
 
+    /**
+     * The package currently in the foreground, from UsageEvents.
+     * Walks the last 60 seconds of events and returns the package of
+     * the most recent MOVE_TO_FOREGROUND event. Null when Usage
+     * Access is not granted or no foreground event is recorded.
+     */
     fun foregroundPackage(): String? {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = manager.queryEvents(now - 10_000L, now)
-        return null // Milestone 2: walk UsageEvents to find the foreground package.
+        val events = manager.queryEvents(now - 60_000L, now) ?: return null
+        var current: String? = null
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                current = event.packageName
+            }
+        }
+        return current
     }
 }
