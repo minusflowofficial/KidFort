@@ -6,12 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46056016588'
+        default: '46068484231'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-milestone1-run6'
-
+        default: 'v1.0.0-run25'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -39,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #6 - RareVid structural clone" --notes "Debug APK, commit 70dd511. Install app-debug.apk directly, no zip needed."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #25 - logo and icon build" --notes "Debug APK, commit ba08a54. Install app-debug.apk directly, no zip needed."
