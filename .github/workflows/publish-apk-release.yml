@@ -1,0 +1,40 @@
+name: Publish APK Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Android CI run id to publish (e.g. 46056016588)'
+        required: true
+        default: '46056016588'
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'v1.0.0-milestone1-run6'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: kidfort-debug-apk
+          path: apk
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: List and unzip
+        run: |
+          ls -lh apk
+          unzip -o apk/*.zip -d apk || unzip -o apk/kidfort-debug-apk.zip -d apk || true
+          find apk -type f -ls
+      - name: Create release with direct APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(find apk -name '*.apk' | head -n 1)
+          echo "APK=$APK"
+          ls -lh "$APK"
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #6 - RareVid structural clone" --notes "Debug APK, commit 70dd511. Install app-debug.apk directly, no zip needed."
