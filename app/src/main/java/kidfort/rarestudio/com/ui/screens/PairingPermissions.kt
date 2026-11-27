@@ -262,7 +262,7 @@ fun QrCodeImage(payload: String, modifier: Modifier = Modifier) {
         )
         return
     }
-    val size = grid.size
+    val modules = grid.size
     Canvas(
         modifier = modifier
             .aspectRatio(1f)
@@ -270,10 +270,10 @@ fun QrCodeImage(payload: String, modifier: Modifier = Modifier) {
             .background(Color.White)
             .padding(16.dp)
     ) {
-        val cell = size.width / (size + 8)
-        val offset = cell * 4
-        for (row in 0 until size) {
-            for (col in 0 until size) {
+        val cell = size.width / (modules + 8).toFloat()
+        val offset = cell * 4f
+        for (row in 0 until modules) {
+            for (col in 0 until modules) {
                 if (grid[row][col]) {
                     drawRect(
                         color = Color.Black,
