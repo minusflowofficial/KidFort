@@ -6,6 +6,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.List
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** All destinations. Parent bottom nav uses exactly 5 buttons. */
@@ -26,11 +31,36 @@ sealed class Screen(val route: String) {
     data object Subscription : Screen("subscription")
 }
 
-/** The 5 parent bottom-navigation buttons, in order. */
-enum class BottomNavItem(val route: String, val label: String, val icon: ImageVector) {
-    HOME(Screen.ParentHome.route, "Home", Icons.Filled.Home),
-    SCREEN_TIME(Screen.ScreenTime.route, "Screen Time", Icons.Filled.DateRange),
-    APPS(Screen.Apps.route, "Apps", Icons.Filled.List),
-    LOCATION(Screen.Location.route, "Location", Icons.Filled.LocationOn),
-    ALERTS(Screen.Alerts.route, "Alerts", Icons.Filled.Notifications)
+/**
+ * The 5 parent bottom-navigation buttons, in order.
+ * RareVid style: outlined icon when inactive, filled icon when active.
+ * `icon` is the filled icon, kept for backwards compatibility.
+ */
+enum class BottomNavItem(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    HOME(
+        Screen.ParentHome.route, "Home",
+        Icons.Filled.Home, Icons.Filled.Home, Icons.Outlined.Home
+    ),
+    SCREEN_TIME(
+        Screen.ScreenTime.route, "Screen Time",
+        Icons.Filled.DateRange, Icons.Filled.DateRange, Icons.Outlined.DateRange
+    ),
+    APPS(
+        Screen.Apps.route, "Apps",
+        Icons.Filled.List, Icons.Filled.List, Icons.Outlined.List
+    ),
+    LOCATION(
+        Screen.Location.route, "Location",
+        Icons.Filled.LocationOn, Icons.Filled.LocationOn, Icons.Outlined.LocationOn
+    ),
+    ALERTS(
+        Screen.Alerts.route, "Alerts",
+        Icons.Filled.Notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications
+    )
 }

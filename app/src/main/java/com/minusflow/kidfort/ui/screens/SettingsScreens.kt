@@ -24,7 +24,9 @@ import com.minusflow.kidfort.data.repository.IdVerificationStatus
 import com.minusflow.kidfort.data.repository.ParentRegistrationPolicy
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
+import com.minusflow.kidfort.ui.components.KidFortTopBar
 import com.minusflow.kidfort.ui.components.OutlineButton
+import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 
 /**
  * Settings and parent registration.
@@ -47,78 +49,79 @@ fun SettingsScreen(
     var consentGiven by remember { mutableStateOf(false) }
     var idStatus by remember { mutableStateOf(IdVerificationStatus.NOT_STARTED) }
     var message by remember { mutableStateOf<String?>(null) }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Parent profile", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Add your name and a profile photo. The photo is for display only. It is not used to unlock the app and it is not used for face recognition. Unlock is your PIN plus Android fingerprint or face through the system prompt.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text("Parent name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Choose profile photo", onClick = { message = "Photo picker is wired in Milestone 2. The photo is stored as a local content URI only, never as a biometric template." })
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("ID verification", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text(ParentRegistrationPolicy.CONSENT_TEXT, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(8.dp))
-            Text("Status: $idStatus", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            GradientButton(text = "I agree, start ID verification", onClick = {
-                consentGiven = true
-                if (ParentRegistrationPolicy.canSubmitId(backendUrl.ifBlank { null }, true)) {
-                    idStatus = IdVerificationStatus.PENDING
-                    message = "ID submitted for backend verification. You will see the result here."
-                } else {
-                    message = "ID verification needs the backend. Add the backend URL below, or wait until the owner deploys the backend. Your ID is not stored in the app."
-                }
-            })
-            if (!consentGiven) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        KidFortTopBar(title = "Settings")
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            GlassCard {
+                Text("Parent profile", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("ID verification is optional. You can use Parent Mode without it.", style = MaterialTheme.typography.bodyMedium)
+                Text("Add your name and a profile photo. The photo is for display only. It is not used to unlock the app and it is not used for face recognition. Unlock is your PIN plus Android fingerprint or face through the system prompt.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text("Parent name") }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(text = "Choose profile photo", onClick = { message = "Photo picker is wired in Milestone 2. The photo is stored as a local content URI only, never as a biometric template." })
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Visibility on the child phone", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Play Store build: KidFort is always visible on the child phone. The child sees the protected screen and knows protection is on. There is no hidden icon in this build.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(8.dp))
-            Text("Direct APK track only: a parent-controlled visibility setting may exist in a separate Direct APK build, with explicit parent consent during setup, and it defaults to visible. It is never part of the Play build.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(8.dp))
-            Text("Play visible now: ${VisibilityPolicy.isChildVisible(DistributionTrack.PLAY, false)}", style = MaterialTheme.typography.bodyMedium)
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Backend and sync", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("No backend URL is built into the app. Set it here if the owner has deployed the backend. Until then the app runs in local-only mode.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text("Backend URL, for example https://api.example.com") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Subscription", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Plans, restore and Play subscription management. Purchase is UI-only until Play Billing is wired.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            GradientButton(text = "Open subscription", onClick = onOpenSubscription)
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Delete my data", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("You can ask for your profile and ID data to be deleted. This sends a deletion request to the backend and removes local profile data.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Request deletion of my data", onClick = onDeleteAccount)
-        }
-        if (message != null) {
             Spacer(Modifier.height(16.dp))
-            Text(message!!, style = MaterialTheme.typography.bodyMedium)
+            GlassCard {
+                Text("ID verification", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text(ParentRegistrationPolicy.CONSENT_TEXT, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(8.dp))
+                Text("Status: $idStatus", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                GradientButton(text = "I agree, start ID verification", onClick = {
+                    consentGiven = true
+                    if (ParentRegistrationPolicy.canSubmitId(backendUrl.ifBlank { null }, true)) {
+                        idStatus = IdVerificationStatus.PENDING
+                        message = "ID submitted for backend verification. You will see the result here."
+                    } else {
+                        message = "ID verification needs the backend. Add the backend URL below, or wait until the owner deploys the backend. Your ID is not stored in the app."
+                    }
+                })
+                if (!consentGiven) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("ID verification is optional. You can use Parent Mode without it.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Visibility on the child phone", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("Play Store build: KidFort is always visible on the child phone. The child sees the protected screen and knows protection is on. There is no hidden icon in this build.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(8.dp))
+                Text("Direct APK track only: a parent-controlled visibility setting may exist in a separate Direct APK build, with explicit parent consent during setup, and it defaults to visible. It is never part of the Play build.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(8.dp))
+                Text("Play visible now: ${VisibilityPolicy.isChildVisible(DistributionTrack.PLAY, false)}", style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Backend and sync", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("No backend URL is built into the app. Set it here if the owner has deployed the backend. Until then the app runs in local-only mode.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text("Backend URL, for example https://api.example.com") }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Subscription", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("Plans, restore and Play subscription management. Purchase is UI-only until Play Billing is wired.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                GradientButton(text = "Open subscription", onClick = onOpenSubscription)
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Delete my data", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("You can ask for your profile and ID data to be deleted. This sends a deletion request to the backend and removes local profile data.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(text = "Request deletion of my data", onClick = onDeleteAccount)
+            }
+            if (message != null) {
+                Spacer(Modifier.height(16.dp))
+                Text(message!!, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(24.dp))
     }
 }

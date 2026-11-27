@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.minusflow.kidfort.ui.KidFortViewModel
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
+import com.minusflow.kidfort.ui.components.KidFortTopBar
 import com.minusflow.kidfort.ui.components.ProgressRing
+import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 import com.minusflow.kidfort.util.ScreenTime
 
 /** Child Mode protected screen (PRD FR-02). Visible and transparent. */
@@ -25,32 +27,32 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
     val limit = child?.dailyLimitMinutes ?: 120
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("KidFort is on", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text("This phone is protected. Ask a parent if you need more time.", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(24.dp))
-        ProgressRing(
-            fraction = ScreenTime.progressFraction(limit, state.usedMinutesToday, child?.rewardMinutesToday ?: 0),
-            centreText = ScreenTime.formatMinutes(state.remainingMinutes),
-            label = "time remaining"
-        )
-        Spacer(Modifier.height(24.dp))
-        GlassCard {
-            Text("Blocked apps", style = MaterialTheme.typography.titleMedium)
-            Text("If an app is blocked, you will see a screen that names the app and asks you to talk to a parent.", style = MaterialTheme.typography.bodyMedium)
-        }
-        Spacer(Modifier.height(24.dp))
-        // SOS works even when the daily limit is exhausted (PRD Flow 5).
-        GradientButton(text = "SOS: I need help", onClick = { viewModel.addSosAlert() })
-        Spacer(Modifier.height(12.dp))
-        Text("SOS sends an alert with your location to your parent.", style = MaterialTheme.typography.bodyMedium)
-        if (state.isLocked) {
-            Spacer(Modifier.height(16.dp))
-            Text("This phone is locked by your parent.", style = MaterialTheme.typography.titleMedium)
+    Column(modifier = Modifier.fillMaxSize()) {
+        KidFortTopBar(title = "KidFort is on")
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("This phone is protected. Ask a parent if you need more time.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Spacer(Modifier.height(24.dp))
+            ProgressRing(
+                fraction = ScreenTime.progressFraction(limit, state.usedMinutesToday, child?.rewardMinutesToday ?: 0),
+                centreText = ScreenTime.formatMinutes(state.remainingMinutes),
+                label = "time remaining"
+            )
+            Spacer(Modifier.height(24.dp))
+            GlassCard {
+                Text("Blocked apps", style = MaterialTheme.typography.titleMedium)
+                Text("If an app is blocked, you will see a screen that names the app and asks you to talk to a parent.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            }
+            Spacer(Modifier.height(24.dp))
+            GradientButton(text = "SOS: I need help", onClick = { viewModel.addSosAlert() })
+            Spacer(Modifier.height(12.dp))
+            Text("SOS sends an alert with your location to your parent.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            if (state.isLocked) {
+                Spacer(Modifier.height(16.dp))
+                Text("This phone is locked by your parent.", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }
@@ -58,12 +60,15 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
 /** Block screen shown when a blocked app is opened (PRD FR-16). */
 @Composable
 fun BlockScreenContent(appName: String, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(48.dp))
-        Text("This app is blocked", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text("$appName is blocked by your parent. Please ask a parent if you need it.", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(24.dp))
-        GradientButton(text = "Back", onClick = onBack)
+    Column(modifier = Modifier.fillMaxSize()) {
+        KidFortTopBar(title = "Blocked")
+        Column(modifier = Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(48.dp))
+            Text("This app is blocked", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Text("$appName is blocked by your parent. Please ask a parent if you need it.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Spacer(Modifier.height(24.dp))
+            GradientButton(text = "Back", onClick = onBack)
+        }
     }
 }

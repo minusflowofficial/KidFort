@@ -3,24 +3,36 @@ package com.minusflow.kidfort
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -43,12 +55,16 @@ import com.minusflow.kidfort.ui.screens.ScreenTimeScreen
 import com.minusflow.kidfort.ui.screens.SettingsScreen
 import com.minusflow.kidfort.ui.screens.SubscriptionScreen
 import com.minusflow.kidfort.ui.theme.KidFortTheme
+import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 
 /**
  * Main entry. Parent Mode uses exactly 5 bottom buttons:
  * Home, Screen Time, Apps, Location, Alerts.
- * Screen transitions use a short slide and fade. No hidden mode,
- * no SMS or call reading, no telephony permissions in this build.
+ * Bottom nav is cloned from RareVid's BottomNav: 68.dp height,
+ * nav bar background at 94 percent, 1.dp top hairline, outlined
+ * icons when inactive and filled when active, labelSmall 11.sp,
+ * unselected text muted. No hidden mode, no SMS or call reading,
+ * no telephony permissions in this build.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +72,63 @@ class MainActivity : ComponentActivity() {
         setContent {
             KidFortTheme {
                 KidFortNav()
+            }
+        }
+    }
+}
+
+@Composable
+private fun KidFortBottomNav(
+    currentRoute: String?,
+    onTabClick: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(LocalKidFortColors.current.navBarBackground)
+    ) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().height(68.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomNavItem.entries.forEach { item ->
+                val selected = currentRoute == item.route
+                val contentColor = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    LocalKidFortColors.current.textMuted
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onTabClick(item.route) }
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                        contentDescription = item.label,
+                        tint = contentColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -74,22 +147,16 @@ fun KidFortNav() {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    BottomNavItem.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = currentRoute == item.route,
-                            onClick = {
-                                navController.navigate(item.route) {
-                                    popUpTo(Screen.ParentHome.route) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label) }
-                        )
+                KidFortBottomNav(
+                    currentRoute = currentRoute,
+                    onTabClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(Screen.ParentHome.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
-                }
+                )
             }
         }
     ) { padding ->

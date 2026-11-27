@@ -3,7 +3,6 @@ package com.minusflow.kidfort.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +17,9 @@ import androidx.compose.ui.unit.dp
 import com.minusflow.kidfort.ui.KidFortViewModel
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
+import com.minusflow.kidfort.ui.components.KidFortTopBar
 import com.minusflow.kidfort.ui.components.OutlineButton
+import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 import com.minusflow.kidfort.util.Subscription
 
 /**
@@ -35,41 +36,42 @@ import com.minusflow.kidfort.util.Subscription
 @Composable
 fun SubscriptionScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("Subscription", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text("Current plan: ${state.plan.name} (up to ${state.plan.childCap} children).", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(16.dp))
-        Subscription.PLANS.forEach { plan ->
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                Text(plan.name, style = MaterialTheme.typography.titleLarge)
-                Text("Up to ${plan.childCap} children.", style = MaterialTheme.typography.bodyMedium)
-                Text("Monthly: ${plan.monthlyProductId}", style = MaterialTheme.typography.bodyMedium)
-                Text("Yearly: ${plan.yearlyProductId}", style = MaterialTheme.typography.bodyMedium)
-                Text("Prices are set in Google Play Console, not in code.", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(12.dp))
-                if (state.planId == plan.id) {
-                    Text("This is your current plan.", style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    GradientButton(text = "Choose ${plan.name}", onClick = { viewModel.setPlan(plan.id) })
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        KidFortTopBar(title = "Subscription")
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text("Current plan: ${state.plan.name} (up to ${state.plan.childCap} children).", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Spacer(Modifier.height(16.dp))
+            Subscription.PLANS.forEach { plan ->
+                GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                    Text(plan.name, style = MaterialTheme.typography.titleLarge)
+                    Text("Up to ${plan.childCap} children.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Text("Monthly: ${plan.monthlyProductId}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Yearly: ${plan.yearlyProductId}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Prices are set in Google Play Console, not in code.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(12.dp))
+                    if (state.planId == plan.id) {
+                        Text("This is your current plan.", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        GradientButton(text = "Choose ${plan.name}", onClick = { viewModel.setPlan(plan.id) })
+                    }
                 }
             }
+            GlassCard {
+                Text("Restore purchase", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("Restore is shown here. It does nothing until Play Billing is wired and the products exist in Play Console.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(text = "Restore purchase", onClick = { /* UI-only: Play Billing restore is wired after products exist. */ })
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(text = "Manage subscription in Google Play", onClick = { /* UI-only: opens Play subscription management after billing is wired. */ })
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Owner API settings", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("The owner API is the source of truth for owner grants, manual activation, expiry and upgrades. These settings are a placeholder until the backend is deployed. If the API is unreachable, the last known Play entitlement stands.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            }
+            Spacer(Modifier.height(24.dp))
         }
-        GlassCard {
-            Text("Restore purchase", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Restore is shown here. It does nothing until Play Billing is wired and the products exist in Play Console.", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Restore purchase", onClick = { /* UI-only: Play Billing restore is wired after products exist. */ })
-            Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Manage subscription in Google Play", onClick = { /* UI-only: opens Play subscription management after billing is wired. */ })
-        }
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            Text("Owner API settings", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("The owner API is the source of truth for owner grants, manual activation, expiry and upgrades. These settings are a placeholder until the backend is deployed. If the API is unreachable, the last known Play entitlement stands.", style = MaterialTheme.typography.bodyMedium)
-        }
-        Spacer(Modifier.height(24.dp))
     }
 }

@@ -1,55 +1,103 @@
 package com.minusflow.kidfort.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-// KidFort design system: red and white glassmorphism.
-// Light mode first, dark mode supported. No emojis in copy.
-val KidFortRed = Color(0xFFE11D2E)
-val KidFortRedDark = Color(0xFFB30F1E)
-val KidFortRedLight = Color(0xFFFF5A6A)
-val KidFortPink = Color(0xFFFFE8EA)
-val KidFortWhite = Color(0xFFFFFFFF)
-val KidFortBackgroundLight = Color(0xFFF7F5F5)
-val KidFortSurfaceLight = Color(0xFFFFFFFF)
-val KidFortTextLight = Color(0xFF1A1A1A)
-val KidFortMutedLight = Color(0xFF6B7280)
-val KidFortBackgroundDark = Color(0xFF141014)
-val KidFortSurfaceDark = Color(0xFF221C22)
-val KidFortTextDark = Color(0xFFF5F5F5)
-val KidFortMutedDark = Color(0xFFB0A8B0)
-val KidFortGlassBorderLight = Color(0x66FFFFFF)
-val KidFortGlassBorderDark = Color(0x33FFFFFF)
-
-private val LightScheme = lightColorScheme(
+// KidFort theme, cloned from RareVid's DreamVidTheme (Gemini Neon).
+// Monochrome canvas and surfaces, KidFort red as primary, hairline
+// borders, zero drop shadows. Dark first in the source, light mirrors
+// it, following the system setting.
+private val KidFortDarkScheme = darkColorScheme(
     primary = KidFortRed,
     onPrimary = KidFortWhite,
-    secondary = KidFortRedDark,
-    background = KidFortBackgroundLight,
-    surface = KidFortSurfaceLight,
-    onSurface = KidFortTextLight,
-    onBackground = KidFortTextLight
+    secondary = SurfaceElevated,
+    onSecondary = TextPrimary,
+    background = CanvasDark,
+    onBackground = TextPrimary,
+    surface = CanvasDark,
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceElevated,
+    onSurfaceVariant = GreyText,
+    surfaceContainerLow = CardDark,
+    surfaceContainer = SurfaceElevated,
+    surfaceContainerHigh = SurfaceHigh,
+    outlineVariant = HairlineBorder,
+    outline = ActiveBorder,
+    error = ErrorDesaturated,
+    onError = CanvasDark
 )
 
-private val DarkScheme = darkColorScheme(
-    primary = KidFortRedLight,
-    onPrimary = Color(0xFF2A0000),
-    secondary = KidFortRed,
-    background = KidFortBackgroundDark,
-    surface = KidFortSurfaceDark,
-    onSurface = KidFortTextDark,
-    onBackground = KidFortTextDark
+private val KidFortLightScheme = lightColorScheme(
+    primary = KidFortRed,
+    onPrimary = KidFortWhite,
+    secondary = SurfaceElevatedLight,
+    onSecondary = TextPrimaryLight,
+    background = CanvasLight,
+    onBackground = TextPrimaryLight,
+    surface = CanvasLight,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = SurfaceElevatedLight,
+    onSurfaceVariant = GreyTextLight,
+    surfaceContainerLow = CardLight,
+    surfaceContainer = SurfaceElevatedLight,
+    surfaceContainerHigh = SurfaceHighLight,
+    outlineVariant = HairlineBorderLight,
+    outline = ActiveBorderLight,
+    error = ErrorDesaturatedLight,
+    onError = KidFortWhite
+)
+
+// Extra colours with no Material 3 slot, as in RareVid.
+@Immutable
+data class KidFortExtraColors(
+    val textMuted: Color,
+    val navBarBackground: Color,
+    val isDark: Boolean
+)
+
+private val DarkExtraColors = KidFortExtraColors(
+    textMuted = TextMuted,
+    navBarBackground = NavBarBackground,
+    isDark = true
+)
+
+private val LightExtraColors = KidFortExtraColors(
+    textMuted = TextMutedLight,
+    navBarBackground = NavBarBackgroundLight,
+    isDark = false
+)
+
+val LocalKidFortColors = staticCompositionLocalOf { DarkExtraColors }
+
+// RareVid shapes: small 12, medium 16, large 24, extraLarge 28.
+// Pill CTAs and chips set CircleShape on themselves, never via a slot.
+val KidFortShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun KidFortTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkScheme else LightScheme,
-        typography = KidFortTypography,
-        content = content
-    )
+    val colorScheme = if (darkTheme) KidFortDarkScheme else KidFortLightScheme
+    val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
+    CompositionLocalProvider(LocalKidFortColors provides extraColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = KidFortTypography,
+            shapes = KidFortShapes,
+            content = content
+        )
+    }
 }

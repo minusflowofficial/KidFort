@@ -1,5 +1,34 @@
 # KidFort build route, final scaffold
 
+## RareVid UI clone, 27 Nov 2026
+
+The user has GitHub collaboration access to the private repo callmeahmadnasir-ops/RareVid-UI (RareVid app UI, Kotlin 100 percent, Jetpack Compose, package com.raremind.studio) and asked to clone its UI design language into KidFort. Source files read via the GitHub connector: theme/Color.kt, Theme.kt, Type.kt, components/DreamVidCard.kt, DreamVidCommon.kt, screens/BottomNav.kt, SplashScreen.kt, HomeScreen.kt, SignInScreen.kt, AuthScreen.kt.
+
+Design tokens taken from RareVid (Gemini Neon / Flow):
+- Monochrome canvas and surfaces: dark canvas #09090B, card #121215, elevated #1A1A1E, high #242429, text #F5F5F7, grey #A1A1AA, muted #63636B; light canvas #F8F8FA, card white, elevated #F1F1F4, high #E4E4E9, text #09090B, grey #52525B, muted #71717A.
+- Hairline border 8 percent (white on dark, black on light), active border 24 percent, zero drop shadows, zero tonal elevation.
+- Shapes: small 12.dp, medium 16.dp, large 24.dp, extraLarge 28.dp; pills use CircleShape.
+- Typography: SemiBold/Medium headings, never Bold, tight letter spacing; headlineMedium 26.sp SemiBold -0.5, titleLarge 20.sp SemiBold -0.3, titleMedium 16.sp Medium -0.1, bodyLarge 15.sp, bodyMedium 13.sp, labelLarge 14.sp Medium, labelSmall 11.sp Medium 0.3.
+- TopBar 56.dp, 16.dp horizontal padding, headlineMedium title, optional back arrow.
+- PrimaryButton: full-width pill, 54.dp height (56.dp for auth), labelLarge SemiBold.
+- FilterChip: 36.dp pill, selected is primary bg with onPrimary text, unselected is surface container with muted text and a 1.dp hairline border.
+- BottomNav: 68.dp height, nav bar background at 94 percent, 1.dp top hairline, outlined icons when inactive and filled when active, labelSmall 11.sp, unselected muted.
+- Splash: canvas background, centred logo mark, name in headlineMedium, muted subtitle, about 2 seconds.
+- One shared card (DreamVidCard): surface container, 16.dp radius, 1.dp hairline border, 16.dp padding.
+
+Adapted to KidFort, not copied wholesale:
+- KidFort red #E11D2E stays the primary (RareVid primary is white on dark / dark on light); the primary pill is red with white text in both themes.
+- No RareVid branding, names, video features, credits, flame icon, or violet glow copied. No Poppins font: KidFort has no font files, so FontFamily.Default is used with RareVid sizes, weights and letter spacing.
+- The old KidFort glassmorphism is gone: pink gradient backgrounds, translucent white cards and drop shadows are replaced by the canvas, hairline-bordered cards and flat red pill buttons. The old GradientButton, OutlineButton and GlassCard names are kept as compatible wrappers so existing screens keep working, but their internals are now the RareVid-style pill and card.
+- Bottom nav keeps KidFort's 5 tabs (Home, Screen Time, Apps, Location, Alerts); there is no centre create button as in RareVid.
+- Files changed: ui/theme/Color.kt, Type.kt, Theme.kt, ui/components/Components.kt, ui/navigation/Navigation.kt (outlined/filled icon pairs), MainActivity.kt (custom 68.dp bottom nav), ui/screens/OnboardingScreens.kt, ParentScreens.kt, ChildScreens.kt, PairingPermissions.kt, SettingsScreens.kt, SubscriptionScreen.kt, res/values/colors.xml (window background #F8F8FA).
+- All functionality, navigation and ViewModel calls are unchanged. No new dependencies, no new permissions, no hidden mode, no SMS/call reading.
+- NOT verified visually: no JDK/Gradle in this sandbox, so this still needs a cloud build and an emulator screenshot check, including the starting screen and Home screen.
+
+## Onboarding redesign, 27 Nov 2026
+
+The user said the starting UI was extremely poor. OnboardingScreen was redesigned to premium quality in app/src/main/java/com/minusflow/kidfort/ui/screens/OnboardingScreens.kt, reusing Theme.kt colors and Components.kt GlassCard / GradientButton / OutlineButton, with no new dependencies and no new permissions. It now has a shield hero in a red gradient circle, the KidFort wordmark with the tagline "Keep your kids safe, every day.", a 2 by 2 staggered feature grid (Screen Time, App Control, Location, Safety Alerts, core Material icons only), a glass mode-choice card, and the honest line "KidFort does not read messages, calls, or photos." PinSetupScreen and PinUnlockScreen were polished to match: same gradient background and hero badge, large PIN dots, and number-password input. Functionality is unchanged: Parent Mode still goes to PinSetup, Child Mode still goes to Pairing. This redesign has NOT been verified visually: no JDK/Gradle in this sandbox, so it still needs a cloud build and an emulator screenshot check.
+
 ## Cloud build history, 27 Nov 2026
 
 - Repo minusflowofficial/KidFort, branch main. All 67 scaffold files pushed, commit 9f825f27. Workflow .github/workflows/android.yml added via the GitHub website, commit e1656df.

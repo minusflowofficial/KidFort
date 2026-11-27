@@ -3,6 +3,7 @@ package com.minusflow.kidfort.ui.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,53 +11,138 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.minusflow.kidfort.ui.theme.KidFortRed
-import com.minusflow.kidfort.ui.theme.KidFortRedDark
-import com.minusflow.kidfort.ui.theme.KidFortRedLight
+import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 
 /**
- * Frosted glass card: translucent white surface with a soft border.
- * On dark mode the surface is dark translucent. This is the core
- * glassmorphism element used across every screen.
+ * KidFortCard, cloned from RareVid's DreamVidCard: the ONE shared card.
+ * Surface container, 16.dp radius by default, 1.dp hairline border
+ * (24 percent when selected), zero drop shadows, zero tonal elevation.
+ * The old glassmorphism shadows are gone.
  */
+@Composable
+fun KidFortCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    elevated: Boolean = false,
+    selected: Boolean = false,
+    shape: Shape = MaterialTheme.shapes.medium,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val containerColor = if (elevated) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    val border = BorderStroke(width = 1.dp, color = borderColor)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            color = containerColor,
+            border = border,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = containerColor,
+            border = border,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
+    }
+}
+
+/** Backwards-compatible name: GlassCard is now a KidFortCard. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White.copy(alpha = 0.55f))
-            .padding(16.dp)
+    KidFortCard(modifier = modifier, content = content)
+}
+
+/**
+ * KidFortPrimaryButton, cloned from RareVid's DreamVidPrimaryButton:
+ * full-width pill, 54.dp height, primary container, onPrimary text,
+ * labelLarge SemiBold. KidFort red is the primary, not RareVid white.
+ */
+@Composable
+fun KidFortPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    heightDp: Int = 54,
+    enabled: Boolean = true
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(heightDp.dp),
+        enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
+        contentPadding = ButtonDefaults.ContentPadding
     ) {
-        Column { content() }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
-/** Red gradient primary button with press scale feedback. */
+/** Backwards-compatible name: GradientButton is now a red pill. */
 @Composable
 fun GradientButton(
     text: String,
@@ -71,60 +157,130 @@ fun GradientButton(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "button_press"
     )
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .scale(scale),
-        interactionSource = interaction,
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(listOf(KidFortRedLight, KidFortRed, KidFortRedDark)),
-                    RoundedCornerShape(16.dp)
-                )
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge)
-        }
+    Box(modifier = modifier.scale(scale)) {
+        KidFortPrimaryButton(text = text, onClick = onClick, enabled = enabled)
     }
 }
 
-/** Secondary button: white surface, red text and border. */
+/**
+ * Secondary pill button: 54.dp, CircleShape, surface container fill
+ * with a 1.dp hairline border and onSurface text. Replaces the old
+ * white glass outline button.
+ */
 @Composable
-fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun KidFortSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.96f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "outline_press"
+        label = "secondary_press"
     )
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(54.dp)
             .scale(scale)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.7f))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(vertical = 14.dp),
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = CircleShape
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = KidFortRed, style = MaterialTheme.typography.labelLarge)
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+/** Backwards-compatible name: OutlineButton is now a secondary pill. */
+@Composable
+fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    KidFortSecondaryButton(text = text, onClick = onClick, modifier = modifier)
+}
+
+/**
+ * KidFortFilterChip, cloned from RareVid's DreamVidFilterChip:
+ * 36.dp pill. Selected is primary bg with onPrimary text.
+ * Unselected is surface container bg with muted text and a 1.dp
+ * hairline border.
+ */
+@Composable
+fun KidFortFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(36.dp),
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
     }
 }
 
 /**
- * Animated progress ring for time remaining. The sweep animates smoothly
- * when the underlying minutes change, and the centre text shows the
- * remaining time in the same numbers as the dashboard (PRD Section 12).
+ * KidFortTopBar, cloned from RareVid's DreamVidTopBar: 56.dp height,
+ * 16.dp horizontal padding, headlineMedium title, optional back arrow.
+ */
+@Composable
+fun KidFortTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (onBackClick != null) {
+            IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+/**
+ * Progress ring for time remaining, restyled to the RareVid tokens:
+ * track is surfaceContainerHigh, progress is KidFort red, no shadow.
  */
 @Composable
 fun ProgressRing(
@@ -142,19 +298,23 @@ fun ProgressRing(
         CircularProgressIndicator(
             progress = { 1f },
             modifier = Modifier.size(180.dp),
-            color = Color(0xFFEDEDED),
-            strokeWidth = 14.dp
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            strokeWidth = 12.dp
         )
         CircularProgressIndicator(
             progress = { animated },
             modifier = Modifier.size(180.dp),
             color = KidFortRed,
-            strokeWidth = 14.dp,
+            strokeWidth = 12.dp,
             strokeCap = StrokeCap.Round
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(centreText, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
         }
     }
 }
