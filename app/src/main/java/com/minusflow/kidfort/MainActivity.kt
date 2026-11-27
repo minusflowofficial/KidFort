@@ -53,6 +53,7 @@ import com.minusflow.kidfort.ui.screens.PinSetupScreen
 import com.minusflow.kidfort.ui.screens.PinUnlockScreen
 import com.minusflow.kidfort.ui.screens.ScreenTimeScreen
 import com.minusflow.kidfort.ui.screens.SettingsScreen
+import com.minusflow.kidfort.ui.screens.SplashScreen
 import com.minusflow.kidfort.ui.screens.SubscriptionScreen
 import com.minusflow.kidfort.ui.theme.KidFortTheme
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
@@ -162,7 +163,7 @@ fun KidFortNav() {
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Onboarding.route,
+            startDestination = Screen.Splash.route,
             modifier = Modifier.padding(padding),
             enterTransition = {
                 slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(300)) + fadeIn(tween(300))
@@ -177,6 +178,15 @@ fun KidFortNav() {
                 slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(300)) + fadeOut(tween(300))
             }
         ) {
+            composable(Screen.Splash.route) {
+                SplashScreen(
+                    onFinished = {
+                        navController.navigate(Screen.Onboarding.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable(Screen.Onboarding.route) {
                 OnboardingScreen(
                     viewModel = viewModel,
@@ -188,14 +198,16 @@ fun KidFortNav() {
                 PinSetupScreen(
                     viewModel = viewModel,
                     onDone = { navController.navigate(Screen.Permissions.route) },
-                    onBiometric = { navController.navigate(Screen.Permissions.route) }
+                    onBiometric = { navController.navigate(Screen.Permissions.route) },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.PinUnlock.route) {
                 PinUnlockScreen(
                     viewModel = viewModel,
                     onUnlocked = { navController.navigate(Screen.ParentHome.route) },
-                    onBiometric = { navController.navigate(Screen.ParentHome.route) }
+                    onBiometric = { navController.navigate(Screen.ParentHome.route) },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.Pairing.route) {
@@ -208,7 +220,13 @@ fun KidFortNav() {
                     onContinue = { navController.navigate(Screen.ParentHome.route) }
                 )
             }
-            composable(Screen.ParentHome.route) { HomeScreen(viewModel) }
+            composable(Screen.ParentHome.route) {
+                HomeScreen(
+                    viewModel,
+                    onNavigate = { route -> navController.navigate(route) },
+                    onSettingsClick = { navController.navigate(Screen.Settings.route) }
+                )
+            }
             composable(Screen.ScreenTime.route) { ScreenTimeScreen(viewModel) }
             composable(Screen.Apps.route) { AppsScreen(viewModel) }
             composable(Screen.Location.route) { LocationScreen(viewModel) }

@@ -1,6 +1,8 @@
 package com.minusflow.kidfort.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,66 +10,263 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.minusflow.kidfort.ui.KidFortViewModel
 import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
+import com.minusflow.kidfort.ui.components.KidFortCard
 import com.minusflow.kidfort.ui.components.KidFortFilterChip
 import com.minusflow.kidfort.ui.components.KidFortTopBar
 import com.minusflow.kidfort.ui.components.OutlineButton
-import com.minusflow.kidfort.ui.components.ProgressRing
+import com.minusflow.kidfort.ui.navigation.Screen
+import com.minusflow.kidfort.ui.theme.KidFortRed
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 import com.minusflow.kidfort.util.ScreenTime
+import kotlinx.coroutines.delay
 
-/** Button 1, Home / Dashboard (PRD FR-36). */
+private data class HomeBanner(val title: String, val subtitle: String, val icon: ImageVector)
+
+/**
+ * One of the 2x2 big cards, RareVid Home style: large, label only,
+ * with a tilted stacked icon visual on the right. No subtitle.
+ */
 @Composable
-fun HomeScreen(viewModel: KidFortViewModel) {
+private fun HomeBigCard(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    KidFortCard(
+        modifier = modifier.height(148.dp),
+        onClick = onClick
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(72.dp)
+                    .graphicsLayer { rotationZ = 15f },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(72.dp)
+                )
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = KidFortRed,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeBigCardRow(
+    leftLabel: String,
+    leftIcon: ImageVector,
+    leftRoute: String,
+    rightLabel: String,
+    rightIcon: ImageVector,
+    rightRoute: String,
+    onNavigate: (String) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        HomeBigCard(
+            label = leftLabel,
+            icon = leftIcon,
+            onClick = { onNavigate(leftRoute) },
+            modifier = Modifier.weight(1f)
+        )
+        HomeBigCard(
+            label = rightLabel,
+            icon = rightIcon,
+            onClick = { onNavigate(rightRoute) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/**
+ * Button 1, Home / Dashboard (PRD FR-36), structural clone of
+ * RareVid HomeScreen: 56.dp top bar with a settings icon, a 3-slide
+ * banner auto-advancing every 4 seconds with dots, a horizontal
+ * chips row, 2x2 big cards, then a horizontal "Top apps today" row
+ * like RareVid Trending. All ViewModel data and navigation intact.
+ */
+@Composable
+fun HomeScreen(
+    viewModel: KidFortViewModel,
+    onNavigate: (String) -> Unit = {},
+    onSettingsClick: () -> Unit = {}
+) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
+    val banners = listOf(
+        HomeBanner("Screen Time", "Set daily limits for your child", Icons.Filled.DateRange),
+        HomeBanner("App Control", "Block or allow apps", Icons.Filled.List),
+        HomeBanner("Location", "Safe zones and live location", Icons.Filled.LocationOn)
+    )
+    var slide by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4000)
+            slide = (slide + 1) % banners.size
+        }
+    }
+    var chip by remember { mutableStateOf("All") }
+    val banner = banners[slide]
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Home")
+        KidFortTopBar(
+            title = "Home",
+            actions = {
+                IconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        )
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(state.syncStatus, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(child?.name ?: "No child yet", style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(12.dp))
-                    val limit = child?.dailyLimitMinutes ?: 120
-                    ProgressRing(
-                        fraction = ScreenTime.progressFraction(limit, state.usedMinutesToday, child?.rewardMinutesToday ?: 0),
-                        centreText = ScreenTime.formatMinutes(state.remainingMinutes),
-                        label = "time remaining"
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(KidFortRed)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(banner.title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                        Spacer(Modifier.height(8.dp))
+                        Text(banner.subtitle, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f))
+                    }
+                    Icon(
+                        imageVector = banner.icon,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.25f),
+                        modifier = Modifier.size(110.dp).graphicsLayer { rotationZ = 15f }
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Used ${ScreenTime.formatMinutes(state.usedMinutesToday)} of ${ScreenTime.formatMinutes(limit)} today", style = MaterialTheme.typography.bodyMedium)
-                    if (state.isLocked) Text("This device is locked.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                banners.indices.forEach { index ->
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .width(if (index == slide) 24.dp else 8.dp)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                if (index == slide) KidFortRed
+                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text("Top apps today", style = MaterialTheme.typography.titleMedium)
-                Text("Sample data in Milestone 1. Real UsageStats data is wired in Milestone 2 after on-device verification.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                state.topApps.forEach { app ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                        Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("All", "Today", "This Week")) { label ->
+                    KidFortFilterChip(label = label, selected = chip == label, onClick = { chip = label })
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(child?.name ?: "No child yet", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    ScreenTime.formatMinutes(state.remainingMinutes) + " left today",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            HomeBigCardRow(
+                leftLabel = "Screen Time", leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
+                rightLabel = "Apps", rightIcon = Icons.Filled.List, rightRoute = Screen.Apps.route,
+                onNavigate = onNavigate
+            )
+            Spacer(Modifier.height(12.dp))
+            HomeBigCardRow(
+                leftLabel = "Location", leftIcon = Icons.Filled.LocationOn, leftRoute = Screen.Location.route,
+                rightLabel = "Alerts", rightIcon = Icons.Filled.Notifications, rightRoute = Screen.Alerts.route,
+                onNavigate = onNavigate
+            )
+            Spacer(Modifier.height(24.dp))
+            Text("Top apps today", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(12.dp))
+            if (state.topApps.isEmpty()) {
+                Text("No usage yet today.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.topApps) { app ->
+                        KidFortCard(modifier = Modifier.width(160.dp).height(100.dp)) {
+                            Text(app.appName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Spacer(Modifier.height(4.dp))
+                            Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                            Spacer(Modifier.height(4.dp))
+                            Text(if (app.blocked) "Blocked" else "Allowed", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                        }
                     }
                 }
             }

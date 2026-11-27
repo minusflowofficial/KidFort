@@ -16,18 +16,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,99 +39,122 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.minusflow.kidfort.ui.KidFortViewModel
-import com.minusflow.kidfort.ui.components.GlassCard
 import com.minusflow.kidfort.ui.components.GradientButton
-import com.minusflow.kidfort.ui.components.KidFortCard
-import com.minusflow.kidfort.ui.components.OutlineButton
+import com.minusflow.kidfort.ui.components.KidFortSecondaryButton
+import com.minusflow.kidfort.ui.theme.CanvasDark
+import com.minusflow.kidfort.ui.theme.GreyText
 import com.minusflow.kidfort.ui.theme.KidFortRed
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
+import com.minusflow.kidfort.ui.theme.TextPrimary
+import kotlinx.coroutines.delay
 
-// Starting screens, cloned from RareVid's Splash and SignIn style:
-// canvas background, centred logo mark, headlineMedium name, muted
-// subtitle, 16.dp cards with a 1.dp hairline border, 54.dp pill
-// primary button. No gradients, no drop shadows, no pink wash.
-// KidFort red is the primary; RareVid branding and video features
-// are not copied.
+// Starting screens, structural clone of RareVid's SplashScreen and
+// SignInScreen layout: black splash with a 180.dp logo mark, then
+// 28.dp horizontal padding, back arrow, 48.dp spacer, headlineLarge
+// Bold title, muted titleMedium subtitle, 32.dp spacer, 28.dp-radius
+// fields, 14.dp gaps, 56.dp pill buttons, an "or" divider and a
+// bottom link row. No 2x2 feature grid, no GlassCard mode-choice
+// card, no pink gradients, no drop shadows. KidFort red is primary;
+// RareVid branding and video features are not copied.
 private fun fadeEnter(delay: Int) =
     fadeIn(animationSpec = tween(400, delayMillis = delay))
 
-/** Shield mark: white shield on a flat KidFort red circle, no shadow. */
+/**
+ * Splash, cloned from RareVid SplashScreen: black background, centred
+ * 180.dp logo mark, app name in headlineMedium below it, muted
+ * subtitle below that, auto-navigates after about 2 seconds.
+ */
 @Composable
-private fun HeroBadge(size: Int = 96, iconSize: Int = 48) {
-    Box(
+fun SplashScreen(onFinished: () -> Unit) {
+    LaunchedEffect(Unit) {
+        delay(2000)
+        onFinished()
+    }
+    Column(
         modifier = Modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(KidFortRed),
-        contentAlignment = Alignment.Center
+            .fillMaxSize()
+            .background(CanvasDark),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = Icons.Filled.Shield,
-            contentDescription = "KidFort protection",
-            tint = Color.White,
-            modifier = Modifier.size(iconSize.dp)
+        Box(
+            modifier = Modifier
+                .size(180.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(KidFortRed),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Shield,
+                contentDescription = "KidFort",
+                tint = Color.White,
+                modifier = Modifier.size(90.dp)
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "KidFort",
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "MinusFlow",
+            style = MaterialTheme.typography.bodyMedium,
+            color = GreyText,
+            textAlign = TextAlign.Center
         )
     }
 }
 
+/** SignIn-style back arrow, top-left, 28.dp icon in a 48.dp button. */
 @Composable
-private fun FeatureItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    visible: Boolean,
-    delay: Int
-) {
-    AnimatedVisibility(visible = visible, enter = fadeEnter(delay)) {
-        KidFortCard {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted,
-                    textAlign = TextAlign.Center
-                )
-            }
+private fun AuthBackButton(onBack: (() -> Unit)?) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        IconButton(
+            onClick = { onBack?.invoke() },
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }
 
+/** SignIn-style divider: line, "or", line. */
 @Composable
-private fun FeatureRow(
-    left: Triple<ImageVector, String, String>,
-    right: Triple<ImageVector, String, String>,
-    visible: Boolean,
-    delay: Int
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.weight(1f)) {
-            FeatureItem(left.first, left.second, left.third, visible, delay)
-        }
-        Box(Modifier.weight(1f)) {
-            FeatureItem(right.first, right.second, right.third, visible, delay)
-        }
+private fun OrDivider() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+            "or",
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
-/** Onboarding: RareVid splash layout, KidFort hero, then mode choice. */
+/**
+ * Onboarding in SignIn layout: big Bold title, muted subtitle,
+ * Parent Mode as a full-width 56.dp pill, "or" divider, Child Mode
+ * as a secondary 56.dp pill, trust line at the bottom. The old 2x2
+ * feature grid and GlassCard mode-choice layout are gone.
+ */
 @Composable
 fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
@@ -143,78 +164,53 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.Start
     ) {
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(48.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                HeroBadge()
-                Spacer(Modifier.height(24.dp))
+            Column {
                 Text(
-                    "KidFort",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
+                    "Welcome to KidFort",
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Keep your kids safe, every day.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Screen time, app control, location and SOS, all in one place.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted,
-                    textAlign = TextAlign.Center
+                    "Set screen time, app and web rules, and see location and safety alerts, all from the parent phone.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LocalKidFortColors.current.textMuted
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
-        FeatureRow(
-            left = Triple(Icons.Filled.DateRange, "Screen Time", "Set daily limits"),
-            right = Triple(Icons.Filled.List, "App Control", "Block or allow apps"),
-            visible = visible,
-            delay = 150
-        )
-        Spacer(Modifier.height(12.dp))
-        FeatureRow(
-            left = Triple(Icons.Filled.LocationOn, "Location", "Safe zones and live location"),
-            right = Triple(Icons.Filled.Notifications, "Safety Alerts", "SOS and alerts"),
-            visible = visible,
-            delay = 250
-        )
-        Spacer(Modifier.height(24.dp))
-        AnimatedVisibility(visible = visible, enter = fadeEnter(350)) {
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Person,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Choose how this phone will be used", style = MaterialTheme.typography.titleLarge)
-                }
-                Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(32.dp))
+        AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
+            Column {
+                GradientButton(
+                    text = "Parent Mode",
+                    onClick = { viewModel.setMode("parent"); onParent() },
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
+                OrDivider()
+                Spacer(Modifier.height(14.dp))
+                KidFortSecondaryButton(
+                    text = "Child Mode",
+                    onClick = { viewModel.setMode("child"); onChild() },
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
                 Text(
                     "This choice is per install. Only a parent can change it.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
-                Spacer(Modifier.height(16.dp))
-                GradientButton(text = "Parent Mode", onClick = { viewModel.setMode("parent"); onParent() })
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Child Mode", onClick = { viewModel.setMode("child"); onChild() })
             }
         }
-        Spacer(Modifier.height(20.dp))
-        AnimatedVisibility(visible = visible, enter = fadeEnter(450)) {
+        Spacer(Modifier.height(48.dp))
+        AnimatedVisibility(visible = visible, enter = fadeEnter(300)) {
             Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -233,7 +229,6 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -245,7 +240,7 @@ private fun PinDots(pin: String) {
             Box(
                 modifier = Modifier
                     .size(16.dp)
-                    .clip(CircleShape)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(
                         if (i < pin.length) KidFortRed
                         else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -255,9 +250,14 @@ private fun PinDots(pin: String) {
     }
 }
 
-/** Parent PIN setup: 4 digit PIN, stored as a salted hash, never plain text. */
+/** Parent PIN setup in SignIn layout: 4 digit PIN, stored as a salted hash, never plain text. */
 @Composable
-fun PinSetupScreen(viewModel: KidFortViewModel, onDone: () -> Unit, onBiometric: () -> Unit) {
+fun PinSetupScreen(
+    viewModel: KidFortViewModel,
+    onDone: () -> Unit,
+    onBiometric: () -> Unit,
+    onBack: (() -> Unit)? = null
+) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
@@ -267,50 +267,64 @@ fun PinSetupScreen(viewModel: KidFortViewModel, onDone: () -> Unit, onBiometric:
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.Start
     ) {
+        Spacer(Modifier.height(16.dp))
+        AuthBackButton(onBack)
+        Spacer(Modifier.height(48.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                HeroBadge(size = 72, iconSize = 36)
-                Spacer(Modifier.height(16.dp))
-                Text("Create your parent PIN", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Column {
+                Text(
+                    "Create your parent PIN",
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Choose a 4 digit PIN. You will use it to open Parent Mode. Biometrics are a separate unlock action.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LocalKidFortColors.current.textMuted
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PinDots(pin)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     value = pin, onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
                     label = { Text("4 digit PIN") },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (error != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(error!!, color = MaterialTheme.colorScheme.error)
                 }
-                Spacer(Modifier.height(16.dp))
-                GradientButton(text = "Save PIN and continue", onClick = {
-                    if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
-                    viewModel.setPinSet(); onDone()
-                })
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Use fingerprint or face instead", onClick = onBiometric)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
+                GradientButton(
+                    text = "Save PIN and continue",
+                    onClick = {
+                        if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
+                        viewModel.setPinSet(); onDone()
+                    },
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
+                OrDivider()
+                Spacer(Modifier.height(14.dp))
+                KidFortSecondaryButton(
+                    text = "Use fingerprint or face instead",
+                    onClick = onBiometric,
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
                 Text(
                     "Forgot PIN: you can reset it after verifying your website account, once the backend is connected. Until then, keep your PIN safe.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -319,12 +333,18 @@ fun PinSetupScreen(viewModel: KidFortViewModel, onDone: () -> Unit, onBiometric:
                 )
             }
         }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
-/** Parent unlock: PIN first, biometrics as a separate action (PRD FR-05). */
+/** Parent unlock in SignIn layout: PIN first, biometrics as a separate action (PRD FR-05). */
 @Composable
-fun PinUnlockScreen(viewModel: KidFortViewModel, onUnlocked: () -> Unit, onBiometric: () -> Unit) {
+fun PinUnlockScreen(
+    viewModel: KidFortViewModel,
+    onUnlocked: () -> Unit,
+    onBiometric: () -> Unit,
+    onBack: (() -> Unit)? = null
+) {
     var pin by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -333,43 +353,58 @@ fun PinUnlockScreen(viewModel: KidFortViewModel, onUnlocked: () -> Unit, onBiome
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.Start
     ) {
+        Spacer(Modifier.height(16.dp))
+        AuthBackButton(onBack)
+        Spacer(Modifier.height(48.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                HeroBadge(size = 72, iconSize = 36)
-                Spacer(Modifier.height(16.dp))
-                Text("Welcome back, parent", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Column {
+                Text(
+                    "Welcome back, parent",
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Parent Mode opens only with your PIN or biometrics.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                PinDots(pin)
+                Spacer(Modifier.height(14.dp))
+                OutlinedTextField(
+                    value = pin, onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
+                    label = { Text("PIN") },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(14.dp))
+                GradientButton(
+                    text = "Unlock",
+                    onClick = { if (pin.length == 4) { viewModel.unlock(); onUnlocked() } },
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
+                OrDivider()
+                Spacer(Modifier.height(14.dp))
+                KidFortSecondaryButton(
+                    text = "Unlock with fingerprint or face",
+                    onClick = onBiometric,
+                    heightDp = 56
                 )
             }
         }
         Spacer(Modifier.height(24.dp))
-        AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PinDots(pin)
-                Spacer(Modifier.height(20.dp))
-                OutlinedTextField(
-                    value = pin, onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
-                    label = { Text("PIN") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    visualTransformation = PasswordVisualTransformation(),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(16.dp))
-                GradientButton(text = "Unlock", onClick = { if (pin.length == 4) { viewModel.unlock(); onUnlocked() } })
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Unlock with fingerprint or face", onClick = onBiometric)
-            }
-        }
     }
 }

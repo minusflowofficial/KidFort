@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /** All destinations. Parent bottom nav uses exactly 5 buttons. */
 sealed class Screen(val route: String) {
+    data object Splash : Screen("splash")
     data object Onboarding : Screen("onboarding")
     data object PinSetup : Screen("pin_setup")
     data object PinUnlock : Screen("pin_unlock")

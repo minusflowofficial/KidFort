@@ -92,3 +92,64 @@ When the owner approves it, the steps below are the next step.
 - Signing keystore: created and held by the owner, never shared in chat, never committed to a repository.
 - Play Console subscription products: kidfort_basic_monthly, kidfort_basic_yearly, kidfort_premium_family_monthly, kidfort_premium_family_yearly, kidfort_premium_plus_monthly, kidfort_premium_plus_yearly. These exact IDs must be created in Play Console with prices set before a release build.
 - Final product name: KidFort, chosen by the user on 27 Nov 2026. Package is `com.minusflow.kidfort`, app name is KidFort in English and Urdu strings.
+
+## RareVid structural clone, 28 Nov 2026
+
+The user said the first clone was not a clone at all: it only changed
+theme tokens and the layout stayed identical, so the app looked the
+same as before. This change copies RareVid's LAYOUT STRUCTURE, not
+just its colours.
+
+Layout copied, by source screen:
+- SplashScreen.kt: black background, centred 180.dp logo mark, app
+  name in headlineMedium below it, muted subtitle below that, about
+  2 seconds then auto-navigate. KidFort version: black canvas, 180.dp
+  red rounded-square mark with a 90.dp white shield, "KidFort"
+  headlineMedium white, subtitle "MinusFlow" in grey, auto-navigates
+  after 2000 ms. A real Splash route is now the app start destination.
+- SignInScreen.kt: 28.dp horizontal padding, back arrow top-left with
+  a 28.dp icon, 48.dp spacer, headlineLarge Bold title, titleMedium
+  muted subtitle, 32.dp spacer, OutlinedTextField with 28.dp radius
+  and leading icon, 14.dp gaps, full-width 56.dp pill primary button,
+  divider with "or", secondary pill button, bottom link row.
+  Onboarding, PIN setup and PIN unlock now follow this layout. The
+  old 2x2 feature grid and GlassCard mode-choice layout are removed
+  from Onboarding: Parent Mode is the full-width 56.dp pill, then the
+  "or" divider, then Child Mode as a secondary 56.dp pill, with the
+  trust line at the bottom.
+- HomeScreen.kt: 56.dp top bar with title and settings icon, banner
+  slider with 3 slides auto-advancing every 4 seconds with dots,
+  horizontal chips row of 36.dp pills with selected as primary bg,
+  2x2 big cards with a tilted stacked icon visual on the right and
+  label only, then a horizontal Trending-style row. KidFort Home now
+  follows this: banner slides are Screen Time, App Control and
+  Location; chips are All, Today, This Week; big cards are Screen
+  Time, Apps, Location and Alerts, each opening that tab; the
+  horizontal row is "Top apps today" from the real ViewModel data.
+  The child name and time remaining stay as a summary row, and Lock
+  Now and Pause internet stay as the bottom pill buttons.
+- BottomNav.kt: verified as already in use in MainActivity.kt: 68.dp
+  height, nav bar background at 94 percent alpha, 1.dp top hairline,
+  outlined icons inactive and filled icons active, labelSmall 11.sp,
+  unselected muted. Five tabs, Home, Screen Time, Apps, Location,
+  Alerts, no centre create button.
+
+Adapted, not copied: KidFort name, KidFort red #E11D2E primary,
+parental-control function, all ViewModel calls and navigation. No
+RareVid branding, video features, credits, Firebase, Google sign-in
+or RareVid text. Core Material icons only. Theme tokens from the
+first clone are kept (dark canvas #09090B, light #F8F8FA, hairline
+borders, shapes 12/16/24/28). No pink gradients or drop shadows
+were brought back.
+
+Files changed: ui/screens/OnboardingScreens.kt (rewritten, Splash
+added), ui/screens/ParentScreens.kt (Home rewritten), MainActivity.kt
+(Splash start destination, PIN back buttons, Home navigation and
+settings callbacks), ui/navigation/Navigation.kt (Splash route),
+ui/components/Components.kt (56.dp height option for the primary and
+secondary pill buttons), docs/BUILD.md (this section).
+
+Still needs: a cloud build and emulator screenshots of Splash,
+Onboarding, PIN setup, PIN unlock and Home to verify the new layout
+visually. A static check cannot prove that. The previous run #4 APK
+does not contain this redesign.

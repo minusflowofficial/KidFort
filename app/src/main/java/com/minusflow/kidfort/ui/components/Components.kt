@@ -148,7 +148,8 @@ fun GradientButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    heightDp: Int = 54
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -158,7 +159,7 @@ fun GradientButton(
         label = "button_press"
     )
     Box(modifier = modifier.scale(scale)) {
-        KidFortPrimaryButton(text = text, onClick = onClick, enabled = enabled)
+        KidFortPrimaryButton(text = text, onClick = onClick, enabled = enabled, heightDp = heightDp)
     }
 }
 
@@ -171,7 +172,8 @@ fun GradientButton(
 fun KidFortSecondaryButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    heightDp: Int = 54
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -183,7 +185,7 @@ fun KidFortSecondaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(heightDp.dp)
             .scale(scale)
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainer,
