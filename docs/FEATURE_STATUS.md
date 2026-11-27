@@ -7,7 +7,7 @@ nothing here is claimed as tested running. Done in code means the
 screen, the logic and the callers exist in code and were reviewed by
 reading them. It does not mean verified running.
 
-Project: KidFort, package com.minusflow.kidfort, native Kotlin,
+Project: KidFort, package kidfort.rarestudio.com, native Kotlin,
 Play Store track only, visible and transparent.
 
 ## Cloud build status, 27 Nov 2026
@@ -159,3 +159,11 @@ Play track.
 
 - Play: always visible, VisibilityPolicy.isChildVisible(PLAY, *) returns true
 - Direct APK only: parent-controlled visibility flag, default visible, explicit consent, never merged into the Play build
+
+## Package rename, animations, working permissions, Profile, 28 Nov 2026
+
+- Package is now `kidfort.rarestudio.com` (debug: `kidfort.rarestudio.com.debug`), formerly `com.minusflow.kidfort`. Old installs do not update to it.
+- Animations: 250 ms screen transitions, staggered card entrance on Home, sliding Home banner, Splash logo scale-in, PIN dot pop, bottom-nav icon scale on selection, press scale 0.96 on primary buttons. All under 300 ms, no blur.
+- Permissions: every checklist and Settings row opens the exact Android settings screen and re-reads the real granted state on "Check again". Skip for now goes to Parent Home; skipped permissions can be granted later in Settings, Permissions.
+- Profile: Settings Profile card and Home avatar button open the Profile screen (edit name and email, verification status, children, plan, Change PIN, Sign out, Delete account with confirmation and local deletion only).
+- Still missing: QR code scan test with a real camera; Live View streaming; backend deletion for account delete; profile photo picker (initial avatar only); on-device verification of the package rename and the real permission screens.

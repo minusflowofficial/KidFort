@@ -1,4 +1,4 @@
 # KidFort ProGuard rules (release only)
--keep class com.minusflow.kidfort.data.local.** { *; }
--keep class com.minusflow.kidfort.enforcement.** { *; }
+-keep class kidfort.rarestudio.com.data.local.** { *; }
+-keep class kidfort.rarestudio.com.enforcement.** { *; }
 -dontwarn android.net.VpnService

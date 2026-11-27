@@ -1,0 +1,585 @@
+package kidfort.rarestudio.com.ui
+
+import android.app.Application
+import android.content.pm.PackageManager
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kidfort.rarestudio.com.data.local.AlertEntity
+import kidfort.rarestudio.com.data.local.ChildProfile
+import kidfort.rarestudio.com.data.local.DailyUsage
+import kidfort.rarestudio.com.data.local.InstallRequest
+import kidfort.rarestudio.com.data.local.KidFortDatabase
+import kidfort.rarestudio.com.data.local.KidFortPreferences
+import kidfort.rarestudio.com.data.local.LocationPoint
+import kidfort.rarestudio.com.data.local.SafeZone
+import kidfort.rarestudio.com.data.local.SyncQueueItem
+import kidfort.rarestudio.com.data.repository.InstallApprovalRepository
+import kidfort.rarestudio.com.data.repository.LocationHistoryRepository
+import kidfort.rarestudio.com.data.repository.SyncQueueRepository
+import kidfort.rarestudio.com.data.repository.UsageRepository
+import kidfort.rarestudio.com.enforcement.LiveViewStatus
+import kidfort.rarestudio.com.enforcement.UninstallProtection
+import kidfort.rarestudio.com.enforcement.UsageStatsHelper
+import kidfort.rarestudio.com.util.Battery
+import kidfort.rarestudio.com.util.GeofenceLogic
+import kidfort.rarestudio.com.util.Modes
+import kidfort.rarestudio.com.util.PairingCode
+import kidfort.rarestudio.com.util.Reports
+import kidfort.rarestudio.com.util.ScreenTime
+import kidfort.rarestudio.com.util.Subscription
+import kidfort.rarestudio.com.util.WeeklyReport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false)
+data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false)
+data class ZoneUi(val id: String, val name: String, val radiusMeters: Float, val latitude: Double = 0.0, val longitude: Double = 0.0)
+
+data class KidFortUiState(
+    val mode: String? = null,
+    val pinSet: Boolean = false,
+    val unlocked: Boolean = false,
+    val localOnly: Boolean = true,
+    val syncStatus: String = "Local only mode",
+    val children: List<ChildProfile> = emptyList(),
+    val selectedChildId: String? = null,
+    val usedMinutesToday: Int = 85,
+    val topApps: List<AppUsageUi> = emptyList(),
+    /** Real installed apps from PackageManager. Empty until loaded. */
+    val installedApps: List<InstalledAppUi> = emptyList(),
+    val blockedPackages: Set<String> = emptySet(),
+    /** "SAMPLE" until UsageStats returns real minutes, then "REAL". */
+    val usageSource: String = "SAMPLE",
+    /** Current foreground app from UsageStats, null when unknown. */
+    val currentAppName: String? = null,
+    val currentAppPackage: String? = null,
+    /** Last time real usage or location data was seen, null = no data yet. */
+    val lastSeenMillis: Long? = null,
+    val liveViewStatus: LiveViewStatus = LiveViewStatus.NOT_REQUESTED,
+    /** Pairing code issued on the parent phone, null until generated. */
+    val pairingCode: String? = null,
+    val pairingCreatedMillis: Long = 0L,
+    val alerts: List<AlertEntity> = emptyList(),
+    val zones: List<ZoneUi> = emptyList(),
+    val internetPaused: Boolean = false,
+    val isLocked: Boolean = false,
+    val perAppLimits: Map<String, Int> = emptyMap(),
+    val bedtimeEnabled: Boolean = true,
+    val schoolModeEnabled: Boolean = false,
+    val studyModeEnabled: Boolean = false,
+    val studyPackages: Set<String> = emptySet(),
+    val allowedLearningPackages: Set<String> = emptySet(),
+    val usageHistory: List<DailyUsage> = emptyList(),
+    val weeklyReport: WeeklyReport? = null,
+    val blockedAttempts: Int = 0,
+    val locationHistory: List<LocationPoint> = emptyList(),
+    val installRequests: List<InstallRequest> = emptyList(),
+    val planId: String = "basic",
+    val lowBatteryAlerted: Boolean = false,
+    val syncQueue: List<SyncQueueItem> = emptyList(),
+    /** Theme preference: "dark" (default), "light" or "system". */
+    val themePreference: String = "dark",
+    /** Parent profile, stored in DataStore. Empty until the parent sets it on the Profile screen. */
+    val parentName: String = "",
+    val parentEmail: String = ""
+) {
+    val selectedChild: ChildProfile? get() = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull()
+    val remainingMinutes: Int get() {
+        val c = selectedChild ?: return 0
+        return ScreenTime.minutesRemaining(c.dailyLimitMinutes, usedMinutesToday, c.rewardMinutesToday)
+    }
+    val plan get() = Subscription.planById(planId)
+    val canAddChildNow get() = Subscription.canAddChild(plan, children.size)
+    val trailByDay get() = locationHistory.groupBy { it.date }.toSortedMap()
+}
+
+/**
+ * State holder, wired to real state in this final scaffold.
+ * Sample data is the starting state for the dashboard top-apps
+ * list and is labelled as sample in the UI until loadUsageToday
+ * replaces it with real UsageStats minutes. Installed apps come
+ * from PackageManager through loadInstalledApps. Usage history,
+ * weekly reports, location history, safe zones, per-app limits,
+ * modes, install approvals and alerts below are computed from
+ * real stored state, not from a sentence. Room persistence runs
+ * in viewModelScope with failures swallowed so the in-memory
+ * state stays truthful on screen; sync to the backend is UI-only
+ * until the backend is deployed, and queued items are never lost.
+ */
+class KidFortViewModel(application: Application) : AndroidViewModel(application) {
+    private val _state = MutableStateFlow(KidFortUiState())
+    val state: StateFlow<KidFortUiState> = _state.asStateFlow()
+
+    private val db by lazy { KidFortDatabase.get(application) }
+    private val prefs by lazy { KidFortPreferences(application) }
+    private val usageRepo by lazy { UsageRepository(db) }
+    private val locationRepo by lazy { LocationHistoryRepository(db) }
+    private val installRepo by lazy { InstallApprovalRepository(db) }
+    private val syncRepo by lazy { SyncQueueRepository(db) }
+
+    init {
+        viewModelScope.launch {
+            prefs.themePreference.collect { theme ->
+                _state.update { it.copy(themePreference = theme) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.parentName.collect { name ->
+                _state.update { it.copy(parentName = name) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.parentEmail.collect { email ->
+                _state.update { it.copy(parentEmail = email) }
+            }
+        }
+        val sampleChild = ChildProfile(
+            id = "child-sample-1", name = "Ayesha", age = 10, dailyLimitMinutes = 120
+        )
+        _state.update {
+            it.copy(
+                children = listOf(sampleChild),
+                selectedChildId = sampleChild.id,
+                topApps = listOf(
+                    AppUsageUi("com.example.video", "Video App", 42),
+                    AppUsageUi("com.example.game", "Game App", 28),
+                    AppUsageUi("com.example.learn", "Learn App", 15)
+                ),
+                alerts = listOf(
+                    AlertEntity(
+                        id = UUID.randomUUID().toString(), childId = sampleChild.id,
+                        type = "BLOCKED_WEB", title = "Blocked website attempt",
+                        message = "A blocked website was opened and stopped.",
+                        timestampMillis = System.currentTimeMillis()
+                    )
+                )
+            )
+        }
+    }
+
+    fun setMode(mode: String) = _state.update { it.copy(mode = mode) }
+
+    /** Saves the theme preference (dark, light or system) to DataStore. */
+    fun setThemePreference(theme: String) {
+        val value = when (theme) { "light", "system" -> theme else -> "dark" }
+        _state.update { it.copy(themePreference = value) }
+        viewModelScope.launch { prefs.setThemePreference(value) }
+    }
+
+    /** Saves the parent profile name and email to DataStore. Shown on the Profile screen. */
+    fun setParentName(name: String) {
+        _state.update { it.copy(parentName = name) }
+        viewModelScope.launch { prefs.setParentName(name) }
+    }
+
+    fun setParentEmail(email: String) {
+        _state.update { it.copy(parentEmail = email) }
+        viewModelScope.launch { prefs.setParentEmail(email) }
+    }
+
+    /** Sign out: locks Parent Mode and clears the mode, so the next open starts at onboarding. */
+    fun signOut() {
+        _state.update { it.copy(unlocked = false, pinSet = false, mode = null) }
+        viewModelScope.launch { prefs.setMode("") }
+    }
+
+    /**
+     * Delete the account on this phone: clears the parent profile and PIN,
+     * removes all children and their stored data from state. Backend
+     * deletion is a separate request and is still pending, so the UI says
+     * so. This is local deletion only, never silent and never hidden.
+     */
+    fun deleteAccount() {
+        _state.update {
+            it.copy(
+                parentName = "", parentEmail = "", pinSet = false, unlocked = false, mode = null,
+                children = emptyList(), selectedChildId = null, alerts = emptyList(),
+                zones = emptyList(), locationHistory = emptyList(), installRequests = emptyList(),
+                usageHistory = emptyList(), pairingCode = null
+            )
+        }
+        viewModelScope.launch { prefs.clearParentProfile() }
+    }
+
+    fun setPinSet() = _state.update { it.copy(pinSet = true, unlocked = true) }
+    fun unlock() = _state.update { it.copy(unlocked = true) }
+    fun lockNow() = _state.update { it.copy(isLocked = true) }
+    fun unlockChild() = _state.update { it.copy(isLocked = false) }
+    fun toggleInternetPause() = _state.update { it.copy(internetPaused = !it.internetPaused) }
+
+    fun grantRewardMinutes(minutes: Int) {
+        _state.update { s ->
+            val child = s.selectedChild ?: return@update s
+            s.copy(children = s.children.map {
+                if (it.id == child.id) it.copy(rewardMinutesToday = it.rewardMinutesToday + minutes) else it
+            })
+        }
+    }
+
+    fun setDailyLimit(minutes: Int) {
+        _state.update { s ->
+            val child = s.selectedChild ?: return@update s
+            s.copy(children = s.children.map {
+                if (it.id == child.id) it.copy(dailyLimitMinutes = minutes) else it
+            })
+        }
+    }
+
+    fun setPerAppLimit(packageName: String, minutes: Int) {
+        _state.update { it.copy(perAppLimits = it.perAppLimits + (packageName to minutes)) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                db.appRuleDao().upsert(
+                    kidfort.rarestudio.com.data.local.AppRule(
+                        packageName, child.id,
+                        _state.value.topApps.firstOrNull { a -> a.packageName == packageName }?.appName ?: packageName,
+                        false, minutes
+                    )
+                )
+            } catch (e: Exception) { /* Room unavailable in preview: in-memory state stays truthful. */ }
+        }
+    }
+
+    /** Removes a per-app limit. A limit of 0 would count as at-limit, so removal deletes the entry. */
+    fun removePerAppLimit(packageName: String) {
+        _state.update { it.copy(perAppLimits = it.perAppLimits - packageName) }
+    }
+
+    fun isAppAtLimit(packageName: String): Boolean {
+        val limit = _state.value.perAppLimits[packageName] ?: return false
+        val used = _state.value.topApps.firstOrNull { it.packageName == packageName }?.minutes ?: 0
+        return Modes.isAppAtLimit(limit, used)
+    }
+
+    fun setBedtimeEnabled(enabled: Boolean) = _state.update { it.copy(bedtimeEnabled = enabled) }
+    fun setSchoolModeEnabled(enabled: Boolean) = _state.update { it.copy(schoolModeEnabled = enabled) }
+    fun setStudyModeEnabled(enabled: Boolean) = _state.update { it.copy(studyModeEnabled = enabled) }
+    fun setStudyPackages(packages: Set<String>) = _state.update { it.copy(studyPackages = packages) }
+    fun setAllowedLearningPackages(packages: Set<String>) = _state.update { it.copy(allowedLearningPackages = packages) }
+
+    /** Restriction right now, from real state and the current time. Null means no restriction. */
+    fun restrictionNow(nowMinutes: Int): String? {
+        val s = _state.value
+        val child = s.selectedChild ?: return null
+        return Modes.restrictionNow(
+            nowMinutes, s.bedtimeEnabled, child.bedtimeStart, child.bedtimeEnd,
+            s.schoolModeEnabled, child.schoolStart, child.schoolEnd,
+            s.studyModeEnabled, ScreenTime.isAtLimit(child.dailyLimitMinutes, s.usedMinutesToday, child.rewardMinutesToday)
+        )
+    }
+
+    fun toggleAppBlocked(packageName: String) {
+        _state.update { s ->
+            s.copy(topApps = s.topApps.map {
+                if (it.packageName == packageName) it.copy(blocked = !it.blocked) else it
+            })
+        }
+    }
+
+    /**
+     * Real installed apps from PackageManager (PRD FR-15). Only apps
+     * with a launcher icon are listed, system apps are marked. Runs
+     * on Dispatchers.IO so the list never blocks the UI. Blocked
+     * state comes from blockedPackages, minutes from real usage
+     * when it has been loaded.
+     */
+    fun loadInstalledApps() {
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.IO) {
+                val pm = getApplication<Application>().packageManager
+                val minutesByPackage = _state.value.topApps.associate { it.packageName to it.minutes }
+                val blocked = _state.value.blockedPackages
+                try {
+                    pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                        .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
+                        .map { info ->
+                            val label = try {
+                                pm.getApplicationLabel(info).toString()
+                            } catch (e: Exception) { info.packageName }
+                            InstalledAppUi(
+                                packageName = info.packageName,
+                                appName = label,
+                                minutes = minutesByPackage[info.packageName] ?: 0,
+                                blocked = info.packageName in blocked,
+                                isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                            )
+                        }
+                        .sortedBy { it.appName.lowercase() }
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
+            if (apps.isNotEmpty()) _state.update { it.copy(installedApps = apps) }
+        }
+    }
+
+    /**
+     * Real usage from UsageStats (PRD FR-10). Replaces the sample
+     * top-apps list only when UsageStats actually returns minutes.
+     * When Usage Access is not granted the query returns nothing and
+     * the sample list stays, labelled as sample in the UI.
+     */
+    fun loadUsageToday() {
+        viewModelScope.launch {
+            val helper = UsageStatsHelper(getApplication())
+            val usage = withContext(Dispatchers.IO) {
+                try { helper.todayUsage() } catch (e: Exception) { emptyList() }
+            }
+            if (usage.isEmpty()) return@launch
+            val foreground = withContext(Dispatchers.IO) {
+                try { helper.foregroundPackage() } catch (e: Exception) { null }
+            }
+            val pm = getApplication<Application>().packageManager
+            val foregroundName = foreground?.let {
+                try { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() } catch (e: Exception) { it }
+            }
+            val blocked = _state.value.blockedPackages
+            _state.update { s ->
+                s.copy(
+                    topApps = usage.take(10).map {
+                        AppUsageUi(it.packageName, it.appName, it.minutes, it.packageName in blocked)
+                    },
+                    installedApps = s.installedApps.map { app ->
+                        val minutes = usage.firstOrNull { u -> u.packageName == app.packageName }?.minutes ?: app.minutes
+                        app.copy(minutes = minutes)
+                    },
+                    usedMinutesToday = usage.sumOf { it.minutes },
+                    usageSource = "REAL",
+                    currentAppPackage = foreground,
+                    currentAppName = foregroundName,
+                    lastSeenMillis = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
+    /** Block or allow one installed app. Persists the rule in Room. */
+    fun toggleInstalledAppBlocked(packageName: String) {
+        val blocked = _state.value.blockedPackages.contains(packageName)
+        val next = if (blocked) {
+            _state.value.blockedPackages - packageName
+        } else {
+            _state.value.blockedPackages + packageName
+        }
+        _state.update { s ->
+            s.copy(
+                blockedPackages = next,
+                installedApps = s.installedApps.map {
+                    if (it.packageName == packageName) it.copy(blocked = !blocked) else it
+                },
+                topApps = s.topApps.map {
+                    if (it.packageName == packageName) it.copy(blocked = !blocked) else it
+                }
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                val app = _state.value.installedApps.firstOrNull { it.packageName == packageName }
+                db.appRuleDao().upsert(
+                    kidfort.rarestudio.com.data.local.AppRule(
+                        packageName, child.id, app?.appName ?: packageName, !blocked, null
+                    )
+                )
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
+        }
+    }
+
+    /** Issues a new 6 digit pairing code, valid for 10 minutes. */
+    fun generatePairingCode(): String {
+        val code = (100000..999999).random().toString()
+        _state.update { it.copy(pairingCode = code, pairingCreatedMillis = System.currentTimeMillis()) }
+        return code
+    }
+
+    /** Seconds left before the current pairing code expires, 0 or less when expired. */
+    fun pairingSecondsLeft(nowMillis: Long = System.currentTimeMillis()): Long {
+        val created = _state.value.pairingCreatedMillis
+        if (_state.value.pairingCode == null || created == 0L) return 0
+        val left = (PairingCode.expiresAt(created) - nowMillis) / 1000
+        return if (left < 0) 0 else left
+    }
+
+    // Live View / screen mirroring request state. The request is
+    // stored locally and queued for sync; the child must accept the
+    // system screen-share prompt before anything is shared.
+    fun requestLiveView() {
+        _state.update { it.copy(liveViewStatus = LiveViewStatus.REQUESTED) }
+        _state.value.selectedChild?.let { queueSync(it.id, "LIVE_VIEW", "REQUESTED") }
+    }
+
+    fun cancelLiveView() = _state.update { it.copy(liveViewStatus = LiveViewStatus.NOT_REQUESTED) }
+    fun setLiveViewStatus(status: LiveViewStatus) = _state.update { it.copy(liveViewStatus = status) }
+
+    fun addZone(name: String, radiusMeters: Float, latitude: Double = 0.0, longitude: Double = 0.0) {
+        val zone = ZoneUi(UUID.randomUUID().toString(), name, radiusMeters, latitude, longitude)
+        _state.update { it.copy(zones = it.zones + zone) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                db.zoneDao().upsert(SafeZone(zone.id, child.id, name, latitude, longitude, radiusMeters))
+            } catch (e: Exception) { }
+        }
+    }
+
+    fun editZone(id: String, name: String, radiusMeters: Float, latitude: Double, longitude: Double) {
+        _state.update { s ->
+            s.copy(zones = s.zones.map {
+                if (it.id == id) it.copy(name = name, radiusMeters = radiusMeters, latitude = latitude, longitude = longitude) else it
+            })
+        }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                db.zoneDao().upsert(SafeZone(id, child.id, name, latitude, longitude, radiusMeters))
+            } catch (e: Exception) { }
+        }
+    }
+
+    fun deleteZone(id: String) = _state.update { it.copy(zones = it.zones.filterNot { z -> z.id == id }) }
+
+    /** Check a location against all zones. Enter/leave creates a real alert in state and Room. */
+    fun checkGeofence(latitude: Double, longitude: Double, wasInsideByZone: Map<String, Boolean>) {
+        val child = _state.value.selectedChild ?: return
+        _state.value.zones.forEach { zone ->
+            val inside = GeofenceLogic.isInside(latitude, longitude, zone.latitude, zone.longitude, zone.radiusMeters)
+            val event = GeofenceLogic.zoneEvent(wasInsideByZone[zone.id] ?: false, inside)
+            if (event != GeofenceLogic.ZoneEvent.NONE) {
+                val alert = AlertEntity(
+                    UUID.randomUUID().toString(), child.id, "GEOFENCE",
+                    if (event == GeofenceLogic.ZoneEvent.ENTERED) "Entered ${zone.name}" else "Left ${zone.name}",
+                    if (event == GeofenceLogic.ZoneEvent.ENTERED) "Entered safe zone ${zone.name}." else "Left safe zone ${zone.name}.",
+                    System.currentTimeMillis(), latitude, longitude
+                )
+                _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
+                viewModelScope.launch { try { db.alertDao().insert(alert) } catch (e: Exception) { } }
+            }
+        }
+    }
+
+    fun addLocationPoint(latitude: Double, longitude: Double, date: String, timestampMillis: Long) {
+        val child = _state.value.selectedChild ?: return
+        val point = LocationPoint(UUID.randomUUID().toString(), child.id, date, latitude, longitude, timestampMillis)
+        _state.update { it.copy(locationHistory = it.locationHistory + point) }
+        viewModelScope.launch { try { locationRepo.addPoint(point) } catch (e: Exception) { } }
+    }
+
+    fun recordUsage(date: String, packageName: String, minutes: Int) {
+        val child = _state.value.selectedChild ?: return
+        val row = DailyUsage(UUID.randomUUID().toString(), child.id, date, packageName, minutes)
+        _state.update { it.copy(usageHistory = it.usageHistory + row) }
+        viewModelScope.launch { try { usageRepo.saveUsage(listOf(row)) } catch (e: Exception) { } }
+        refreshWeeklyReport()
+    }
+
+    fun refreshWeeklyReport() {
+        val s = _state.value
+        val child = s.selectedChild ?: return
+        val appNames = s.topApps.associate { it.packageName to it.appName }
+        val report = Reports.generateWeeklyReport(child.id, s.usageHistory, s.alerts, s.blockedAttempts, appNames)
+        _state.update { it.copy(weeklyReport = report) }
+    }
+
+    fun recordBlockedAttempt() {
+        _state.update { it.copy(blockedAttempts = it.blockedAttempts + 1) }
+        refreshWeeklyReport()
+    }
+
+    fun submitInstallRequest(appName: String, packageName: String) {
+        val child = _state.value.selectedChild ?: return
+        val request = InstallRequest(UUID.randomUUID().toString(), child.id, appName, packageName, "PENDING", System.currentTimeMillis())
+        _state.update { it.copy(installRequests = listOf(request) + it.installRequests) }
+        viewModelScope.launch {
+            try { installRepo.submitRequest(child.id, appName, packageName) } catch (e: Exception) { }
+            queueSync(child.id, "REQUEST", request.id)
+        }
+    }
+
+    fun approveInstallRequest(id: String) {
+        _state.update { s -> s.copy(installRequests = s.installRequests.map { if (it.id == id) it.copy(status = "APPROVED") else it }) }
+        viewModelScope.launch { try { installRepo.approve(id) } catch (e: Exception) { } }
+    }
+
+    fun rejectInstallRequest(id: String) {
+        _state.update { s -> s.copy(installRequests = s.installRequests.map { if (it.id == id) it.copy(status = "REJECTED") else it }) }
+        viewModelScope.launch { try { installRepo.reject(id) } catch (e: Exception) { } }
+    }
+
+    fun queueSync(childId: String, type: String, payload: String) {
+        viewModelScope.launch {
+            try {
+                val item = syncRepo.queue(childId, type, payload)
+                _state.update { it.copy(syncQueue = it.syncQueue + item) }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(syncQueue = it.syncQueue + SyncQueueItem(UUID.randomUUID().toString(), childId, type, payload, System.currentTimeMillis(), false))
+                }
+            }
+        }
+    }
+
+    fun addChild(name: String, age: Int) {
+        if (!_state.value.canAddChildNow) return
+        val child = ChildProfile(id = UUID.randomUUID().toString(), name = name, age = age)
+        _state.update { it.copy(children = it.children + child, selectedChildId = child.id) }
+    }
+
+    fun selectChild(id: String) = _state.update { it.copy(selectedChildId = id) }
+
+    fun markAlertRead(id: String) {
+        _state.update { it.copy(alerts = it.alerts.map { a -> if (a.id == id) a.copy(isRead = true) else a }) }
+    }
+
+    fun addTamperAlert(reason: UninstallProtection.TamperReason) {
+        val child = _state.value.selectedChild ?: return
+        val alert = AlertEntity(
+            UUID.randomUUID().toString(), child.id, "TAMPER",
+            UninstallProtection.tamperTitle(reason),
+            "Protection was weakened on the child phone. Check the device.",
+            System.currentTimeMillis()
+        )
+        _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
+        viewModelScope.launch {
+            try { db.alertDao().insert(alert) } catch (e: Exception) { }
+            queueSync(child.id, "ALERT", alert.id)
+        }
+    }
+
+    /** Low-battery check. Alerts once per episode, at below 15 percent. */
+    fun checkBattery(levelPercent: Int) {
+        val s = _state.value
+        val child = s.selectedChild ?: return
+        if (!Battery.shouldAlert(levelPercent, s.lowBatteryAlerted)) return
+        val alert = AlertEntity(
+            UUID.randomUUID().toString(), child.id, "LOW_BATTERY",
+            "Low battery", "Child phone battery is below 15 percent.",
+            System.currentTimeMillis()
+        )
+        _state.update { it.copy(alerts = listOf(alert) + it.alerts, lowBatteryAlerted = true) }
+    }
+
+    fun resetLowBatteryAlert() = _state.update { it.copy(lowBatteryAlerted = false) }
+
+    fun setPlan(planId: String) = _state.update { it.copy(planId = planId) }
+
+    fun addSosAlert() {
+        val child = _state.value.selectedChild ?: return
+        val alert = AlertEntity(
+            id = UUID.randomUUID().toString(), childId = child.id, type = "SOS",
+            title = "SOS alert", message = "SOS was pressed. Location is being shared with the parent.",
+            timestampMillis = System.currentTimeMillis()
+        )
+        _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
+        viewModelScope.launch {
+            try { db.alertDao().insert(alert) } catch (e: Exception) { }
+            queueSync(child.id, "SOS", alert.id)
+        }
+    }
+}

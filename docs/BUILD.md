@@ -91,7 +91,7 @@ When the owner approves it, the steps below are the next step.
 - Google Play Developer account: one-time 25 USD fee, in the owner name.
 - Signing keystore: created and held by the owner, never shared in chat, never committed to a repository.
 - Play Console subscription products: kidfort_basic_monthly, kidfort_basic_yearly, kidfort_premium_family_monthly, kidfort_premium_family_yearly, kidfort_premium_plus_monthly, kidfort_premium_plus_yearly. These exact IDs must be created in Play Console with prices set before a release build.
-- Final product name: KidFort, chosen by the user on 27 Nov 2026. Package is `com.minusflow.kidfort`, app name is KidFort in English and Urdu strings.
+- Final product name: KidFort, chosen by the user on 27 Nov 2026. Package is `kidfort.rarestudio.com`, app name is KidFort in English and Urdu strings.
 
 ## RareVid structural clone, 28 Nov 2026
 
@@ -191,3 +191,77 @@ res/values/themes.xml (comment), res/values-night/colors.xml.
 Still needs: a cloud build and emulator screenshots of Home and
 Settings in Dark, Light and System to verify both themes visually.
 A static check cannot prove that.
+
+## Package rename, animations, working permissions, Profile, 28 Nov 2026
+
+Package renamed at the user's request from `com.minusflow.kidfort` to
+`kidfort.rarestudio.com`: namespace and applicationId in
+app/build.gradle.kts (debug builds are now
+`kidfort.rarestudio.com.debug`), every Kotlin package declaration and
+import, AndroidManifest activity names (relative names, so they follow
+the new package), proguard rules, emulator-test.yml adb commands, and
+the docs. Source trees moved to
+app/src/main/java/kidfort/rarestudio/com/ and
+app/src/test/java/kidfort/rarestudio/com/. The 6 unit test files were
+restored from the GitHub repo after the move (the first copy dropped
+them) and re-written under the new package. No `com.minusflow.kidfort`
+remains anywhere except the README line noting the former package.
+This changes the installed app identity: an old install will not
+update to the new package, it is a different app and must be installed
+fresh.
+
+Animations, all fast (250 ms or less, no blur): screen transitions in
+MainActivity are now 250 ms slide plus fade; a shared
+AnimatedCardEntrance helper (fade plus slide up, 250 ms, per-card
+delay) staggers the Home Controls, Live now and banner sections; the
+Home banner now slides visibly with AnimatedContent (slide plus fade,
+250 ms) instead of cutting; the Splash logo scales in with a spring
+from 0.8x and its texts fade in; PIN dots pop to 1.25x with a spring
+when a digit is entered; bottom-nav icons scale to 1.15x when selected;
+press scale 0.96 moved inside KidFortPrimaryButton so every primary
+button animates (GradientButton no longer scales twice). The progress
+ring was already animated with a spring.
+
+Permissions that work: new enforcement/PermissionActions.kt. Every
+permission row opens the exact Android settings screen: Usage Access
+to ACTION_USAGE_ACCESS_SETTINGS, Device Admin to
+ACTION_ADD_DEVICE_ADMIN with the KidFort receiver, VPN consent through
+VpnService.prepare, Location to the app details page, Notifications to
+ACTION_APP_NOTIFICATION_SETTINGS, Battery optimisation to
+ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, Overlay to
+ACTION_MANAGE_OVERLAY_PERMISSION, Accessibility to
+ACTION_ACCESSIBILITY_SETTINGS. Granted state is re-read from the
+system on every "Check again" tap, never from a stored flag. The
+checklist also has "Skip for now", which goes to Parent Home, and
+Settings has a Permissions card with the same live rows, so skipped
+permissions can be granted later. One real bug fixed on the way:
+UsageStatsHelper.hasUsageAccess returned true whenever the query
+returned a list, and without access Android returns an empty list,
+not null. It now checks for a non-empty result.
+
+Profile: new ui/screens/ProfileScreen.kt and the "profile" route.
+Settings has a Profile card at the top (initial avatar, name, email,
+plan) that opens it, and the Home top bar has an initial-avatar button
+that opens it too. Profile shows the initial avatar, editable name and
+email (saved to DataStore through the ViewModel), verification status,
+children list with Add Child, plan with Open subscription, Change PIN,
+Sign out (locks Parent Mode and returns to onboarding), and Delete my
+account behind a confirmation dialog (local deletion only; backend
+deletion is still pending and the UI says so).
+
+Files changed: app/build.gradle.kts, AndroidManifest.xml,
+proguard-rules.pro, .github/workflows/emulator-test.yml, all Kotlin
+sources moved to kidfort/rarestudio/com, new
+enforcement/PermissionActions.kt and ui/screens/ProfileScreen.kt,
+ui/components/Components.kt, ui/screens/OnboardingScreens.kt,
+ui/screens/ParentScreens.kt, ui/screens/PairingPermissions.kt,
+ui/screens/SettingsScreens.kt, MainActivity.kt,
+ui/navigation/Navigation.kt, data/local/Preferences.kt,
+ui/KidFortViewModel.kt, enforcement/UsageStatsHelper.kt, README.md.
+
+Still needs: a cloud build, then emulator and on-device tests. The
+package rename must be verified first (a wrong package breaks the
+build and the install), then the real permission screens on a real
+phone, the Skip and add-later flow, Profile edit/save/sign out/delete,
+and the animations seen on screen. A static check cannot prove any
+of that.

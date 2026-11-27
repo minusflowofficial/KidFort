@@ -5,7 +5,7 @@ Prepared while the GitHub cloud build is on hold, so the owner-side
 Play work can move without waiting for an APK.
 
 App name: KidFort
-Package: com.minusflow.kidfort
+Package: kidfort.rarestudio.com
 Track: Play Store track only, visible and transparent.
 Source of the facts below: app/src/main/AndroidManifest.xml,
 docs/FEATURE_STATUS.md, docs/BUILD.md, and the subscription

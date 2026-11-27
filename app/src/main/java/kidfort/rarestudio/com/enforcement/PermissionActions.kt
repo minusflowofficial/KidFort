@@ -1,0 +1,161 @@
+package kidfort.rarestudio.com.enforcement
+
+import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.AppOpsManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+
+/**
+ * Permission actions: every permission row in the setup checklist and in
+ * Settings opens the exact Android settings screen for that permission,
+ * and the granted state is re-read from the system, not from a stored
+ * flag. Before this file the buttons called an empty lambda, so nothing
+ * happened when the parent tapped them.
+ *
+ * No new permissions are declared here. Battery optimisation uses the
+ * settings page (ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), which
+ * needs no manifest permission; the request variant would need one.
+ */
+enum class PermissionKey(val id: String, val title: String, val why: String) {
+    USAGE_ACCESS(
+        "usage_access", "Usage Access",
+        "Needed for screen time totals and app blocking."
+    ),
+    DEVICE_ADMIN(
+        "device_admin", "Device Admin",
+        "Needed for remote lock and uninstall protection. Force-lock only."
+    ),
+    VPN(
+        "vpn", "VPN consent",
+        "Needed for the web filter. Starts only after the system consent dialog."
+    ),
+    LOCATION(
+        "location", "Location",
+        "Needed for live location, safe zones and SOS."
+    ),
+    NOTIFICATIONS(
+        "notifications", "Notifications",
+        "Needed so the parent sees alerts."
+    ),
+    BATTERY(
+        "battery", "Battery optimisation",
+        "Needed so protection keeps running in the background. Turn optimisation off for KidFort."
+    ),
+    OVERLAY(
+        "overlay", "Display over other apps",
+        "Needed for the block screen to appear over a blocked app."
+    ),
+    ACCESSIBILITY(
+        "accessibility", "Accessibility",
+        "Needed to detect a blocked app opening and show the block screen."
+    )
+}
+
+object PermissionActions {
+
+    /** The exact Android settings screen for [key], or null when no screen exists. */
+    fun openSettings(context: Context, key: PermissionKey) {
+        val packageName = context.packageName
+        val intent: Intent? = when (key) {
+            PermissionKey.USAGE_ACCESS ->
+                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            PermissionKey.DEVICE_ADMIN -> {
+                val admin = ComponentName(context, KidFortDeviceAdminReceiver::class.java)
+                Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                    putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                    putExtra(
+                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                        "KidFort uses Device Admin for remote lock only. It never wipes the phone."
+                    )
+                }
+            }
+            PermissionKey.VPN -> VpnService.prepare(context)
+            PermissionKey.LOCATION ->
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+            PermissionKey.NOTIFICATIONS ->
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+            PermissionKey.BATTERY ->
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            PermissionKey.OVERLAY ->
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+            PermissionKey.ACCESSIBILITY ->
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        }
+        // VPN consent is already granted when prepare() returns null.
+        // Every other key has a real settings screen to open.
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+    }
+
+    /** Re-reads the real granted state from the system. Never trusts a stored flag. */
+    fun isGranted(context: Context, key: PermissionKey): Boolean {
+        return when (key) {
+            PermissionKey.USAGE_ACCESS -> UsageStatsHelper(context).hasUsageAccess()
+            PermissionKey.DEVICE_ADMIN -> {
+                val manager = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                manager.isAdminActive(ComponentName(context, KidFortDeviceAdminReceiver::class.java))
+            }
+            PermissionKey.VPN -> VpnService.prepare(context) == null
+            PermissionKey.LOCATION -> ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+            PermissionKey.NOTIFICATIONS -> NotificationManagerCompat.from(context).areNotificationsEnabled()
+            PermissionKey.BATTERY -> {
+                val manager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    manager.isIgnoringBatteryOptimizations(context.packageName)
+                } else {
+                    true
+                }
+            }
+            PermissionKey.OVERLAY -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Settings.canDrawOverlays(context)
+                } else {
+                    true
+                }
+            }
+            PermissionKey.ACCESSIBILITY -> {
+                val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+                val enabled = manager.getEnabledAccessibilityServiceList(
+                    AccessibilityServiceInfo.FEEDBACK_ALL_MASK
+                )
+                enabled.any { it.resolveInfo.serviceInfo.packageName == context.packageName }
+            }
+        }
+    }
+
+    /** Usage Access through AppOps is stricter than the UsageStats query alone. */
+    @Suppress("unused")
+    fun hasUsageAccessStrict(context: Context): Boolean {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(), context.packageName
+        )
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+}

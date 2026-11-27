@@ -26,7 +26,7 @@ on-device testing on the Vivo Y36, Android 13.
 
 App name: KidFort, chosen by the user on 27 Nov 2026.
 Formerly known as SafeKid in PRD v1.0; renamed to KidFort because that name already exists.
-Package: `com.minusflow.kidfort`
+Package: `kidfort.rarestudio.com` (renamed 28 Nov 2026, formerly `com.minusflow.kidfort`).
 
 ## What this is
 
@@ -34,7 +34,7 @@ Native Kotlin with Jetpack Compose, Gradle only. Flutter is superseded.
 One app, two modes: Parent Mode and Child Mode.
 Play Store track only in this milestone. Visible and transparent.
 
-Package: `com.minusflow.kidfort`
+Package: `kidfort.rarestudio.com`
 minSdk 26, target and compileSdk 36
 Reference device: Vivo Y36, Android 13, arm64
 
@@ -95,7 +95,7 @@ for what is implemented, scaffold, or UI-only.
 
 ## Owner decisions still pending
 
-- Final name is KidFort for now. Package is com.minusflow.kidfort.
+- Final name is KidFort for now. Package is kidfort.rarestudio.com.
 - GitHub repo: on hold at the owner request. No repo was created, no cloud build was run.
 - Backend deployment: not deployed. Pairing, sync, alerts and subscription status cannot work across devices until it is deployed.
 - Google Play Developer account, signing keystore, and the six Play Console subscription products with prices.

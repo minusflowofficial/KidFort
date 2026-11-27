@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.minusflow.kidfort"
+    namespace = "kidfort.rarestudio.com"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.minusflow.kidfort"
+        applicationId = "kidfort.rarestudio.com"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
