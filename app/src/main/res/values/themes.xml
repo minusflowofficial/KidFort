@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Forced dark, like RareVid: black window, black status and nav bars. -->
+    <!-- Launch window background: dark #09090B, the default Dark
+         theme. Compose takes over as soon as the app starts and
+         applies the saved theme (Dark, Light or System), including
+         the status and navigation bar colours set in MainActivity. -->
     <style name="Theme.KidFort" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/kidfort_background</item>
         <item name="android:statusBarColor">#09090B</item>

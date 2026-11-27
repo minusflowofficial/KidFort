@@ -153,3 +153,41 @@ Still needs: a cloud build and emulator screenshots of Splash,
 Onboarding, PIN setup, PIN unlock and Home to verify the new layout
 visually. A static check cannot prove that. The previous run #4 APK
 does not contain this redesign.
+
+## Dark and Light themes, 28 Nov 2026
+
+The user asked for both Dark and Light themes, not dark only.
+The forced-dark change from the missing-features pass is undone;
+both schemes are live and switchable.
+
+- Preference: DataStore key "theme" in KidFortPreferences, values
+  "dark", "light" or "system". Default is "dark" (RareVid black).
+  KidFortViewModel holds it in state as themePreference and saves
+  it with setThemePreference; MainActivity reads it and passes it
+  to KidFortTheme, so the whole app switches at once.
+- KidFortTheme now takes KidFortThemePreference (DARK, LIGHT,
+  SYSTEM). Dark uses canvas #09090B, Light uses canvas #F8F8FA,
+  both with KidFort red #E11D2E primary. System follows
+  isSystemInDarkTheme(). Both schemes were already defined; the
+  forced-dark code that ignored them is removed.
+- Switching: Settings has a Theme section with Dark, Light and
+  System options, each with a short description and a selected
+  dot. Home has a quick toggle in the top bar (sun icon in dark,
+  moon icon in light) that switches Dark and Light; System is
+  chosen in Settings only.
+- System bars: MainActivity sets the status and navigation bar
+  colour and light/dark icon flags from the resolved theme on
+  every change. The XML launch theme stays dark #09090B (the
+  default), and Compose takes over as soon as the app starts.
+  values-night colors.xml was corrected from #141014 to #09090B
+  so the night launch background matches the dark canvas.
+
+Files changed: ui/theme/Theme.kt, data/local/Preferences.kt,
+ui/KidFortViewModel.kt, MainActivity.kt,
+ui/screens/ParentScreens.kt (Home quick toggle),
+ui/screens/SettingsScreens.kt (Theme section),
+res/values/themes.xml (comment), res/values-night/colors.xml.
+
+Still needs: a cloud build and emulator screenshots of Home and
+Settings in Dark, Light and System to verify both themes visually.
+A static check cannot prove that.

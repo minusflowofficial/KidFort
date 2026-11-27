@@ -19,8 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
@@ -150,7 +153,9 @@ fun HomeScreen(
     viewModel: KidFortViewModel,
     onNavigate: (String) -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onAddChild: () -> Unit = {}
+    onAddChild: () -> Unit = {},
+    themePreference: String = "dark",
+    onThemePreferenceChange: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
@@ -181,6 +186,27 @@ fun HomeScreen(
         KidFortTopBar(
             title = "Home",
             actions = {
+                // Quick theme toggle: Dark and Light. System is
+                // chosen in Settings. The icon shows the theme you
+                // switch to, so a sun in dark mode, a moon in light.
+                val effectiveDark = when (themePreference) {
+                    "light" -> false
+                    "system" -> isSystemInDarkTheme()
+                    else -> true
+                }
+                IconButton(
+                    onClick = {
+                        onThemePreferenceChange(if (effectiveDark) "light" else "dark")
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                        contentDescription = if (effectiveDark) "Switch to light theme" else "Switch to dark theme",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
                 IconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Filled.Settings,

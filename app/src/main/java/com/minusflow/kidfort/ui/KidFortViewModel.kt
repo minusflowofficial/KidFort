@@ -9,6 +9,7 @@ import com.minusflow.kidfort.data.local.ChildProfile
 import com.minusflow.kidfort.data.local.DailyUsage
 import com.minusflow.kidfort.data.local.InstallRequest
 import com.minusflow.kidfort.data.local.KidFortDatabase
+import com.minusflow.kidfort.data.local.KidFortPreferences
 import com.minusflow.kidfort.data.local.LocationPoint
 import com.minusflow.kidfort.data.local.SafeZone
 import com.minusflow.kidfort.data.local.SyncQueueItem
@@ -81,7 +82,9 @@ data class KidFortUiState(
     val installRequests: List<InstallRequest> = emptyList(),
     val planId: String = "basic",
     val lowBatteryAlerted: Boolean = false,
-    val syncQueue: List<SyncQueueItem> = emptyList()
+    val syncQueue: List<SyncQueueItem> = emptyList(),
+    /** Theme preference: "dark" (default), "light" or "system". */
+    val themePreference: String = "dark"
 ) {
     val selectedChild: ChildProfile? get() = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull()
     val remainingMinutes: Int get() {
@@ -111,12 +114,18 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     val state: StateFlow<KidFortUiState> = _state.asStateFlow()
 
     private val db by lazy { KidFortDatabase.get(application) }
+    private val prefs by lazy { KidFortPreferences(application) }
     private val usageRepo by lazy { UsageRepository(db) }
     private val locationRepo by lazy { LocationHistoryRepository(db) }
     private val installRepo by lazy { InstallApprovalRepository(db) }
     private val syncRepo by lazy { SyncQueueRepository(db) }
 
     init {
+        viewModelScope.launch {
+            prefs.themePreference.collect { theme ->
+                _state.update { it.copy(themePreference = theme) }
+            }
+        }
         val sampleChild = ChildProfile(
             id = "child-sample-1", name = "Ayesha", age = 10, dailyLimitMinutes = 120
         )
@@ -142,6 +151,14 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setMode(mode: String) = _state.update { it.copy(mode = mode) }
+
+    /** Saves the theme preference (dark, light or system) to DataStore. */
+    fun setThemePreference(theme: String) {
+        val value = when (theme) { "light", "system" -> theme else -> "dark" }
+        _state.update { it.copy(themePreference = value) }
+        viewModelScope.launch { prefs.setThemePreference(value) }
+    }
+
     fun setPinSet() = _state.update { it.copy(pinSet = true, unlocked = true) }
     fun unlock() = _state.update { it.copy(unlocked = true) }
     fun lockNow() = _state.update { it.copy(isLocked = true) }

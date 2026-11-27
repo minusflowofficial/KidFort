@@ -25,7 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -58,6 +62,7 @@ import com.minusflow.kidfort.ui.screens.SettingsScreen
 import com.minusflow.kidfort.ui.screens.SplashScreen
 import com.minusflow.kidfort.ui.screens.SubscriptionScreen
 import com.minusflow.kidfort.ui.theme.KidFortTheme
+import com.minusflow.kidfort.ui.theme.KidFortThemePreference
 import com.minusflow.kidfort.ui.theme.LocalKidFortColors
 
 /**
@@ -75,8 +80,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            KidFortTheme {
-                KidFortNav()
+            val viewModel: KidFortViewModel = viewModel()
+            val state by viewModel.state.collectAsState()
+            val preference = KidFortThemePreference.fromString(state.themePreference)
+            KidFortTheme(themePreference = preference) {
+                // Keep the Android status and navigation bars in sync
+                // with the chosen theme, so a light theme does not
+                // keep black system bars (and vice versa).
+                val systemDark = isSystemInDarkTheme()
+                val isDark = when (preference) {
+                    KidFortThemePreference.DARK -> true
+                    KidFortThemePreference.LIGHT -> false
+                    KidFortThemePreference.SYSTEM -> systemDark
+                }
+                val view = LocalView.current
+                SideEffect {
+                    val window = this.window
+                    val barColor = if (isDark) {
+                        android.graphics.Color.parseColor("#09090B")
+                    } else {
+                        android.graphics.Color.parseColor("#F8F8FA")
+                    }
+                    window.statusBarColor = barColor
+                    window.navigationBarColor = barColor
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
+                }
+                KidFortNav(viewModel = viewModel)
             }
         }
     }
@@ -141,9 +171,9 @@ private fun KidFortBottomNav(
 }
 
 @Composable
-fun KidFortNav() {
+fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
     val navController = rememberNavController()
-    val viewModel: KidFortViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val parentRoutes = BottomNavItem.entries.map { it.route }
@@ -236,7 +266,9 @@ fun KidFortNav() {
                     viewModel,
                     onNavigate = { route -> navController.navigate(route) },
                     onSettingsClick = { navController.navigate(Screen.Settings.route) },
-                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    themePreference = state.themePreference,
+                    onThemePreferenceChange = { viewModel.setThemePreference(it) }
                 )
             }
             composable(Screen.ScreenTime.route) { ScreenTimeScreen(viewModel) }
@@ -251,7 +283,9 @@ fun KidFortNav() {
                     onBackendUrlChange = { backendUrl = it },
                     onDeleteAccount = { /* Milestone 2: backend deletion request plus local deletion. */ },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
-                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    themePreference = state.themePreference,
+                    onThemePreferenceChange = { viewModel.setThemePreference(it) }
                 )
             }
         }

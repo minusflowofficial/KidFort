@@ -24,15 +24,22 @@ class KidFortPreferences(private val context: Context) {
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
         val LANGUAGE = stringPreferencesKey("language") // en or ur
+        val THEME = stringPreferencesKey("theme") // dark, light or system
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
     val backendUrl: Flow<String?> = context.dataStore.data.map { it[BACKEND_URL] }
     val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: "en" }
+    /** Theme preference, "dark" by default (RareVid style). */
+    val themePreference: Flow<String> = context.dataStore.data.map { it[THEME] ?: "dark" }
 
     suspend fun setMode(mode: String) { context.dataStore.edit { it[MODE] = mode } }
     suspend fun setBackendUrl(url: String) { context.dataStore.edit { it[BACKEND_URL] = url } }
     suspend fun setLanguage(code: String) { context.dataStore.edit { it[LANGUAGE] = code } }
+    suspend fun setThemePreference(theme: String) {
+        val value = when (theme) { "light", "system" -> theme else -> "dark" }
+        context.dataStore.edit { it[THEME] = value }
+    }
     suspend fun storePinHash(hash: String, salt: String) {
         context.dataStore.edit { it[PIN_HASH] = hash; it[PIN_SALT] = salt }
     }

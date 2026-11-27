@@ -1,5 +1,6 @@
 package com.minusflow.kidfort.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -14,10 +15,20 @@ import androidx.compose.ui.unit.dp
 
 // KidFort theme, cloned from RareVid's DreamVidTheme (Gemini Neon).
 // Monochrome canvas and surfaces, KidFort red as primary, hairline
-// borders, zero drop shadows. FORCE DARK: RareVid is a black app and
-// the user tested KidFort in light mode and it looked wrong, so the
-// dark canvas #09090B scheme is always used. The light scheme is
-// kept in code but is not used by default.
+// borders, zero drop shadows. Both themes exist: Dark is the RareVid
+// black canvas #09090B, Light is the #F8F8FA canvas. The user picks
+// Dark, Light or System in Settings; Dark is the default.
+enum class KidFortThemePreference {
+    DARK, LIGHT, SYSTEM;
+
+    companion object {
+        fun fromString(value: String?): KidFortThemePreference = when (value) {
+            "light" -> LIGHT
+            "system" -> SYSTEM
+            else -> DARK
+        }
+    }
+}
 private val KidFortDarkScheme = darkColorScheme(
     primary = KidFortRed,
     onPrimary = KidFortWhite,
@@ -89,12 +100,22 @@ val KidFortShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+/** Resolves a theme preference to dark or light, following the system for SYSTEM. */
 @Composable
-fun KidFortTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
-    // Forced dark, always: the parameter is kept for call-site
-    // compatibility but is ignored. RareVid is black; KidFort is black.
-    val colorScheme = KidFortDarkScheme
-    val extraColors = DarkExtraColors
+fun KidFortThemePreference.isDark(): Boolean = when (this) {
+    KidFortThemePreference.DARK -> true
+    KidFortThemePreference.LIGHT -> false
+    KidFortThemePreference.SYSTEM -> isSystemInDarkTheme()
+}
+
+@Composable
+fun KidFortTheme(
+    themePreference: KidFortThemePreference = KidFortThemePreference.DARK,
+    content: @Composable () -> Unit
+) {
+    val darkTheme = themePreference.isDark()
+    val colorScheme = if (darkTheme) KidFortDarkScheme else KidFortLightScheme
+    val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
     CompositionLocalProvider(LocalKidFortColors provides extraColors) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -104,3 +125,4 @@ fun KidFortTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
         )
     }
 }
+
