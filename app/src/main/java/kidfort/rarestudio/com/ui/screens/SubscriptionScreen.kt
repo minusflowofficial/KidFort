@@ -12,6 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.KidFortViewModel
@@ -24,52 +27,125 @@ import kidfort.rarestudio.com.util.Subscription
 
 /**
  * Subscription screen (PRD Section 10, FR-40).
- * UI-ONLY in this final scaffold: the plans, product IDs, restore
- * button and Play management link are shown, but no real purchase
- * flow is wired. Play Billing is not connected until the six
- * products below are created in Play Console with prices, and the
- * owner API settings are a placeholder until the backend is deployed.
- * A purchase flow that takes payment without applying the plan would
- * be a release-blocking defect, so this screen must not claim a
- * purchase works until it is verified on a real device.
+ * Honest and purchase free in this build: the plans are shown so the
+ * parent can see them, but nothing here can buy a plan. Google Play
+ * Billing is not wired, the six products do not exist in Play Console
+ * yet, and no price is set anywhere. There is deliberately no local
+ * plan setter any more: the old "Choose plan" button called
+ * ViewModel.setPlan and granted the paid plan for free without any
+ * payment, so that path was removed. Choosing a plan now only shows
+ * a message that buying is not available yet, and the current plan
+ * never changes from this screen. Restore and Play management do the
+ * same: they explain they are not available yet instead of pretending
+ * to work. A purchase flow must only be added with real Play Billing
+ * and products that exist in Play Console, verified on a real device.
  */
 @Composable
 fun SubscriptionScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
+    var purchaseNote by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = "Subscription")
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text("Current plan: ${state.plan.name} (up to ${state.plan.childCap} children).", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            Spacer(Modifier.height(16.dp))
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Text("Purchases are not available yet", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "You can look at the plans below, but you cannot buy one in the app yet. " +
+                        "Google Play Billing is not wired, the products do not exist in Play Console yet, " +
+                        "and no price is set. No payment is taken here and your plan does not change.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Current plan: ${state.plan.name} (up to ${state.plan.childCap} ${if (state.plan.childCap == 1) "child" else "children"}).",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Subscription.PLANS.forEach { plan ->
                 GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
                     Text(plan.name, style = MaterialTheme.typography.titleLarge)
-                    Text("Up to ${plan.childCap} children.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                    Text("Monthly: ${plan.monthlyProductId}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Yearly: ${plan.yearlyProductId}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Prices are set in Google Play Console, not in code.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Up to ${plan.childCap} ${if (plan.childCap == 1) "child" else "children"}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                    Text(
+                        "Includes screen time, app control, location, SOS and alerts for each child on the plan.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Monthly: price not set yet", style = MaterialTheme.typography.bodyMedium)
+                    Text("Yearly: price not set yet", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Prices are set in Google Play Console, not in code. No price is set yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
                     Spacer(Modifier.height(12.dp))
                     if (state.planId == plan.id) {
                         Text("This is your current plan.", style = MaterialTheme.typography.bodyMedium)
                     } else {
-                        GradientButton(text = "Choose ${plan.name}", onClick = { viewModel.setPlan(plan.id) })
+                        GradientButton(
+                            text = "Choose ${plan.name}",
+                            onClick = {
+                                purchaseNote = "Play Billing is not wired yet, so ${plan.name} cannot be bought here. " +
+                                    "No payment was taken and your plan has not changed."
+                            }
+                        )
                     }
                 }
             }
-            GlassCard {
+            if (purchaseNote != null) {
+                GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                    Text("Not available yet", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        purchaseNote!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlineButton(text = "Dismiss", onClick = { purchaseNote = null })
+                }
+            }
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
                 Text("Restore purchase", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Restore is shown here. It does nothing until Play Billing is wired and the products exist in Play Console.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(
+                    "Restore does nothing until Play Billing is wired and the products exist in Play Console. " +
+                        "There is no purchase to restore yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Restore purchase", onClick = { /* UI-only: Play Billing restore is wired after products exist. */ })
+                OutlineButton(
+                    text = "Restore purchase",
+                    onClick = {
+                        purchaseNote = "Restore is not available yet. Play Billing is not wired, so there is no purchase to restore."
+                    }
+                )
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Manage subscription in Google Play", onClick = { /* UI-only: opens Play subscription management after billing is wired. */ })
+                OutlineButton(
+                    text = "Manage subscription in Google Play",
+                    onClick = {
+                        purchaseNote = "Subscription management in Google Play is not available yet. It opens once Play Billing is wired."
+                    }
+                )
             }
-            Spacer(Modifier.height(16.dp))
             GlassCard {
                 Text("Owner API settings", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("The owner API is the source of truth for owner grants, manual activation, expiry and upgrades. These settings are a placeholder until the backend is deployed. If the API is unreachable, the last known Play entitlement stands.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(
+                    "The owner API is the source of truth for owner grants, manual activation, expiry and upgrades. " +
+                        "These settings are a placeholder until the backend is deployed. If the API is unreachable, " +
+                        "the last known Play entitlement stands.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
             }
             Spacer(Modifier.height(24.dp))
         }

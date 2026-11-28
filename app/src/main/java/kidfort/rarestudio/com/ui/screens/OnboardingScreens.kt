@@ -85,13 +85,15 @@ private fun fadeEnter(delay: Int) =
  * Splash, cloned from RareVid SplashScreen: black background, centred
  * KidFort shield icon only (the wide logo is not used here), app
  * name in headlineMedium below it, muted subtitle below that,
- * auto-navigates after about 2 seconds. The icon scales in with a
- * spring and the texts fade in, all under 300 ms. A short soft
- * intro jingle plays once, only when the device is not silent,
- * and stops when Splash leaves; the speaker button mutes it.
- * The jingle is generated in code (util/IntroJingle, AudioTrack
- * sine arpeggio), no audio file, after Run 30 failed in
- * :app:mergeDebugResources on the res/raw audio file.
+ * auto-navigates after about 2.6 seconds, once the intro melody has
+ * played in full. The icon fades in and pops with a spring, then the
+ * name, subtitle and tagline fade in one after another, all under
+ * 300 ms each. A short warm intro jingle plays once, only when the
+ * device is not silent, and stops when Splash leaves; the speaker
+ * button mutes it. The jingle is generated in code
+ * (util/IntroJingle, AudioTrack two-phrase C major melody), no audio
+ * file, after Run 30 failed in :app:mergeDebugResources on the
+ * res/raw audio file.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
@@ -122,7 +124,7 @@ fun SplashScreen(onFinished: () -> Unit) {
     )
     LaunchedEffect(Unit) {
         visible = true
-        delay(2000)
+        delay(2600)
         onFinished()
     }
     Box(
@@ -151,35 +153,57 @@ fun SplashScreen(onFinished: () -> Unit) {
         ) {
             // Shield icon only: the wide logo is never shown on
             // Splash. The icon artwork is a white rounded square,
-            // so it sits directly on the dark canvas.
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                contentDescription = "KidFort",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(180.dp)
-                    .scale(logoScale)
-                    .clip(RoundedCornerShape(28.dp))
-            )
+            // so it sits directly on the dark canvas. It fades in
+            // first, then the texts follow one after another.
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(animationSpec = tween(300))
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = "KidFort",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(180.dp)
+                        .scale(logoScale)
+                        .clip(RoundedCornerShape(28.dp))
+                )
+            }
             Spacer(Modifier.height(24.dp))
             AnimatedVisibility(
                 visible = visible,
-                enter = fadeIn(animationSpec = tween(250, delayMillis = 100)) +
+                enter = fadeIn(animationSpec = tween(250, delayMillis = 150)) +
                     slideInVertically(
-                        animationSpec = tween(250, delayMillis = 100),
+                        animationSpec = tween(250, delayMillis = 150),
+                        initialOffsetY = { it / 4 }
+                    )
+            ) {
+                Text(
+                    "KidFort",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(animationSpec = tween(250, delayMillis = 350)) +
+                    slideInVertically(
+                        animationSpec = tween(250, delayMillis = 350),
                         initialOffsetY = { it / 4 }
                     )
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "KidFort",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = TextPrimary,
+                        "MinusFlow",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GreyText,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "MinusFlow",
+                        "Screen time, apps, location and SOS for your kids.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = GreyText,
                         textAlign = TextAlign.Center

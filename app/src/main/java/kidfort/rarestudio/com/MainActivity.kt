@@ -56,6 +56,7 @@ import kidfort.rarestudio.com.enforcement.BiometricUnlock
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.navigation.BottomNavItem
 import kidfort.rarestudio.com.ui.navigation.Screen
+import kidfort.rarestudio.com.ui.navigation.navigateToTab
 import kidfort.rarestudio.com.ui.screens.AlertsScreen
 import kidfort.rarestudio.com.ui.screens.AppsScreen
 import kidfort.rarestudio.com.ui.screens.AuthScreen
@@ -242,13 +243,7 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             if (showBottomBar) {
                 KidFortBottomNav(
                     currentRoute = currentRoute,
-                    onTabClick = { route ->
-                        navController.navigate(route) {
-                            popUpTo(Screen.ParentHome.route) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onTabClick = { route -> navController.navigateToTab(route) }
                 )
             }
         }
@@ -405,16 +400,32 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     // PermissionActions inside the checklist. This lambda
                     // only exists so callers can log the tap if needed.
                     onOpenSettings = { },
-                    onContinue = { navController.navigate(Screen.ParentHome.route) },
-                    // Skip for now: go to Parent Home. Skipped
+                    onContinue = {
+                        navController.navigate(Screen.ParentHome.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    // Skip for now: go to Parent Home, clearing the
+                    // setup chain below it so system back from Home
+                    // exits instead of returning to setup. Skipped
                     // permissions can be granted later in Settings.
-                    onSkip = { navController.navigate(Screen.ParentHome.route) }
+                    onSkip = {
+                        navController.navigate(Screen.ParentHome.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
             composable(Screen.ParentHome.route) {
                 HomeScreen(
                     viewModel,
-                    onNavigate = { route -> navController.navigate(route) },
+                    // Home big cards are tab taps too: route them
+                    // through the same tab navigation, so a card
+                    // never pushes a tab on top of Home as a plain
+                    // back stack entry.
+                    onNavigate = { route -> navController.navigateToTab(route) },
                     onSettingsClick = { navController.navigate(Screen.Settings.route) },
                     onProfileClick = { navController.navigate(Screen.Profile.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) },

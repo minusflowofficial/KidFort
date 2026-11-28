@@ -12,6 +12,42 @@ import androidx.compose.material.icons.outlined.List
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavHostController
+
+/**
+ * Bottom-tab navigation. Every tab tap must land directly, including
+ * Home from a deep tab.
+ *
+ * Home is popped to with popBackStack, not navigate(). The old code
+ * navigated to Home with popUpTo(Home) plus launchSingleTop plus
+ * restoreState, the same call as the other tabs. When the target is
+ * the popUpTo target itself, that navigate collapses into a single
+ * top re-navigation to the Home entry already at the base of the
+ * stack, so from a tab the tap changed nothing visible and only a
+ * system back (a real pop) revealed Home. popBackStack is a real
+ * pop: it removes every entry above Home and makes Home current.
+ * If Home is not on the stack at all, fall back to a clean navigate
+ * that clears the graph first.
+ *
+ * Other tabs navigate with popUpTo(Home) plus launchSingleTop plus
+ * restoreState, so only one tab entry ever sits above Home.
+ */
+fun NavHostController.navigateToTab(route: String) {
+    if (route == Screen.ParentHome.route) {
+        if (!popBackStack(Screen.ParentHome.route, inclusive = false)) {
+            navigate(route) {
+                popUpTo(graph.startDestinationId) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+        return
+    }
+    navigate(route) {
+        popUpTo(Screen.ParentHome.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 /** All destinations. Parent bottom nav uses exactly 5 buttons. */
 sealed class Screen(val route: String) {

@@ -60,7 +60,7 @@ data class KidFortUiState(
     val syncStatus: String = "Local only mode",
     val children: List<ChildProfile> = emptyList(),
     val selectedChildId: String? = null,
-    val usedMinutesToday: Int = 85,
+    val usedMinutesToday: Int = 0,
     val topApps: List<AppUsageUi> = emptyList(),
     /** Real installed apps from PackageManager. Empty until loaded. */
     val installedApps: List<InstalledAppUi> = emptyList(),
@@ -122,16 +122,17 @@ data class KidFortUiState(
 
 /**
  * State holder, wired to real state in this final scaffold.
- * Sample data is the starting state for the dashboard top-apps
- * list and is labelled as sample in the UI until loadUsageToday
- * replaces it with real UsageStats minutes. Installed apps come
- * from PackageManager through loadInstalledApps. Usage history,
- * weekly reports, location history, safe zones, per-app limits,
- * modes, install approvals and alerts below are computed from
- * real stored state, not from a sentence. Room persistence runs
- * in viewModelScope with failures swallowed so the in-memory
- * state stays truthful on screen; sync to the backend is UI-only
- * until the backend is deployed, and queued items are never lost.
+ * No sample child ships with the app: children start empty and the
+ * parent adds a real child from Home. The dashboard top-apps list
+ * also starts empty and is filled only by loadUsageToday with real
+ * UsageStats minutes. Installed apps come from PackageManager
+ * through loadInstalledApps. Usage history, weekly reports,
+ * location history, safe zones, per-app limits, modes, install
+ * approvals and alerts below are computed from real stored state,
+ * not from a sentence. Room persistence runs in viewModelScope
+ * with failures swallowed so the in-memory state stays truthful
+ * on screen; sync to the backend is UI-only until the backend is
+ * deployed, and queued items are never lost.
  */
 class KidFortViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(KidFortUiState())
@@ -242,26 +243,18 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 _state.update { it.copy(studyPackages = packages) }
             }
         }
-        val sampleChild = ChildProfile(
-            id = "child-sample-1", name = "Ayesha", age = 10, dailyLimitMinutes = 120
-        )
+        // No sample child ships with the app. Children start empty
+        // and the parent adds a real child from Home. The dashboard
+        // top-apps list and the alerts feed also start empty; real
+        // usage arrives through loadUsageToday and real alerts are
+        // created by the rules that fire. Nothing here pretends to
+        // be a real child, a real app, or a real alert.
         _state.update {
             it.copy(
-                children = listOf(sampleChild),
-                selectedChildId = sampleChild.id,
-                topApps = listOf(
-                    AppUsageUi("com.example.video", "Video App", 42),
-                    AppUsageUi("com.example.game", "Game App", 28),
-                    AppUsageUi("com.example.learn", "Learn App", 15)
-                ),
-                alerts = listOf(
-                    AlertEntity(
-                        id = UUID.randomUUID().toString(), childId = sampleChild.id,
-                        type = "BLOCKED_WEB", title = "Blocked website attempt",
-                        message = "A blocked website was opened and stopped.",
-                        timestampMillis = System.currentTimeMillis()
-                    )
-                )
+                children = emptyList(),
+                selectedChildId = null,
+                topApps = emptyList(),
+                alerts = emptyList()
             )
         }
     }
@@ -888,7 +881,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(children = it.children + child, selectedChildId = child.id) }
     }
 
-    fun selectChild(id: String) = _state.update { it.copy(selectedChildId = id) }
+    /**
+     * Selects a child by id. Unknown ids are ignored, so a stale id
+     * can never select a child that does not exist. There is no
+     * child switcher UI yet, so this is only called when a child is
+     * added; the added child becomes the selected child there.
+     */
+    fun selectChild(id: String) {
+        if (_state.value.children.any { it.id == id }) {
+            _state.update { it.copy(selectedChildId = id) }
+        }
+    }
 
     fun markAlertRead(id: String) {
         _state.update { it.copy(alerts = it.alerts.map { a -> if (a.id == id) a.copy(isRead = true) else a }) }
@@ -927,7 +930,13 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun resetLowBatteryAlert() = _state.update { it.copy(lowBatteryAlerted = false) }
 
-    fun setPlan(planId: String) = _state.update { it.copy(planId = planId) }
+    // No setPlan function exists on purpose. A plan must only change
+    // when Google Play Billing confirms a real purchase, or the owner
+    // API confirms a real grant. A local setter that flips the plan
+    // without payment used to grant paid plans for free from the
+    // Subscription screen, so it was removed. Do not add a local
+    // plan setter back: wire Play Billing first, then grant the plan
+    // from the verified purchase only.
 
     fun addSosAlert() {
         val child = _state.value.selectedChild ?: return

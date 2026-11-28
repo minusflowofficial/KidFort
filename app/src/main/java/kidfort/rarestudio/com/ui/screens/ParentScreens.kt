@@ -408,21 +408,35 @@ fun HomeScreen(
                             )
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Live now: ${child?.name ?: "No child yet"}", style = MaterialTheme.typography.titleMedium)
+                    Text("Live now: ${child?.name ?: "No child added yet"}", style = MaterialTheme.typography.titleMedium)
+                }
+                if (child == null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "No child added yet. Tap Add Child above to add your first child.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Current app: ${state.currentAppName ?: "Unknown"}", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    "Screen time today: ${ScreenTime.formatMinutes(state.usedMinutesToday)} used, ${ScreenTime.formatMinutes(state.remainingMinutes)} left",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (child != null) {
+                    Text(
+                        "Screen time today: ${ScreenTime.formatMinutes(state.usedMinutesToday)} used, ${ScreenTime.formatMinutes(state.remainingMinutes)} left",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
                 Text(
                     "Location: " + if (lastPoint != null) "${lastPoint.latitude}, ${lastPoint.longitude}" else "Not reported yet",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text("Battery: Not reported yet", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Last seen: $lastSeenText" + if (state.usageSource == "REAL") " (live usage data)" else " (last known, sample usage)",
+                    "Last seen: $lastSeenText" + when {
+                        state.usageSource == "REAL" -> " (live usage data)"
+                        state.topApps.isNotEmpty() -> " (sample usage)"
+                        else -> ""
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -521,9 +535,9 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(child?.name ?: "No child yet", style = MaterialTheme.typography.titleLarge)
+                Text(child?.name ?: "No child added yet", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    ScreenTime.formatMinutes(state.remainingMinutes) + " left today",
+                    if (child == null) "Add a child to start" else ScreenTime.formatMinutes(state.remainingMinutes) + " left today",
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -544,7 +558,11 @@ fun HomeScreen(
             Text("Top apps today", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (state.usageSource == "REAL") "Real usage from UsageStats." else "Sample data. Grant Usage Access in setup to see real usage.",
+                when {
+                    state.topApps.isEmpty() -> "No usage yet today. Grant Usage Access in setup to see real usage."
+                    state.usageSource == "REAL" -> "Real usage from UsageStats."
+                    else -> "Sample data. Grant Usage Access in setup to see real usage."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted
             )
@@ -577,6 +595,21 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
     var limitText by remember { mutableStateOf((child?.dailyLimitMinutes ?: 120).toString()) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = "Screen Time")
+        if (child == null) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Spacer(Modifier.height(16.dp))
+                GlassCard {
+                    Text("No child added yet", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Add a child from Home first. Daily limits, bedtime, school mode and the weekly report all belong to a child, so there is nothing to set until one is added.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        } else {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KidFortFilterChip(label = "Daily limit", selected = true, onClick = {})
@@ -656,6 +689,7 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
                 OutlineButton(text = "Refresh weekly report", onClick = { viewModel.refreshWeeklyReport() })
             }
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
