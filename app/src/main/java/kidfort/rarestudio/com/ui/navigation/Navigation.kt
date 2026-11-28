@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object Onboarding : Screen("onboarding")
+    data object Auth : Screen("auth")
     data object PinSetup : Screen("pin_setup")
     data object PinUnlock : Screen("pin_unlock")
     data object Pairing : Screen("pairing")

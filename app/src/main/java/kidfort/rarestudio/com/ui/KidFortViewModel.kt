@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kidfort.rarestudio.com.data.auth.FirebaseAuthRepository
 import kidfort.rarestudio.com.data.local.AlertEntity
 import kidfort.rarestudio.com.data.local.ChildProfile
 import kidfort.rarestudio.com.data.local.DailyUsage
@@ -103,7 +104,11 @@ data class KidFortUiState(
     val maintenanceMode: Boolean = false,
     /** Parent profile, stored in DataStore. Empty until the parent sets it on the Profile screen. */
     val parentName: String = "",
-    val parentEmail: String = ""
+    val parentEmail: String = "",
+    /** Firebase Auth (project KidFort). Signed in parents stay signed in across restarts. */
+    val authSignedIn: Boolean = false,
+    val authEmail: String? = null,
+    val authLoading: Boolean = false
 ) {
     val selectedChild: ChildProfile? get() = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull()
     val remainingMinutes: Int get() {
@@ -141,8 +146,31 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     private val locationRepo by lazy { LocationHistoryRepository(db) }
     private val installRepo by lazy { InstallApprovalRepository(db) }
     private val syncRepo by lazy { SyncQueueRepository(db) }
+    /** Firebase Auth. Kept in a try block: without google-services.json it is unavailable, never a crash. */
+    private val authRepo: FirebaseAuthRepository? = try {
+        FirebaseAuthRepository()
+    } catch (e: Exception) {
+        null
+    }
+    private val authStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { auth ->
+        val email = auth.currentUser?.email
+        _state.update { it.copy(authSignedIn = email != null, authEmail = email) }
+        if (email != null && _state.value.parentEmail.isBlank()) {
+            _state.update { it.copy(parentEmail = email) }
+            viewModelScope.launch { prefs.setParentEmail(email) }
+        }
+    }
 
     init {
+        // Firebase Auth session, restored after a restart when
+        // the parent signed in before. Auth is login; the PIN
+        // is still the local unlock after login.
+        try {
+            authRepo?.addAuthStateListener(authStateListener)
+        } catch (e: Exception) {
+            // Auth unavailable on this install: email sign in
+            // reports it on the Auth screen, the app still runs.
+        }
         // PIN state is restored from DataStore, so a returning
         // parent is asked to unlock, never to create a new PIN.
         viewModelScope.launch {
@@ -265,13 +293,74 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Sign out: locks Parent Mode and clears the mode, so the next
-     * open starts at onboarding. The stored PIN hash is NOT
+     * Firebase Auth, project KidFort. Each call reports
+     * through onResult; the AuthStateListener also updates
+     * authSignedIn and authEmail on success. Loading is in
+     * state so the Auth screen can show a spinner.
+     */
+    fun signInWithEmail(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
+        val repo = authRepo
+        if (repo == null || !repo.isAvailable) {
+            onResult(false, "Account sign in is not available on this install.")
+            return
+        }
+        _state.update { it.copy(authLoading = true) }
+        repo.signIn(email, password) { ok, message ->
+            _state.update { it.copy(authLoading = false) }
+            onResult(ok, message)
+        }
+    }
+
+    fun signUpWithEmail(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
+        val repo = authRepo
+        if (repo == null || !repo.isAvailable) {
+            onResult(false, "Account sign up is not available on this install.")
+            return
+        }
+        _state.update { it.copy(authLoading = true) }
+        repo.signUp(email, password) { ok, message ->
+            _state.update { it.copy(authLoading = false) }
+            onResult(ok, message)
+        }
+    }
+
+    fun sendPasswordReset(email: String, onResult: (Boolean, String?) -> Unit) {
+        val repo = authRepo
+        if (repo == null || !repo.isAvailable) {
+            onResult(false, "Password reset is not available on this install.")
+            return
+        }
+        repo.sendPasswordReset(email, onResult)
+    }
+
+    /** Real Google sign in through Credential Manager. See FirebaseAuthRepository. */
+    fun signInWithGoogle(activity: android.app.Activity, onResult: (Boolean, String?) -> Unit) {
+        val repo = authRepo
+        if (repo == null || !repo.isAvailable) {
+            onResult(false, "Google sign in is not available on this install.")
+            return
+        }
+        _state.update { it.copy(authLoading = true) }
+        repo.signInWithGoogle(activity) { ok, message ->
+            _state.update { it.copy(authLoading = false) }
+            onResult(ok, message)
+        }
+    }
+
+    /**
+     * Sign out: signs out of Firebase Auth as well as locking
+     * Parent Mode and clearing the mode, so the next open
+     * starts at onboarding. The stored PIN hash is NOT
      * cleared: a returning parent must unlock with the same PIN.
      * Only account deletion clears the PIN.
      */
     fun signOut() {
-        _state.update { it.copy(unlocked = false, mode = null) }
+        try {
+            authRepo?.signOut()
+        } catch (e: Exception) {
+            // Local lock still applies even if Firebase sign out fails.
+        }
+        _state.update { it.copy(unlocked = false, mode = null, authSignedIn = false, authEmail = null) }
         viewModelScope.launch { prefs.setMode("") }
     }
 
@@ -282,9 +371,15 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * so. This is local deletion only, never silent and never hidden.
      */
     fun deleteAccount() {
+        try {
+            authRepo?.signOut()
+        } catch (e: Exception) {
+            // Local deletion still applies.
+        }
         _state.update {
             it.copy(
                 parentName = "", parentEmail = "", pinSet = false, unlocked = false, mode = null,
+                authSignedIn = false, authEmail = null,
                 pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L, biometricUnlockEnabled = false,
                 children = emptyList(), selectedChildId = null, alerts = emptyList(),
                 zones = emptyList(), locationHistory = emptyList(), installRequests = emptyList(),

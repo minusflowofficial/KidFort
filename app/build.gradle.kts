@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -71,6 +72,15 @@ dependencies {
     implementation(libs.androidx.workmanager)
     implementation(libs.androidx.biometric)
     implementation(libs.play.billing)
+    // Firebase Auth only: BOM pins versions, Auth KTX is the
+    // only Firebase product in this build. No Analytics.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth.ktx)
+    // Google sign in: Credential Manager plus the Play services
+    // Google ID provider. No Analytics.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.play.services.auth)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling.preview)

@@ -58,6 +58,7 @@ import kidfort.rarestudio.com.ui.navigation.BottomNavItem
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.screens.AlertsScreen
 import kidfort.rarestudio.com.ui.screens.AppsScreen
+import kidfort.rarestudio.com.ui.screens.AuthScreen
 import kidfort.rarestudio.com.ui.screens.ChildHomeScreen
 import kidfort.rarestudio.com.ui.screens.HomeScreen
 import kidfort.rarestudio.com.ui.screens.LocationScreen
@@ -316,14 +317,31 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Onboarding.route) {
                 OnboardingScreen(
                     viewModel = viewModel,
-                    // Parent Mode: unlock when a PIN or biometrics
-                    // already exist, set a PIN only on first setup.
+                    // Parent Mode: sign in first (Firebase Auth),
+                    // then unlock when a PIN or biometrics already
+                    // exist, set a PIN only on first setup. Child
+                    // Mode never asks for an account.
                     onParent = {
                         navController.navigate(
-                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                            if (!state.authSignedIn) Screen.Auth.route
+                            else if (hasParentUnlock) Screen.PinUnlock.route
+                            else Screen.PinSetup.route
                         )
                     },
                     onChild = { navController.navigate(Screen.Pairing.route) }
+                )
+            }
+            composable(Screen.Auth.route) {
+                AuthScreen(
+                    viewModel = viewModel,
+                    onSignedIn = {
+                        navController.navigate(
+                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                        ) {
+                            popUpTo(Screen.Auth.route) { inclusive = true }
+                        }
+                    },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.PinSetup.route) {

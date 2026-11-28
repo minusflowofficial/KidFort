@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "23837538237",
+    "project_id": "kidfort-dac9d",
+    "storage_bucket": "kidfort-dac9d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:23837538237:android:08b4b85486d07c6306c4d4",
+        "android_client_info": {
+          "package_name": "kidfort.rarestudio.com"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "23837538237-0rsibnmhbj3j9e07rk0kdq3vf2512701.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtxMUwdAh0yr3oy13GRj64lUk8qhGAoxM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "23837538237-0rsibnmhbj3j9e07rk0kdq3vf2512701.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

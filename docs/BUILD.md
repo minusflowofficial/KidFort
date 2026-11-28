@@ -404,9 +404,43 @@ enforcement. Not pushed, not built, not emulator tested yet.
   (ForegroundWatchService, dataSync; no new permissions).
 - Out of scope, not built here: Play Billing purchase wiring, Live View
   frame capture/encoding/transport, parent selfie/face verification,
-  Google login, backend sync and the Cloudflare admin panel.
+  backend sync and the Cloudflare admin panel. Google login is
+  now built: see Firebase Auth login below.
 - Still needs: a cloud build, then the six decisive runtime checks on
   an emulator or the Vivo Y36: block an app and open it, Lock Now,
   Pause Internet then browse, a 1-minute limit, Live View, and a
   subscription purchase attempt. Checks 1 to 4 should now pass when
   their permissions are granted; 5 and 6 still fail by design.
+
+## Firebase Auth login (28 Nov 2026)
+- Project: KidFort, project ID kidfort-dac9d, Spark plan, Google Analytics off.
+  app/google-services.json is the config downloaded from that project
+  (package kidfort.rarestudio.com). Google services plugin applied in
+  app/build.gradle.kts; Firebase BOM 33.7.0 and firebase-auth-ktx only,
+  no Analytics, no other Firebase products.
+- Both providers are enabled in the Firebase Console: Email/Password
+  and Google, support email wendywilliams0786@gmail.com.
+- New: data/auth/FirebaseAuthRepository.kt (email sign in, sign up,
+  password reset, Google sign in through Credential Manager with a
+  Google ID token verified by Firebase, plain-language errors, sign
+  out) and ui/screens/AuthScreen.kt (SignIn layout, 28.dp padding,
+  28.dp-radius fields, 56.dp pill buttons, show/hide password,
+  loading state, forgot password, sign in / create account toggle).
+- Flow: Onboarding Parent Mode goes to the Auth screen first when no
+  parent is signed in; after sign in the parent sets or unlocks the
+  PIN as before. Child Mode never asks for an account. A signed-in
+  parent stays signed in across restarts through the Firebase
+  session. Profile shows the signed-in Firebase email and Sign out
+  signs out of Firebase Auth too. The PIN plus BiometricPrompt
+  unlock is unchanged: Auth is login, PIN is the local unlock.
+- Google sign in needs the web client ID from google-services.json
+  (generated string default_web_client_id). The google-services.json
+  in the repo was downloaded before Google sign in was enabled and
+  has an empty oauth_client list, so it has no web client ID. Until
+  a refreshed google-services.json is downloaded from the Firebase
+  Console and put in app/, the Google button shows a clear setup
+  error instead of signing anyone in. Email sign in works with the
+  current file. Re-download after enabling Google, replace
+  app/google-services.json, and rebuild.
+- Not built here: parent selfie/face verification, Play Billing
+  purchase wiring, Live View streaming, backend sync.

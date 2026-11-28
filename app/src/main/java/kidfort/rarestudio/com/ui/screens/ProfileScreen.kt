@@ -92,11 +92,23 @@ fun ProfileScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                state.parentEmail.ifBlank { "No email set" },
+                // Signed-in Firebase account first: that is the
+                // real login. A locally typed email is shown only
+                // when no account is signed in.
+                state.authEmail ?: state.parentEmail.ifBlank { "No email set" },
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
             )
+            if (state.authSignedIn) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Signed in with Firebase.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted,
+                    textAlign = TextAlign.Center
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 "Verification: Not started. ID verification needs the backend.",
@@ -190,6 +202,9 @@ fun ProfileScreen(
                 OutlineButton(
                     text = "Sign out",
                     onClick = {
+                        // Signs out of Firebase Auth too and locks
+                        // Parent Mode. The PIN is kept for the
+                        // next sign in.
                         viewModel.signOut()
                         onSignedOut()
                     }
