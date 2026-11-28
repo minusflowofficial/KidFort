@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46121057641'
+        default: '46125303392'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run34'
+        default: 'v1.0.0-run39'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #34 - PIN fix, code-generated intro jingle and Milestone-2 real controls" --notes "Debug APK, commit 3ca48f0. Fix Run 33: add missing kotlinx.coroutines.launch import in DeviceAdmin. PIN fix + code-generated intro jingle + Milestone-2 real controls."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #39 - Home fix, warmer jingle, honest pricing, Firebase Auth" --notes "Debug APK for KidFort Run #39 (Android CI run 46125303392). Home tab fix, warmer intro jingle, honest pricing (no free plan grant), sample child removed, Firebase Auth email/Google login, debug Firebase client fix."
