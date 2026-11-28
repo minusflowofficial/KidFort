@@ -80,6 +80,7 @@ dependencies {
     // Google ID provider. No Analytics.
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.play.services.auth)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
