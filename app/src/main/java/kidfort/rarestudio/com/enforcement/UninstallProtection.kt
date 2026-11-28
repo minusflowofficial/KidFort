@@ -32,11 +32,17 @@ object UninstallProtection {
         } catch (e: Exception) { false }
     }
 
-    fun lockDeviceNow(context: Context) {
-        try {
+    /** Locks the device now when Device Admin is active. Returns true only when lockNow was actually called. */
+    fun lockDeviceNow(context: Context): Boolean {
+        return try {
             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-            if (isDeviceAdminActive(context)) dpm.lockNow()
-        } catch (e: Exception) { /* Device Admin not active: alert, do not crash. */ }
+            if (isDeviceAdminActive(context)) {
+                dpm.lockNow()
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) { false }
     }
 
     /** Tamper reasons that must create a parent alert (FR-04). */

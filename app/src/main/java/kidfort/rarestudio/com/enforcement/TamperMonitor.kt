@@ -26,11 +26,13 @@ object TamperMonitor {
         } catch (e: Exception) { false }
     }
 
-    @Suppress("UNUSED_PARAMETER")
     fun isDeviceAdminActive(context: Context): Boolean {
-        // Milestone 2: check DevicePolicyManager.isAdminActive with the
-        // KidFortDeviceAdminReceiver component. Returns false here so
-        // no tamper state is faked in Milestone 1.
-        return false
+        return try {
+            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
+                as android.app.admin.DevicePolicyManager
+            dpm.isAdminActive(
+                android.content.ComponentName(context, KidFortDeviceAdminReceiver::class.java)
+            )
+        } catch (e: Exception) { false }
     }
 }

@@ -28,6 +28,17 @@ class KidFortPreferences(private val context: Context) {
         val MAINTENANCE_MODE = booleanPreferencesKey("maintenance_mode")
         val PARENT_NAME = stringPreferencesKey("parent_name")
         val PARENT_EMAIL = stringPreferencesKey("parent_email")
+        // Enforcement state, read by the watch service and the
+        // worker as well as the UI, so a rule set in the UI is
+        // enforced in the background too (Milestone 2).
+        val INTERNET_PAUSED = booleanPreferencesKey("internet_paused")
+        val BEDTIME_ENABLED = booleanPreferencesKey("bedtime_enabled")
+        val SCHOOL_MODE_ENABLED = booleanPreferencesKey("school_mode_enabled")
+        val STUDY_MODE_ENABLED = booleanPreferencesKey("study_mode_enabled")
+        // Allowed packages for school mode, comma separated.
+        val ALLOWED_LEARNING_PACKAGES = stringPreferencesKey("allowed_learning_packages")
+        // Allowed packages for study mode, comma separated.
+        val STUDY_PACKAGES = stringPreferencesKey("study_packages")
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
@@ -40,6 +51,18 @@ class KidFortPreferences(private val context: Context) {
     /** Parent profile name and email, shown on the Profile screen. Empty until set. */
     val parentName: Flow<String> = context.dataStore.data.map { it[PARENT_NAME] ?: "" }
     val parentEmail: Flow<String> = context.dataStore.data.map { it[PARENT_EMAIL] ?: "" }
+    /** Internet pause, persisted so the Home toggle survives a restart (Milestone 2). */
+    val internetPaused: Flow<Boolean> = context.dataStore.data.map { it[INTERNET_PAUSED] ?: false }
+    /** Bedtime switch, on by default to match the UI starting state. */
+    val bedtimeEnabled: Flow<Boolean> = context.dataStore.data.map { it[BEDTIME_ENABLED] ?: true }
+    val schoolModeEnabled: Flow<Boolean> = context.dataStore.data.map { it[SCHOOL_MODE_ENABLED] ?: false }
+    val studyModeEnabled: Flow<Boolean> = context.dataStore.data.map { it[STUDY_MODE_ENABLED] ?: false }
+    val allowedLearningPackages: Flow<Set<String>> = context.dataStore.data.map {
+        it[ALLOWED_LEARNING_PACKAGES].orEmpty().split(",").filter { pkg -> pkg.isNotBlank() }.toSet()
+    }
+    val studyPackages: Flow<Set<String>> = context.dataStore.data.map {
+        it[STUDY_PACKAGES].orEmpty().split(",").filter { pkg -> pkg.isNotBlank() }.toSet()
+    }
 
     suspend fun setMode(mode: String) { context.dataStore.edit { it[MODE] = mode } }
     suspend fun setBackendUrl(url: String) { context.dataStore.edit { it[BACKEND_URL] = url } }
@@ -53,6 +76,16 @@ class KidFortPreferences(private val context: Context) {
     }
     suspend fun setParentName(name: String) { context.dataStore.edit { it[PARENT_NAME] = name } }
     suspend fun setParentEmail(email: String) { context.dataStore.edit { it[PARENT_EMAIL] = email } }
+    suspend fun setInternetPaused(paused: Boolean) { context.dataStore.edit { it[INTERNET_PAUSED] = paused } }
+    suspend fun setBedtimeEnabled(enabled: Boolean) { context.dataStore.edit { it[BEDTIME_ENABLED] = enabled } }
+    suspend fun setSchoolModeEnabled(enabled: Boolean) { context.dataStore.edit { it[SCHOOL_MODE_ENABLED] = enabled } }
+    suspend fun setStudyModeEnabled(enabled: Boolean) { context.dataStore.edit { it[STUDY_MODE_ENABLED] = enabled } }
+    suspend fun setAllowedLearningPackages(packages: Set<String>) {
+        context.dataStore.edit { it[ALLOWED_LEARNING_PACKAGES] = packages.joinToString(",") }
+    }
+    suspend fun setStudyPackages(packages: Set<String>) {
+        context.dataStore.edit { it[STUDY_PACKAGES] = packages.joinToString(",") }
+    }
     /** Clears the parent profile and PIN hash. Used by account deletion on this phone. */
     suspend fun clearParentProfile() {
         context.dataStore.edit {

@@ -1,6 +1,7 @@
 package kidfort.rarestudio.com.ui
 
 import android.app.Application
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,8 @@ import kidfort.rarestudio.com.data.repository.InstallApprovalRepository
 import kidfort.rarestudio.com.data.repository.LocationHistoryRepository
 import kidfort.rarestudio.com.data.repository.SyncQueueRepository
 import kidfort.rarestudio.com.data.repository.UsageRepository
+import kidfort.rarestudio.com.enforcement.AlertNotifier
+import kidfort.rarestudio.com.enforcement.KidFortVpnService
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.UninstallProtection
 import kidfort.rarestudio.com.enforcement.UsageStatsHelper
@@ -69,6 +72,10 @@ data class KidFortUiState(
     val zones: List<ZoneUi> = emptyList(),
     val internetPaused: Boolean = false,
     val isLocked: Boolean = false,
+    /** Shown when Lock Now could not lock, for example Device Admin is off. Null when no error. */
+    val lockError: String? = null,
+    /** Shown when Pause Internet could not start, for example VPN consent was declined. */
+    val internetError: String? = null,
     val perAppLimits: Map<String, Int> = emptyMap(),
     val bedtimeEnabled: Boolean = true,
     val schoolModeEnabled: Boolean = false,
@@ -144,6 +151,38 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.parentEmail.collect { email ->
                 _state.update { it.copy(parentEmail = email) }
+            }
+        }
+        // Enforcement state is restored from DataStore so rules set
+        // in the UI are still enforced after a restart (Milestone 2).
+        viewModelScope.launch {
+            prefs.internetPaused.collect { paused ->
+                _state.update { it.copy(internetPaused = paused) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.bedtimeEnabled.collect { enabled ->
+                _state.update { it.copy(bedtimeEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.schoolModeEnabled.collect { enabled ->
+                _state.update { it.copy(schoolModeEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.studyModeEnabled.collect { enabled ->
+                _state.update { it.copy(studyModeEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.allowedLearningPackages.collect { packages ->
+                _state.update { it.copy(allowedLearningPackages = packages) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.studyPackages.collect { packages ->
+                _state.update { it.copy(studyPackages = packages) }
             }
         }
         val sampleChild = ChildProfile(
@@ -222,9 +261,75 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun setPinSet() = _state.update { it.copy(pinSet = true, unlocked = true) }
     fun unlock() = _state.update { it.copy(unlocked = true) }
-    fun lockNow() = _state.update { it.copy(isLocked = true) }
-    fun unlockChild() = _state.update { it.copy(isLocked = false) }
-    fun toggleInternetPause() = _state.update { it.copy(internetPaused = !it.internetPaused) }
+
+    /**
+     * Lock Now, Milestone 2: calls DevicePolicyManager.lockNow()
+     * through UninstallProtection, which only returns true when
+     * Device Admin is active and the lock was actually requested.
+     * When Device Admin is not active the button does NOT flip the
+     * flag: it shows an error and the parent must enable Device
+     * Admin first. The old flag-only lockNow is gone.
+     */
+    fun lockNow() {
+        val locked = UninstallProtection.lockDeviceNow(getApplication())
+        if (locked) {
+            _state.update { it.copy(isLocked = true, lockError = null) }
+            viewModelScope.launch {
+                try {
+                    val child = _state.value.selectedChild ?: return@launch
+                    db.childDao().update(child.copy(isLocked = true))
+                } catch (e: Exception) { /* In-memory state stays truthful. */ }
+            }
+        } else {
+            _state.update {
+                it.copy(
+                    lockError = "Device Admin is not active. Enable Device Admin to use Lock Now."
+                )
+            }
+        }
+    }
+
+    fun clearLockError() = _state.update { it.copy(lockError = null) }
+
+    fun unlockChild() {
+        _state.update { it.copy(isLocked = false) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                db.childDao().update(child.copy(isLocked = false))
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
+        }
+    }
+
+    /**
+     * Pause / Resume Internet, Milestone 2: starts the real VPN
+     * service in block-all mode when pausing, stops it when
+     * resuming. The caller must have VPN consent already (the
+     * Home screen asks for it through the system dialog first).
+     * The paused state is persisted, so a restart does not
+     * silently unpause the internet.
+     */
+    fun setInternetPaused(context: Context, paused: Boolean) {
+        _state.update { it.copy(internetPaused = paused, internetError = null) }
+        viewModelScope.launch { prefs.setInternetPaused(paused) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                db.childDao().update(child.copy(internetPaused = paused))
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
+        }
+        try {
+            if (paused) KidFortVpnService.start(context, paused = true)
+            else KidFortVpnService.stop(context)
+        } catch (e: Exception) {
+            _state.update {
+                it.copy(internetError = "Internet pause could not start. Check VPN consent and try again.")
+            }
+        }
+    }
+
+    fun setInternetError(message: String) = _state.update { it.copy(internetError = message) }
+    fun clearInternetError() = _state.update { it.copy(internetError = null) }
 
     fun grantRewardMinutes(minutes: Int) {
         _state.update { s ->
@@ -271,11 +376,26 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         return Modes.isAppAtLimit(limit, used)
     }
 
-    fun setBedtimeEnabled(enabled: Boolean) = _state.update { it.copy(bedtimeEnabled = enabled) }
-    fun setSchoolModeEnabled(enabled: Boolean) = _state.update { it.copy(schoolModeEnabled = enabled) }
-    fun setStudyModeEnabled(enabled: Boolean) = _state.update { it.copy(studyModeEnabled = enabled) }
-    fun setStudyPackages(packages: Set<String>) = _state.update { it.copy(studyPackages = packages) }
-    fun setAllowedLearningPackages(packages: Set<String>) = _state.update { it.copy(allowedLearningPackages = packages) }
+    fun setBedtimeEnabled(enabled: Boolean) {
+        _state.update { it.copy(bedtimeEnabled = enabled) }
+        viewModelScope.launch { prefs.setBedtimeEnabled(enabled) }
+    }
+    fun setSchoolModeEnabled(enabled: Boolean) {
+        _state.update { it.copy(schoolModeEnabled = enabled) }
+        viewModelScope.launch { prefs.setSchoolModeEnabled(enabled) }
+    }
+    fun setStudyModeEnabled(enabled: Boolean) {
+        _state.update { it.copy(studyModeEnabled = enabled) }
+        viewModelScope.launch { prefs.setStudyModeEnabled(enabled) }
+    }
+    fun setStudyPackages(packages: Set<String>) {
+        _state.update { it.copy(studyPackages = packages) }
+        viewModelScope.launch { prefs.setStudyPackages(packages) }
+    }
+    fun setAllowedLearningPackages(packages: Set<String>) {
+        _state.update { it.copy(allowedLearningPackages = packages) }
+        viewModelScope.launch { prefs.setAllowedLearningPackages(packages) }
+    }
 
     /** Restriction right now, from real state and the current time. Null means no restriction. */
     fun restrictionNow(nowMinutes: Int): String? {
@@ -559,6 +679,9 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             System.currentTimeMillis()
         )
         _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
+        AlertNotifier.postAlert(
+            getApplication(), child.id, "TAMPER", alert.title, alert.message
+        )
         viewModelScope.launch {
             try { db.alertDao().insert(alert) } catch (e: Exception) { }
             queueSync(child.id, "ALERT", alert.id)
@@ -590,9 +713,31 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             timestampMillis = System.currentTimeMillis()
         )
         _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
+        // Local delivery, Milestone 2: a system notification on
+        // this phone plus the alert row. Remote delivery to a
+        // parent on another phone still needs the backend.
+        AlertNotifier.postAlert(
+            getApplication(), child.id, "SOS", alert.title, alert.message
+        )
         viewModelScope.launch {
             try { db.alertDao().insert(alert) } catch (e: Exception) { }
             queueSync(child.id, "SOS", alert.id)
+        }
+    }
+
+    /** Loads the stored location trail so the Location screen shows real points, not a placeholder. */
+    fun loadLocationHistory() {
+        viewModelScope.launch {
+            val child = _state.value.selectedChild ?: return@launch
+            val points = try {
+                locationRepo.historyForChild(child.id)
+            } catch (e: Exception) { return@launch }
+            _state.update {
+                it.copy(
+                    locationHistory = points,
+                    lastSeenMillis = points.lastOrNull()?.timestampMillis ?: it.lastSeenMillis
+                )
+            }
         }
     }
 }

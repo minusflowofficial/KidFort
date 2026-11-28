@@ -10,9 +10,10 @@ class BlockScreenActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appName = intent.getStringExtra("app_name") ?: "This app"
+        val reasonText = intent.getStringExtra("reason_text")
         setContent {
             KidFortTheme {
-                BlockScreenContent(appName = appName, onBack = { finish() })
+                BlockScreenContent(appName = appName, reasonText = reasonText, onBack = { finish() })
             }
         }
     }

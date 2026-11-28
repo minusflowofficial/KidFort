@@ -335,3 +335,75 @@ build and the install), then the real permission screens on a real
 phone, the Skip and add-later flow, Profile edit/save/sign out/delete,
 and the animations seen on screen. A static check cannot prove any
 of that.
+
+## Milestone 2: controls that actually control, 28 Nov 2026
+
+The functional audit (docs/FUNCTIONAL_TEST_AUDIT_2026-11-28.md) found the
+headline controls changed local state only. This pass wires them to real
+enforcement. Not pushed, not built, not emulator tested yet.
+
+- Lock Now: KidFortViewModel.lockNow() now calls
+  UninstallProtection.lockDeviceNow(), which calls
+  DevicePolicyManager.lockNow() when Device Admin is active and returns
+  false otherwise. When Device Admin is off the flag is NOT flipped; the
+  Home screen shows the error and an "Open Device Admin settings" button.
+  The old flag-only lockNow is gone.
+- Pause / Resume Internet: KidFortVpnService is a real VpnService now.
+  Paused mode adds the 0.0.0.0/0 route and drops every packet, so the
+  phone has no internet until Resume. Filter mode routes only the
+  well-known DNS servers, parses plain DNS queries, drops blocked
+  hostnames with no answer, and forwards allowed queries to 8.8.8.8
+  through a protected socket, writing the real answer back into the
+  tunnel. The Home screen asks for VPN consent through the system
+  dialog first; a declined consent is shown as an error, never stored
+  as a working pause. What it does NOT do: DNS over HTTPS, hardcoded
+  DNS to unlisted servers, cached records, IPv6, or SafeSearch forcing
+  at the network level.
+- App blocking, limits, bedtime, school, study: new
+  enforcement/EnforcementRules.kt loads one snapshot from Room AppRule
+  rows, ChildProfile limits and windows, DataStore mode switches and
+  allowed package sets, and real UsageStats minutes. New
+  enforcement/ForegroundWatchService.kt polls the foreground app every
+  3 seconds and shows BlockScreenActivity (with the reason) when a rule
+  is hit; enforcement/EnforcementWorker.kt does the same check every 15
+  minutes as a backstop. Both use enforcement/EnforcementActions.kt.
+  The block screen needs Usage Access plus "Display over other apps";
+  without overlay the fallback is a notification plus an alert row.
+  Mode switches and the internet pause are now persisted in DataStore,
+  so rules survive a restart. KidFortApp and BootReceiver enqueue the
+  worker and restart the watch service.
+- Live location: enforcement/LocationTrackingService.kt now runs as a
+  foreground service, reads the last known location at once, requests
+  GPS and network updates every 60 seconds or 10 metres, stores every
+  point in Room, and posts geofence enter/leave alerts. The Location
+  screen loads the stored trail and shows the real last point. Cross
+  device live location still needs the backend, which does not exist.
+- SOS and tamper alerts: new enforcement/AlertNotifier.kt stores every
+  alert in Room and posts a system notification on this phone. SOS,
+  tamper (including Device Admin disabled in the receiver) and geofence
+  alerts all use it. Remote delivery to another phone still needs the
+  backend. TamperMonitor.isDeviceAdminActive now really checks the
+  DevicePolicyManager instead of returning false.
+- Splash: the wide logo is gone from starting screens. Splash and
+  Onboarding use only the shield icon (R.drawable.ic_launcher_foreground).
+  A short soft intro jingle (res/raw/intro_jingle.wav, 2.4 seconds,
+  generated sine-wave chime) plays once on Splash when the ringer is
+  normal, stops when Splash leaves, and has a speaker mute button.
+  No new permissions for audio.
+- New files: enforcement/AlertNotifier.kt, EnforcementRules.kt,
+  EnforcementActions.kt, ForegroundWatchService.kt,
+  res/raw/intro_jingle.wav. Changed: enforcement/VpnFilterService.kt,
+  EnforcementWorker.kt, LocationTrackingService.kt, DeviceAdmin.kt,
+  UninstallProtection.kt, TamperMonitor.kt, BootReceiver.kt,
+  data/local/Preferences.kt, ui/KidFortViewModel.kt, MainActivity.kt,
+  KidFortApp.kt, ui/screens/ParentScreens.kt, ChildScreens.kt,
+  BlockScreenActivity.kt, OnboardingScreens.kt, AndroidManifest.xml
+  (ForegroundWatchService, dataSync; no new permissions).
+- Out of scope, not built here: Play Billing purchase wiring, Live View
+  frame capture/encoding/transport, parent selfie/face verification,
+  Google login, backend sync and the Cloudflare admin panel.
+- Still needs: a cloud build, then the six decisive runtime checks on
+  an emulator or the Vivo Y36: block an app and open it, Lock Now,
+  Pause Internet then browse, a 1-minute limit, Live View, and a
+  subscription purchase attempt. Checks 1 to 4 should now pass when
+  their permissions are granted; 5 and 6 still fail by design.

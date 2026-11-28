@@ -1,38 +1,269 @@
 package kidfort.rarestudio.com.enforcement
 
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import kidfort.rarestudio.com.util.WebFilter
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 
 /**
- * DNS web filter skeleton (PRD FR-20 to FR-23).
- * Starts only after the Android system VPN consent dialog. Blocked
- * domains return no result; allowed traffic is forwarded.
- * SKELETON in Milestone 1: the service, consent flow and on/off switch
- * are present in the UI, but DNS parsing and forwarding are not yet
- * implemented. Known limits must be stated honestly in the app:
- * hardcoded DNS, DNS over HTTPS, cached records, and no IPv6 in v1.
- * Do not claim web filtering as done until this service is verified
- * on a real device.
+ * Real VPN web filter (Milestone 2, PRD FR-20 to FR-23).
+ *
+ * Two modes, both with a real TUN interface established through
+ * VpnService.Builder. The service only starts after the Android
+ * system VPN consent dialog (VpnService.prepare).
+ *
+ * 1. PAUSED (ACTION_START with paused=true): the default route
+ *    0.0.0.0/0 is added, so all traffic enters the tunnel, and
+ *    every packet is dropped. The phone has no internet until
+ *    Resume is tapped. This is the Pause Internet button.
+ * 2. FILTER (ACTION_START with paused=false): only the well-known
+ *    DNS servers are routed through the tunnel. Plain DNS queries
+ *    (UDP port 53) are read, the hostname is checked against the
+ *    blocked keywords, blocked queries are dropped with no answer,
+ *    and allowed queries are forwarded to 8.8.8.8 through a
+ *    protected socket and the real answer is written back into
+ *    the tunnel. All other traffic bypasses the tunnel, so the
+ *    internet keeps working.
+ *
+ * What this does NOT do, honestly: it cannot see DNS over HTTPS,
+ * hardcoded DNS to an unlisted server, cached DNS records, or
+ * IPv6 (only IPv4 packets are handled). SafeSearch forcing is a
+ * URL parameter and cannot be applied at the DNS level. A blocked
+ * site fails to resolve and the browser shows that it cannot be
+ * reached; the block is at the network level, not a KidFort page.
  */
 class KidFortVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
+    @Volatile private var running = false
+    private var workerThread: Thread? = null
+    private var pausedMode = false
+    private val blockedAlertAt = mutableMapOf<String, Long>()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Milestone 2: build the TUN interface, read DNS queries, check
-        // them against the keyword and category lists, and forward the rest.
-        return START_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopFilter()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_START -> {
+                pausedMode = intent.getBooleanExtra(EXTRA_PAUSED, false)
+                startFilter()
+                return START_STICKY
+            }
+            else -> return START_NOT_STICKY
+        }
+    }
+
+    private fun startFilter() {
+        stopFilter()
+        val builder = Builder()
+            .setSession("KidFort")
+            .addAddress("10.0.0.2", 32)
+            .addDnsServer("8.8.8.8")
+            .addDnsServer("8.8.4.4")
+        if (pausedMode) {
+            builder.addRoute("0.0.0.0", 0)
+        } else {
+            builder.addRoute("8.8.8.8", 32)
+            builder.addRoute("8.8.4.4", 32)
+            builder.addRoute("1.1.1.1", 32)
+            builder.addRoute("1.0.0.1", 32)
+            builder.addRoute("9.9.9.9", 32)
+        }
+        val fd = try {
+            builder.establish()
+        } catch (e: Exception) { null } ?: return
+        tun = fd
+        running = true
+        workerThread = Thread({ packetLoop() }, "kidfort-vpn").apply { start() }
+    }
+
+    private fun stopFilter() {
+        running = false
+        try { tun?.close() } catch (e: Exception) { /* Already closed. */ }
+        tun = null
+        workerThread?.interrupt()
+        workerThread = null
     }
 
     override fun onDestroy() {
-        tun?.close()
+        stopFilter()
         super.onDestroy()
+    }
+
+    private fun packetLoop() {
+        val fd = tun ?: return
+        val input = FileInputStream(fd.fileDescriptor)
+        val output = FileOutputStream(fd.fileDescriptor)
+        val upstream = DatagramSocket()
+        try {
+            protect(upstream)
+            upstream.soTimeout = 3000
+        } catch (e: Exception) { /* Socket stays unprotected: its traffic still goes direct. */ }
+        val buffer = ByteArray(32767)
+        try {
+            while (running) {
+                val length = try {
+                    input.read(buffer)
+                } catch (e: Exception) { break }
+                if (length <= 0) continue
+                if (pausedMode) continue // Pause Internet: drop every packet.
+                val packet = buffer.copyOf(length)
+                try {
+                    handlePacket(packet, output, upstream)
+                } catch (e: Exception) { /* One bad packet must not kill the filter. */ }
+            }
+        } finally {
+            try { upstream.close() } catch (e: Exception) { /* Ignore. */ }
+            try { input.close() } catch (e: Exception) { /* Ignore. */ }
+            try { output.close() } catch (e: Exception) { /* Ignore. */ }
+        }
+    }
+
+    /**
+     * IPv4 UDP port 53 only. Everything else is left alone: in
+     * filter mode only DNS servers are routed here, so non-DNS
+     * packets should not arrive at all.
+     */
+    private fun handlePacket(packet: ByteArray, output: FileOutputStream, upstream: DatagramSocket) {
+        if (packet.size < 20) return
+        if (packet[0].toInt() shr 4 != 4) return // IPv4 only.
+        val headerLength = (packet[0].toInt() and 0x0F) * 4
+        if (packet.size < headerLength + 8) return
+        if (packet[9].toInt() and 0xFF != 17) return // UDP only.
+        val dstPort = readU16(packet, headerLength + 2)
+        if (dstPort != 53) return
+        val dnsStart = headerLength + 8
+        val host = parseDnsHostname(packet, dnsStart) ?: return
+        if (WebFilter.isBlocked(host, DEFAULT_BLOCKED_KEYWORDS, emptySet())) {
+            recordBlockedHost(host)
+            return // Drop: no answer, the name does not resolve.
+        }
+        val query = packet.copyOfRange(dnsStart, packet.size)
+        val response = forwardDns(query, upstream) ?: return
+        val reply = buildDnsReply(packet, headerLength, response) ?: return
+        try { output.write(reply) } catch (e: Exception) { /* Tunnel closed. */ }
+    }
+
+    /** Sends the DNS query to 8.8.8.8 and returns the raw answer bytes, or null on timeout. */
+    private fun forwardDns(query: ByteArray, upstream: DatagramSocket): ByteArray? {
+        return try {
+            val server = InetAddress.getByName("8.8.8.8")
+            upstream.send(DatagramPacket(query, query.size, server, 53))
+            val answer = ByteArray(4096)
+            val received = DatagramPacket(answer, answer.size)
+            upstream.receive(received)
+            received.data.copyOf(received.length)
+        } catch (e: Exception) { null }
+    }
+
+    /**
+     * Rebuilds an IPv4/UDP packet carrying [dnsResponse], with
+     * source and destination swapped, so the system resolver
+     * accepts it as the answer to its query. UDP checksum is 0,
+     * which IPv4 allows; the IP header checksum is recomputed.
+     */
+    private fun buildDnsReply(query: ByteArray, headerLength: Int, dnsResponse: ByteArray): ByteArray? {
+        val totalLength = headerLength + 8 + dnsResponse.size
+        val reply = ByteArray(totalLength)
+        // IP header: copy the query header, swap addresses, fix length and checksum.
+        query.copyInto(reply, 0, 0, headerLength)
+        for (i in 0 until 4) {
+            reply[12 + i] = query[16 + i] // Source becomes the old destination.
+            reply[16 + i] = query[12 + i] // Destination becomes the old source.
+        }
+        reply[2] = (totalLength shr 8).toByte()
+        reply[3] = totalLength.toByte()
+        reply[10] = 0
+        reply[11] = 0
+        writeU16(reply, 10, ipChecksum(reply, headerLength))
+        // UDP header: swap ports, fix length, checksum 0.
+        val udpStart = headerLength
+        val srcPort = readU16(query, udpStart)
+        val dstPort = readU16(query, udpStart + 2)
+        writeU16(reply, udpStart, dstPort)
+        writeU16(reply, udpStart + 2, srcPort)
+        writeU16(reply, udpStart + 4, 8 + dnsResponse.size)
+        writeU16(reply, udpStart + 6, 0)
+        dnsResponse.copyInto(reply, udpStart + 8)
+        return reply
+    }
+
+    /** Reads the QNAME from a DNS query at [offset], or null when the packet is malformed. */
+    private fun parseDnsHostname(packet: ByteArray, offset: Int): String? {
+        if (packet.size < offset + 12) return null
+        var pos = offset + 12
+        val labels = mutableListOf<String>()
+        while (pos < packet.size) {
+            val length = packet[pos].toInt() and 0xFF
+            if (length == 0) break
+            if (length > 63 || pos + 1 + length > packet.size) return null
+            labels.add(String(packet, pos + 1, length, Charsets.US_ASCII))
+            pos += 1 + length
+        }
+        if (labels.isEmpty()) return null
+        return labels.joinToString(".")
+    }
+
+    private fun recordBlockedHost(host: String) {
+        val now = System.currentTimeMillis()
+        if (now - (blockedAlertAt[host] ?: 0L) < 60_000L) return
+        blockedAlertAt[host] = now
+        AlertNotifier.post(
+            this, "Blocked website attempt",
+            "$host was blocked by the web filter."
+        )
+    }
+
+    private fun readU16(bytes: ByteArray, offset: Int): Int =
+        ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
+
+    private fun writeU16(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = (value shr 8).toByte()
+        bytes[offset + 1] = value.toByte()
+    }
+
+    /** Standard ones-complement IP header checksum over [length] bytes. */
+    private fun ipChecksum(header: ByteArray, length: Int): Int {
+        var sum = 0
+        var i = 0
+        while (i + 1 < length) {
+            sum += readU16(header, i)
+            i += 2
+        }
+        if (i < length) sum += (header[i].toInt() and 0xFF) shl 8
+        while (sum ushr 16 != 0) sum = (sum and 0xFFFF) + (sum ushr 16)
+        return sum.inv() and 0xFFFF
     }
 
     companion object {
         const val ACTION_START = "kidfort.rarestudio.com.action.START_FILTER"
         const val ACTION_STOP = "kidfort.rarestudio.com.action.STOP_FILTER"
+        const val EXTRA_PAUSED = "paused"
         // Default blocked keywords, hostname matching only, not page content.
         val DEFAULT_BLOCKED_KEYWORDS = listOf("porn", "xxx", "casino", "betting", "gambling")
+
+        /** Starts the filter. Call only after VpnService.prepare returned null (consent granted). */
+        fun start(context: Context, paused: Boolean) {
+            val intent = Intent(context, KidFortVpnService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_PAUSED, paused)
+            }
+            context.startService(intent)
+        }
+
+        fun stop(context: Context) {
+            val intent = Intent(context, KidFortVpnService::class.java).apply {
+                action = ACTION_STOP
+            }
+            context.startService(intent)
+        }
     }
 }

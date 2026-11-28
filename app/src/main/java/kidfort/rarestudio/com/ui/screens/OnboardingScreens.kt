@@ -1,5 +1,8 @@
 package kidfort.rarestudio.com.ui.screens
 
+import android.content.Context
+import android.media.AudioManager
+import android.media.MediaPlayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,7 +13,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,8 +69,8 @@ import kidfort.rarestudio.com.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 
 // Starting screens, structural clone of RareVid's SplashScreen and
-// SignInScreen layout: black splash with the real KidFort logo on a
-// white card, then
+// SignInScreen layout: black splash with the KidFort shield icon
+// only (no wide logo), then
 // 28.dp horizontal padding, back arrow, 48.dp spacer, headlineLarge
 // Bold title, muted titleMedium subtitle, 32.dp spacer, 28.dp-radius
 // fields, 14.dp gaps, 56.dp pill buttons, an "or" divider and a
@@ -77,13 +82,41 @@ private fun fadeEnter(delay: Int) =
 
 /**
  * Splash, cloned from RareVid SplashScreen: black background, centred
- * real KidFort logo on a white card, app name in headlineMedium below it, muted
- * subtitle below that, auto-navigates after about 2 seconds. The logo
- * scales in with a spring and the texts fade in, all under 300 ms.
+ * KidFort shield icon only (the wide logo is not used here), app
+ * name in headlineMedium below it, muted subtitle below that,
+ * auto-navigates after about 2 seconds. The icon scales in with a
+ * spring and the texts fade in, all under 300 ms. A short soft
+ * intro jingle plays once, only when the device is not silent,
+ * and stops when Splash leaves; the speaker button mutes it.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
+    var soundOn by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val player = remember { MediaPlayer() }
+    DisposableEffect(Unit) {
+        onDispose {
+            try { player.release() } catch (e: Exception) { /* Already released. */ }
+        }
+    }
+    LaunchedEffect(soundOn) {
+        if (!soundOn) {
+            try { if (player.isPlaying) player.stop() } catch (e: Exception) { /* Not playing. */ }
+            return@LaunchedEffect
+        }
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return@LaunchedEffect
+        try {
+            val fd = context.resources.openRawResourceFd(R.raw.intro_jingle) ?: return@LaunchedEffect
+            player.reset()
+            player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            fd.close()
+            player.setVolume(0.5f, 0.5f)
+            player.prepare()
+            player.start()
+        } catch (e: Exception) { /* No sound is better than a crash on Splash. */ }
+    }
     val logoScale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.8f,
         animationSpec = spring(
@@ -97,57 +130,66 @@ fun SplashScreen(onFinished: () -> Unit) {
         delay(2000)
         onFinished()
     }
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasDark),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(CanvasDark)
     ) {
-        // Real KidFort logo on a white card: the logo artwork has a
-        // white background, so it sits on white even though the splash
-        // canvas stays dark. The spring scale entrance is unchanged.
-        Box(
+        IconButton(
+            onClick = { soundOn = !soundOn },
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .scale(logoScale)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color.White)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            contentAlignment = Alignment.Center
+                .align(Alignment.TopEnd)
+                .padding(16.dp)
+                .size(48.dp)
         ) {
+            Icon(
+                imageVector = if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                contentDescription = if (soundOn) "Mute intro sound" else "Play intro sound",
+                tint = GreyText,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Shield icon only: the wide logo is never shown on
+            // Splash. The icon artwork is a white rounded square,
+            // so it sits directly on the dark canvas.
             Image(
-                painter = painterResource(id = R.drawable.kidfort_logo),
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
                 contentDescription = "KidFort",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(2172f / 724f)
+                    .size(180.dp)
+                    .scale(logoScale)
+                    .clip(RoundedCornerShape(28.dp))
             )
-        }
-        Spacer(Modifier.height(24.dp))
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(animationSpec = tween(250, delayMillis = 100)) +
-                slideInVertically(
-                    animationSpec = tween(250, delayMillis = 100),
-                    initialOffsetY = { it / 4 }
-                )
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "KidFort",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "MinusFlow",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = GreyText,
-                    textAlign = TextAlign.Center
-                )
+            Spacer(Modifier.height(24.dp))
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(animationSpec = tween(250, delayMillis = 100)) +
+                    slideInVertically(
+                        animationSpec = tween(250, delayMillis = 100),
+                        initialOffsetY = { it / 4 }
+                    )
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "KidFort",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TextPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "MinusFlow",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GreyText,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
@@ -217,25 +259,16 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
         Spacer(Modifier.height(48.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
             Column {
-                // Small KidFort logo on a white card at the top, same
-                // white-artwork reason as Splash. Fades in with the title.
-                Box(
+                // Shield icon only at the top, same as Splash.
+                // The wide logo is never shown on starting screens.
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = "KidFort",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.kidfort_logo),
-                        contentDescription = "KidFort",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(2172f / 724f)
-                    )
-                }
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                )
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "Welcome to KidFort",

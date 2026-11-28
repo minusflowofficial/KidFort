@@ -1,0 +1,123 @@
+package kidfort.rarestudio.com.enforcement
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.IBinder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Foreground watch service (Milestone 2): the piece that makes app
+ * blocking real.
+ *
+ * Every 3 seconds it reads the current foreground app from
+ * UsageStats and checks it against the stored rules (blocked apps,
+ * per-app limits, daily limit, bedtime, school and study mode).
+ * When a rule is hit it shows the block screen over that app and
+ * records the attempt. It does nothing when no child or no rule
+ * exists, and it never blocks KidFort itself.
+ *
+ * Requirements, all already in the permission checklist: Usage
+ * Access (to see the foreground app) and "Display over other apps"
+ * (to show the block screen from the background). Without overlay
+ * the fallback is a notification plus an alert row, never a
+ * silent claim that the app was blocked.
+ */
+class ForegroundWatchService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID, "KidFort protection", NotificationManager.IMPORTANCE_LOW
+            )
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(channel)
+        }
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, CHANNEL_ID)
+                .setContentTitle("KidFort protection is on")
+                .setContentText("App rules, screen time and bedtime are being enforced.")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+                .setContentTitle("KidFort protection is on")
+                .setContentText("App rules, screen time and bedtime are being enforced.")
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .build()
+        }
+        startForeground(NOTIFICATION_ID, notification)
+        scope.launch {
+            while (isActive) {
+                try {
+                    checkForegroundApp()
+                } catch (e: Exception) { /* Never let the watch die on one bad read. */ }
+                delay(POLL_MILLIS)
+            }
+        }
+    }
+
+    private suspend fun checkForegroundApp() {
+        val rules = EnforcementRules.load(this) ?: return
+        if (!rules.hasAnyRule()) return
+        val foreground = try {
+            UsageStatsHelper(this).foregroundPackage()
+        } catch (e: Exception) { null } ?: return
+        if (foreground.startsWith("kidfort.rarestudio.com")) return
+        val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes()) ?: return
+        val appName = try {
+            packageManager.getApplicationLabel(
+                packageManager.getApplicationInfo(foreground, 0)
+            ).toString()
+        } catch (e: PackageManager.NameNotFoundException) { foreground }
+        val shown = EnforcementActions.showBlockScreen(this, appName, reason)
+        if (!shown) {
+            AlertNotifier.post(
+                this, "Blocked app opened",
+                "$appName was opened. ${EnforcementActions.reasonText(reason)} " +
+                    "The block screen needs \"Display over other apps\" to appear."
+            )
+        }
+        EnforcementActions.recordBlockedAttempt(this, rules.childId, foreground, appName, reason)
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "kidfort_protection"
+        const val NOTIFICATION_ID = 3001
+        const val POLL_MILLIS = 3000L
+
+        fun start(context: Context) {
+            val intent = Intent(context, ForegroundWatchService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, ForegroundWatchService::class.java))
+        }
+    }
+}

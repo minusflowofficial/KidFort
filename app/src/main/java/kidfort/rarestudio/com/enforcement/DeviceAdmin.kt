@@ -3,6 +3,7 @@ package kidfort.rarestudio.com.enforcement
 import android.app.admin.DeviceAdminReceiver
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.flow.first
 
 /**
  * Device Admin receiver. Only force-lock is requested: no wipe and no
@@ -14,8 +15,24 @@ import android.content.Intent
 class KidFortDeviceAdminReceiver : DeviceAdminReceiver() {
     override fun onDisabled(context: Context, intent: Intent) {
         super.onDisabled(context, intent)
-        // Tamper alert: Device Admin disabled. Queued to Room by
-        // TamperMonitor in Milestone 2; in Milestone 1 this is a scaffold
-        // hook only and must not be claimed as a working alert.
+        // Tamper alert, Milestone 2: Device Admin was disabled, so
+        // protection is weakened. Stored in Room and posted as a
+        // notification on this phone; remote delivery still needs
+        // the backend. The child id is unknown here, so the alert
+        // is stored against the first child by AlertNotifier's
+        // caller path below through the stored children list.
+        try {
+            val db = kidfort.rarestudio.com.data.local.KidFortDatabase.get(context)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                val childId = try {
+                    db.childDao().observeChildren().first().firstOrNull()?.id
+                } catch (e: Exception) { null } ?: return@launch
+                AlertNotifier.postAlert(
+                    context, childId, "TAMPER",
+                    UninstallProtection.tamperTitle(UninstallProtection.TamperReason.DEVICE_ADMIN_DISABLED),
+                    "Protection was weakened on the child phone. Check the device."
+                )
+            }
+        } catch (e: Exception) { /* Never crash the receiver on a tamper alert. */ }
     }
 }

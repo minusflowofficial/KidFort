@@ -86,6 +86,14 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- Foreground watch: polls the foreground app every 3 seconds
+             and shows the block screen when a rule is hit (Milestone 2).
+             No new permission: FOREGROUND_SERVICE_DATA_SYNC is already declared. -->
+        <service
+            android:name=".enforcement.ForegroundWatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Live View screen sharing: foreground service stub. Frame
              capture and streaming are not implemented in this build. -->
         <service

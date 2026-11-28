@@ -29,6 +29,15 @@ class BootReceiver : BroadcastReceiver() {
             // The VPN filter and location service are restarted from the
             // worker / MainActivity once the user has granted consent.
             // They are never started silently without consent.
+            // Milestone 2: restart the watch service so app blocking
+            // keeps working after a reboot, and location tracking when
+            // its permission is already granted.
+            try { ForegroundWatchService.start(context) } catch (e: Exception) { /* Watch unavailable. */ }
+            try {
+                if (PermissionActions.isGranted(context, PermissionKey.LOCATION)) {
+                    LocationTrackingService.start(context)
+                }
+            } catch (e: Exception) { /* Location not granted yet. */ }
         }
     }
 }

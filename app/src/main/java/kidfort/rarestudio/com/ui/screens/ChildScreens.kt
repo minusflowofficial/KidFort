@@ -89,7 +89,7 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
             Spacer(Modifier.height(24.dp))
             GradientButton(text = "SOS: I need help", onClick = { viewModel.addSosAlert() })
             Spacer(Modifier.height(12.dp))
-            Text("SOS sends an alert with your location to your parent.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Text("SOS alerts the parent on this phone with a notification and an entry in Alerts, and is queued for sync to the parent phone. Remote delivery needs the backend.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             if (state.isLocked) {
                 Spacer(Modifier.height(16.dp))
                 Text("This phone is locked by your parent.", style = MaterialTheme.typography.titleMedium)
@@ -100,7 +100,7 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
 
 /** Block screen shown when a blocked app is opened (PRD FR-16). */
 @Composable
-fun BlockScreenContent(appName: String, onBack: () -> Unit) {
+fun BlockScreenContent(appName: String, reasonText: String? = null, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         KidFortTopBar(title = "Blocked")
         Column(modifier = Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -108,6 +108,10 @@ fun BlockScreenContent(appName: String, onBack: () -> Unit) {
             Text("This app is blocked", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text("$appName is blocked by your parent. Please ask a parent if you need it.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            if (reasonText != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(reasonText, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            }
             Spacer(Modifier.height(24.dp))
             GradientButton(text = "Back", onClick = onBack)
         }

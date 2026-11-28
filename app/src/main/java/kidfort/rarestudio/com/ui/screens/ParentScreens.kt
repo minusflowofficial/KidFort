@@ -41,6 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.VpnService
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,8 +59,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
+import kidfort.rarestudio.com.enforcement.PermissionActions
+import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.enforcement.liveViewStatusText
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.AnimatedCardEntrance
@@ -168,6 +175,20 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
+    val context = LocalContext.current
+    // VPN consent for Pause Internet, Milestone 2: the system dialog
+    // must be accepted before the VPN service can start. When the
+    // parent accepts, Pause Internet starts for real; when declined,
+    // the pause is not stored as if it worked.
+    val vpnConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            viewModel.setInternetPaused(context, true)
+        } else {
+            viewModel.setInternetError("VPN consent was declined. Pause Internet needs VPN consent.")
+        }
+    }
     var showAddChildForm by remember { mutableStateOf(false) }
     var newChildName by remember { mutableStateOf("") }
     var newChildAge by remember { mutableStateOf("10") }
@@ -263,8 +284,47 @@ fun HomeScreen(
                     )
                     KidFortSecondaryButton(
                         text = if (state.internetPaused) "Resume internet" else "Pause internet",
-                        onClick = { viewModel.toggleInternetPause() },
+                        onClick = {
+                            if (state.internetPaused) {
+                                viewModel.setInternetPaused(context, false)
+                            } else {
+                                // VPN consent first: without it the
+                                // service cannot start, so ask now
+                                // instead of storing a pause that
+                                // does nothing.
+                                val prepare = VpnService.prepare(context)
+                                if (prepare == null) {
+                                    viewModel.setInternetPaused(context, true)
+                                } else {
+                                    vpnConsentLauncher.launch(prepare)
+                                }
+                            }
+                        },
                         modifier = Modifier.weight(1f)
+                    )
+                }
+                if (state.lockError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        state.lockError!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    KidFortSecondaryButton(
+                        text = "Open Device Admin settings",
+                        onClick = {
+                            viewModel.clearLockError()
+                            PermissionActions.openSettings(context, PermissionKey.DEVICE_ADMIN)
+                        }
+                    )
+                }
+                if (state.internetError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        state.internetError!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -274,7 +334,7 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Lock Now locks the child phone. Internet pause works through the web filter. If the filter is not running, the app starts it with consent instead of storing a pause that does nothing.",
+                    "Lock Now locks this phone now and needs Device Admin. Pause Internet blocks all internet on this phone through the VPN until you resume it, and needs VPN consent. Blocked apps show the block screen when opened, if Usage Access and Display over other apps are granted.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -722,16 +782,50 @@ fun AppsScreen(viewModel: KidFortViewModel) {
 @Composable
 fun LocationScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
     var zoneName by remember { mutableStateOf("") }
     var radius by remember { mutableStateOf("200") }
+    LaunchedEffect(Unit) {
+        viewModel.loadLocationHistory()
+    }
+    val lastPoint = state.locationHistory.lastOrNull()
+    val trackingOn = PermissionActions.isGranted(context, PermissionKey.LOCATION)
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = "Location")
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             GlassCard {
                 Text("Live location", style = MaterialTheme.typography.titleMedium)
-                Text("Live location refreshes automatically from the child device in the background, not only from a manual button. Background refresh is Milestone 2. This milestone shows the last known location only when available.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text("Location updates run in the background while tracking is on, and every point is stored on this phone. A parent on another phone can only see these points once the backend is connected.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
-                Text("Last known location: not available yet", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    if (lastPoint != null) {
+                        "Last known location: ${lastPoint.latitude}, ${lastPoint.longitude} at " +
+                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(lastPoint.timestampMillis))
+                    } else {
+                        "Last known location: not available yet"
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(12.dp))
+                if (trackingOn) {
+                    KidFortSecondaryButton(
+                        text = "Stop location tracking",
+                        onClick = { kidfort.rarestudio.com.enforcement.LocationTrackingService.stop(context) }
+                    )
+                } else {
+                    GradientButton(
+                        text = "Start location tracking",
+                        onClick = {
+                            PermissionActions.openSettings(context, PermissionKey.LOCATION)
+                        }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Location permission is not granted yet. Grant it in settings, then tracking starts.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {

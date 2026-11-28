@@ -89,6 +89,22 @@ import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Milestone 2: enforcement must run even when the app is
+        // not open. The watch service polls the foreground app and
+        // shows the block screen; the location service records
+        // points only when location permission is already granted.
+        // Neither starts silently without its permission.
+        try {
+            kidfort.rarestudio.com.enforcement.ForegroundWatchService.start(this)
+        } catch (e: Exception) { /* Watch service unavailable: the worker still enforces every 15 minutes. */ }
+        try {
+            if (kidfort.rarestudio.com.enforcement.PermissionActions.isGranted(
+                    this, kidfort.rarestudio.com.enforcement.PermissionKey.LOCATION
+                )
+            ) {
+                kidfort.rarestudio.com.enforcement.LocationTrackingService.start(this)
+            }
+        } catch (e: Exception) { /* Location not granted yet: the Location screen starts it later. */ }
         setContent {
             val viewModel: KidFortViewModel = viewModel()
             val state by viewModel.state.collectAsState()

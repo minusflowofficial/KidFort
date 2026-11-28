@@ -1,35 +1,50 @@
 package kidfort.rarestudio.com.enforcement
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import kidfort.rarestudio.com.data.local.KidFortDatabase
-import kidfort.rarestudio.com.util.ScreenTime
-import java.time.LocalDate
 
 /**
- * Periodic enforcement worker.
- * SCAFFOLD in Milestone 1: it reads stored rules and usage from Room and
- * computes whether the daily limit or bedtime is reached. It does NOT yet
- * force-stop apps or show the block screen on its own; that wiring must be
- * verified on a real device (Vivo Y36, Android 13) before it is claimed
- * as done. See docs/BUILD.md for the honest status of each feature.
+ * Periodic enforcement worker (Milestone 2).
+ *
+ * Every 15 minutes it loads the stored rules and the real usage
+ * from UsageStats, checks the current foreground app, and acts:
+ * a blocked, at-limit, bedtime, school or study app gets the block
+ * screen (when overlay is granted) or a notification plus an alert
+ * row (when it is not). The foreground watch service does the same
+ * check every 3 seconds while the app is running; this worker is
+ * the backstop that keeps enforcement alive between app launches.
+ * It never just computes a limit and stores it unused.
  */
 class EnforcementWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
         return try {
-            val db = KidFortDatabase.get(applicationContext)
-            val today = LocalDate.now().toString()
-            // Read rules and usage; enforcement action is added in Milestone 2
-            // after on-device verification. For now, compute and log only.
-            val usage = db.usageDao().recentUsage("")
-            val total = usage.filter { it.date == today }.sumOf { it.minutesUsed }
-            val atLimit = ScreenTime.isAtLimit(120, total)
-            // Placeholder for the real action: if atLimit, the block screen
-            // and UsageStats foreground check take over in the service layer.
-            @Suppress("UNUSED_VARIABLE") val limitReached = atLimit
+            val context = applicationContext
+            val rules = EnforcementRules.load(context) ?: return Result.success()
+            if (!rules.hasAnyRule()) return Result.success()
+            val foreground = try {
+                UsageStatsHelper(context).foregroundPackage()
+            } catch (e: Exception) { null } ?: return Result.success()
+            if (foreground.startsWith("kidfort.rarestudio.com")) return Result.success()
+            val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes())
+                ?: return Result.success()
+            val appName = try {
+                context.packageManager.getApplicationLabel(
+                    context.packageManager.getApplicationInfo(foreground, 0)
+                ).toString()
+            } catch (e: PackageManager.NameNotFoundException) { foreground }
+            val shown = EnforcementActions.showBlockScreen(context, appName, reason)
+            if (!shown) {
+                AlertNotifier.post(
+                    context, "Blocked app opened",
+                    "$appName was opened. ${EnforcementActions.reasonText(reason)} " +
+                        "The block screen needs \"Display over other apps\" to appear."
+                )
+            }
+            EnforcementActions.recordBlockedAttempt(context, rules.childId, foreground, appName, reason)
             Result.success()
         } catch (e: Exception) {
             Result.retry()
