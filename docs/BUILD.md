@@ -386,13 +386,16 @@ enforcement. Not pushed, not built, not emulator tested yet.
   DevicePolicyManager instead of returning false.
 - Splash: the wide logo is gone from starting screens. Splash and
   Onboarding use only the shield icon (R.drawable.ic_launcher_foreground).
-  A short soft intro jingle (res/raw/intro_jingle.wav, 2.4 seconds,
-  generated sine-wave chime) plays once on Splash when the ringer is
-  normal, stops when Splash leaves, and has a speaker mute button.
+  A short soft intro jingle (generated in code by util/IntroJingle,
+  AudioTrack sine arpeggio C5 E5 G5 C6, 2.4 seconds) plays once on
+  Splash when the ringer is normal, stops when Splash leaves, and
+  has a speaker mute button. No audio file: Run 30 failed in
+  :app:mergeDebugResources on res/raw/intro_jingle.wav, so the file
+  was removed and the chime is synthesised in code instead.
   No new permissions for audio.
 - New files: enforcement/AlertNotifier.kt, EnforcementRules.kt,
   EnforcementActions.kt, ForegroundWatchService.kt,
-  res/raw/intro_jingle.wav. Changed: enforcement/VpnFilterService.kt,
+  util/IntroJingle.kt. Changed: enforcement/VpnFilterService.kt,
   EnforcementWorker.kt, LocationTrackingService.kt, DeviceAdmin.kt,
   UninstallProtection.kt, TamperMonitor.kt, BootReceiver.kt,
   data/local/Preferences.kt, ui/KidFortViewModel.kt, MainActivity.kt,

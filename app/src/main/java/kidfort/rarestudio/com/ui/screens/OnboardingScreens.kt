@@ -2,7 +2,7 @@ package kidfort.rarestudio.com.ui.screens
 
 import android.content.Context
 import android.media.AudioManager
-import android.media.MediaPlayer
+import android.media.AudioTrack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -61,6 +61,7 @@ import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
+import kidfort.rarestudio.com.util.IntroJingle
 import kidfort.rarestudio.com.ui.theme.CanvasDark
 import kidfort.rarestudio.com.ui.theme.GreyText
 import kidfort.rarestudio.com.ui.theme.KidFortRed
@@ -88,34 +89,28 @@ private fun fadeEnter(delay: Int) =
  * spring and the texts fade in, all under 300 ms. A short soft
  * intro jingle plays once, only when the device is not silent,
  * and stops when Splash leaves; the speaker button mutes it.
+ * The jingle is generated in code (util/IntroJingle, AudioTrack
+ * sine arpeggio), no audio file, after Run 30 failed in
+ * :app:mergeDebugResources on the res/raw audio file.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     var soundOn by remember { mutableStateOf(true) }
     val context = LocalContext.current
-    val player = remember { MediaPlayer() }
+    val jingleTrack = remember { mutableStateOf<AudioTrack?>(null) }
     DisposableEffect(Unit) {
-        onDispose {
-            try { player.release() } catch (e: Exception) { /* Already released. */ }
-        }
+        onDispose { IntroJingle.stop(jingleTrack.value) }
     }
     LaunchedEffect(soundOn) {
         if (!soundOn) {
-            try { if (player.isPlaying) player.stop() } catch (e: Exception) { /* Not playing. */ }
+            IntroJingle.stop(jingleTrack.value)
+            jingleTrack.value = null
             return@LaunchedEffect
         }
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return@LaunchedEffect
-        try {
-            val fd = context.resources.openRawResourceFd(R.raw.intro_jingle) ?: return@LaunchedEffect
-            player.reset()
-            player.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-            fd.close()
-            player.setVolume(0.5f, 0.5f)
-            player.prepare()
-            player.start()
-        } catch (e: Exception) { /* No sound is better than a crash on Splash. */ }
+        jingleTrack.value = IntroJingle.play()
     }
     val logoScale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.8f,
@@ -427,7 +422,10 @@ fun PinSetupScreen(
                     text = "Save PIN and continue",
                     onClick = {
                         if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
-                        viewModel.setPinSet(); onDone()
+                        viewModel.setPin(pin) { saved ->
+                            if (saved) onDone()
+                            else error = "Could not save the PIN. Try again."
+                        }
                     },
                     heightDp = 56
                 )
@@ -461,6 +459,7 @@ fun PinUnlockScreen(
     onBack: (() -> Unit)? = null
 ) {
     var pin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     Column(
