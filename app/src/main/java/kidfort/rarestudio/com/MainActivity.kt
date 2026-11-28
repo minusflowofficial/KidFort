@@ -1,7 +1,6 @@
 package kidfort.rarestudio.com
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.Spring
@@ -41,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -51,6 +52,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kidfort.rarestudio.com.enforcement.BiometricUnlock
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.navigation.BottomNavItem
 import kidfort.rarestudio.com.ui.navigation.Screen
@@ -76,7 +78,9 @@ import kidfort.rarestudio.com.ui.theme.KidFortThemePreference
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 
 /**
- * Main entry. Parent Mode uses exactly 5 bottom buttons:
+ * Main entry. FragmentActivity, not ComponentActivity, so the
+ * Android BiometricPrompt used for parent unlock can run.
+ * Parent Mode uses exactly 5 bottom buttons:
  * Home, Screen Time, Apps, Location, Alerts.
  * Bottom nav is cloned from RareVid's BottomNav: 68.dp height,
  * nav bar background at 94 percent, 1.dp top hairline, outlined
@@ -86,7 +90,7 @@ import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
  * of overlapping them. No hidden mode, no SMS or call reading,
  * no telephony permissions in this build.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Milestone 2: enforcement must run even when the app is
@@ -215,6 +219,22 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
     val parentRoutes = BottomNavItem.entries.map { it.route }
     val showBottomBar = currentRoute in parentRoutes
     var backendUrl by remember { mutableStateOf("") }
+    // Real biometric unlock: only a successful system prompt
+    // unlocks Parent Mode. A failed or cancelled prompt leaves
+    // the user on the PIN screen. Never unlocks from a tap alone.
+    val activity = LocalContext.current as? FragmentActivity
+    val promptBiometrics: (onSuccess: () -> Unit) -> Unit = { onSuccess ->
+        val act = activity
+        if (act != null) {
+            BiometricUnlock.prompt(
+                act,
+                onSuccess = onSuccess,
+                onError = { /* The prompt shows its own error; stay on the PIN screen. */ }
+            )
+        }
+    }
+    /** True when this install already has a parent unlock method. */
+    val hasParentUnlock = state.pinSet || state.biometricUnlockEnabled
 
     Scaffold(
         bottomBar = {
@@ -254,8 +274,17 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onFinished = {
                         // Maintenance flag on: show the Maintenance
                         // screen instead of Onboarding after Splash.
+                        // A returning parent with a PIN or biometrics
+                        // goes straight to PinUnlock, never to a
+                        // fresh PIN setup. A first install goes to
+                        // Onboarding. Read state here, at fire time,
+                        // not from the composition that built Splash,
+                        // because the stored PIN loads after first
+                        // composition.
                         val destination = if (state.maintenanceMode) {
                             Screen.Maintenance.route
+                        } else if (state.pinSet || state.biometricUnlockEnabled) {
+                            Screen.PinUnlock.route
                         } else {
                             Screen.Onboarding.route
                         }
@@ -287,24 +316,59 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Onboarding.route) {
                 OnboardingScreen(
                     viewModel = viewModel,
-                    onParent = { navController.navigate(Screen.PinSetup.route) },
+                    // Parent Mode: unlock when a PIN or biometrics
+                    // already exist, set a PIN only on first setup.
+                    onParent = {
+                        navController.navigate(
+                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                        )
+                    },
                     onChild = { navController.navigate(Screen.Pairing.route) }
                 )
             }
             composable(Screen.PinSetup.route) {
                 PinSetupScreen(
                     viewModel = viewModel,
-                    onDone = { navController.navigate(Screen.Permissions.route) },
-                    onBiometric = { navController.navigate(Screen.Permissions.route) },
+                    onDone = {
+                        // Change PIN from Profile goes back to
+                        // Profile; first setup continues to the
+                        // permissions checklist.
+                        if (navController.previousBackStackEntry?.destination?.route == Screen.Profile.route) {
+                            navController.navigateUp()
+                        } else {
+                            navController.navigate(Screen.Permissions.route)
+                        }
+                    },
+                    onBiometric = {
+                        promptBiometrics {
+                            viewModel.setBiometricUnlockEnabled(true)
+                            navController.navigate(Screen.Permissions.route)
+                        }
+                    },
                     onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.PinUnlock.route) {
                 PinUnlockScreen(
                     viewModel = viewModel,
-                    onUnlocked = { navController.navigate(Screen.ParentHome.route) },
-                    onBiometric = { navController.navigate(Screen.ParentHome.route) },
-                    onBack = { navController.navigateUp() }
+                    onUnlocked = {
+                        navController.navigate(Screen.ParentHome.route) {
+                            popUpTo(Screen.PinUnlock.route) { inclusive = true }
+                        }
+                    },
+                    onBiometric = {
+                        promptBiometrics {
+                            viewModel.unlockWithBiometrics()
+                            navController.navigate(Screen.ParentHome.route) {
+                                popUpTo(Screen.PinUnlock.route) { inclusive = true }
+                            }
+                        }
+                    },
+                    onBack = {
+                        if (!navController.navigateUp()) {
+                            navController.navigate(Screen.Onboarding.route)
+                        }
+                    }
                 )
             }
             composable(Screen.Pairing.route) {
@@ -344,7 +408,20 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Apps.route) { AppsScreen(viewModel) }
             composable(Screen.Location.route) { LocationScreen(viewModel) }
             composable(Screen.Alerts.route) { AlertsScreen(viewModel) }
-            composable(Screen.ChildHome.route) { ChildHomeScreen(viewModel) }
+            composable(Screen.ChildHome.route) {
+                ChildHomeScreen(
+                    viewModel,
+                    // Child Mode back to Parent Mode: lock first,
+                    // then unlock with the parent PIN or biometrics,
+                    // or set a PIN when none exists yet.
+                    onParentMode = {
+                        viewModel.lockParentMode()
+                        navController.navigate(
+                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                        )
+                    }
+                )
+            }
             composable(Screen.Subscription.route) { SubscriptionScreen(viewModel) }
             composable(Screen.Settings.route) {
                 SettingsScreen(

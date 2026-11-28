@@ -503,10 +503,20 @@ fun PinUnlockScreen(
                     shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (error != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(error!!, color = MaterialTheme.colorScheme.error)
+                }
                 Spacer(Modifier.height(14.dp))
                 GradientButton(
                     text = "Unlock",
-                    onClick = { if (pin.length == 4) { viewModel.unlock(); onUnlocked() } },
+                    onClick = {
+                        if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
+                        viewModel.verifyPin(pin) { ok, message ->
+                            if (ok) onUnlocked()
+                            else { error = message; pin = "" }
+                        }
+                    },
                     heightDp = 56
                 )
                 Spacer(Modifier.height(14.dp))

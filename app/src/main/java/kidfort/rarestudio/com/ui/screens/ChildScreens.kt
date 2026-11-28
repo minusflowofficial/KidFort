@@ -33,7 +33,7 @@ import kidfort.rarestudio.com.util.ScreenTime
 
 /** Child Mode protected screen (PRD FR-02). Visible and transparent. */
 @Composable
-fun ChildHomeScreen(viewModel: KidFortViewModel) {
+fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
     val limit = child?.dailyLimitMinutes ?: 120
@@ -88,6 +88,10 @@ fun ChildHomeScreen(viewModel: KidFortViewModel) {
             }
             Spacer(Modifier.height(24.dp))
             GradientButton(text = "SOS: I need help", onClick = { viewModel.addSosAlert() })
+            Spacer(Modifier.height(12.dp))
+            OutlineButton(text = "Parent Mode", onClick = onParentMode)
+            Spacer(Modifier.height(12.dp))
+            Text("Parent Mode opens only with the parent PIN or biometrics.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(12.dp))
             Text("SOS alerts the parent on this phone with a notification and an entry in Alerts, and is queued for sync to the parent phone. Remote delivery needs the backend.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             if (state.isLocked) {

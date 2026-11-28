@@ -27,6 +27,7 @@ import kidfort.rarestudio.com.util.Battery
 import kidfort.rarestudio.com.util.GeofenceLogic
 import kidfort.rarestudio.com.util.Modes
 import kidfort.rarestudio.com.util.PairingCode
+import kidfort.rarestudio.com.util.PinSecurity
 import kidfort.rarestudio.com.util.Reports
 import kidfort.rarestudio.com.util.ScreenTime
 import kidfort.rarestudio.com.util.Subscription
@@ -48,6 +49,12 @@ data class KidFortUiState(
     val mode: String? = null,
     val pinSet: Boolean = false,
     val unlocked: Boolean = false,
+    /** Wrong PIN attempts since the last success. 5 attempts lock PIN entry for 60 seconds. */
+    val pinUnlockFailedAttempts: Int = 0,
+    /** Epoch millis until which PIN entry is locked after too many wrong attempts. 0 means not locked. */
+    val pinLockedUntilMillis: Long = 0L,
+    /** True when the parent chose biometrics as an unlock method at PIN setup. */
+    val biometricUnlockEnabled: Boolean = false,
     val localOnly: Boolean = true,
     val syncStatus: String = "Local only mode",
     val children: List<ChildProfile> = emptyList(),
@@ -127,12 +134,34 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     private val db by lazy { KidFortDatabase.get(application) }
     private val prefs by lazy { KidFortPreferences(application) }
+    /** Stored PIN hash and salt, read from DataStore. The plain PIN is never held here. */
+    private var storedPinHash: String? = null
+    private var storedPinSalt: String? = null
     private val usageRepo by lazy { UsageRepository(db) }
     private val locationRepo by lazy { LocationHistoryRepository(db) }
     private val installRepo by lazy { InstallApprovalRepository(db) }
     private val syncRepo by lazy { SyncQueueRepository(db) }
 
     init {
+        // PIN state is restored from DataStore, so a returning
+        // parent is asked to unlock, never to create a new PIN.
+        viewModelScope.launch {
+            prefs.pinHash.collect { hash ->
+                storedPinHash = hash
+                _state.update { it.copy(pinSet = hash != null && storedPinSalt != null) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.pinSalt.collect { salt ->
+                storedPinSalt = salt
+                _state.update { it.copy(pinSet = salt != null && storedPinHash != null) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.biometricUnlockEnabled.collect { enabled ->
+                _state.update { it.copy(biometricUnlockEnabled = enabled) }
+            }
+        }
         viewModelScope.launch {
             prefs.themePreference.collect { theme ->
                 _state.update { it.copy(themePreference = theme) }
@@ -235,9 +264,14 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { prefs.setParentEmail(email) }
     }
 
-    /** Sign out: locks Parent Mode and clears the mode, so the next open starts at onboarding. */
+    /**
+     * Sign out: locks Parent Mode and clears the mode, so the next
+     * open starts at onboarding. The stored PIN hash is NOT
+     * cleared: a returning parent must unlock with the same PIN.
+     * Only account deletion clears the PIN.
+     */
     fun signOut() {
-        _state.update { it.copy(unlocked = false, pinSet = false, mode = null) }
+        _state.update { it.copy(unlocked = false, mode = null) }
         viewModelScope.launch { prefs.setMode("") }
     }
 
@@ -251,6 +285,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         _state.update {
             it.copy(
                 parentName = "", parentEmail = "", pinSet = false, unlocked = false, mode = null,
+                pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L, biometricUnlockEnabled = false,
                 children = emptyList(), selectedChildId = null, alerts = emptyList(),
                 zones = emptyList(), locationHistory = emptyList(), installRequests = emptyList(),
                 usageHistory = emptyList(), pairingCode = null
@@ -259,8 +294,102 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { prefs.clearParentProfile() }
     }
 
-    fun setPinSet() = _state.update { it.copy(pinSet = true, unlocked = true) }
-    fun unlock() = _state.update { it.copy(unlocked = true) }
+    companion object {
+        /** Wrong PIN attempts before PIN entry locks. */
+        const val MAX_PIN_ATTEMPTS = 5
+        /** Lockout after too many wrong PIN attempts, in millis. */
+        const val PIN_LOCKOUT_MILLIS = 60_000L
+    }
+
+    /**
+     * Saves a new parent PIN. The typed PIN is hashed with a fresh
+     * random salt (PinSecurity, salted SHA-256) and only the hash
+     * and salt are stored in DataStore. The plain PIN is never
+     * stored, logged, or kept in state. Calls back with true when
+     * the hash was stored, false when the PIN is not 4 digits.
+     * Saving a PIN also unlocks, so setup flows straight on.
+     */
+    fun setPin(pin: String, onResult: (Boolean) -> Unit) {
+        if (!PinSecurity.isValidPin(pin)) {
+            onResult(false)
+            return
+        }
+        viewModelScope.launch {
+            val salt = PinSecurity.generateSalt()
+            val hash = PinSecurity.hashPin(pin, salt)
+            prefs.storePinHash(hash, salt)
+            storedPinHash = hash
+            storedPinSalt = salt
+            _state.update {
+                it.copy(pinSet = true, unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L)
+            }
+            onResult(true)
+        }
+    }
+
+    /**
+     * Verifies a typed PIN against the stored salted hash. Calls
+     * back with true and no message on a match, which unlocks
+     * Parent Mode. On a wrong PIN it calls back with false and a
+     * message naming the attempts left; after 5 wrong attempts PIN
+     * entry locks for 60 seconds. A wrong PIN never unlocks and
+     * the entered digits are cleared by the caller.
+     */
+    fun verifyPin(pin: String, onResult: (Boolean, String?) -> Unit) {
+        val now = System.currentTimeMillis()
+        val lockedUntil = _state.value.pinLockedUntilMillis
+        if (lockedUntil > now) {
+            val seconds = (lockedUntil - now + 999) / 1000
+            onResult(false, "Too many wrong attempts. Try again in $seconds seconds.")
+            return
+        }
+        val hash = storedPinHash
+        val salt = storedPinSalt
+        if (hash == null || salt == null) {
+            onResult(false, "No PIN is set. Create a PIN first.")
+            return
+        }
+        if (!PinSecurity.isValidPin(pin)) {
+            onResult(false, "Enter a 4 digit PIN.")
+            return
+        }
+        if (PinSecurity.verifyPin(pin, salt, hash)) {
+            _state.update { it.copy(unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L) }
+            onResult(true, null)
+            return
+        }
+        val attempts = _state.value.pinUnlockFailedAttempts + 1
+        if (attempts >= MAX_PIN_ATTEMPTS) {
+            _state.update {
+                it.copy(pinUnlockFailedAttempts = attempts, pinLockedUntilMillis = now + PIN_LOCKOUT_MILLIS)
+            }
+            onResult(false, "Wrong PIN. Too many wrong attempts. Locked for 60 seconds.")
+        } else {
+            _state.update { it.copy(pinUnlockFailedAttempts = attempts) }
+            val left = MAX_PIN_ATTEMPTS - attempts
+            onResult(false, "Wrong PIN. $left ${if (left == 1) "attempt" else "attempts"} left.")
+        }
+    }
+
+    /**
+     * Unlocks after a successful Android BiometricPrompt. Only
+     * call this from the prompt success callback, never from a
+     * plain button tap. Resets the wrong PIN counter.
+     */
+    fun unlockWithBiometrics() {
+        _state.update { it.copy(unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L) }
+    }
+
+    /** Locks Parent Mode again, for example when leaving Child Mode to unlock as a parent. */
+    fun lockParentMode() {
+        _state.update { it.copy(unlocked = false) }
+    }
+
+    /** Remembers that the parent chose biometrics as an unlock method at PIN setup. */
+    fun setBiometricUnlockEnabled(enabled: Boolean) {
+        _state.update { it.copy(biometricUnlockEnabled = enabled) }
+        viewModelScope.launch { prefs.setBiometricUnlockEnabled(enabled) }
+    }
 
     /**
      * Lock Now, Milestone 2: calls DevicePolicyManager.lockNow()

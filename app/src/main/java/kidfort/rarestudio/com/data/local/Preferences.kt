@@ -21,6 +21,7 @@ class KidFortPreferences(private val context: Context) {
         val CHILD_ID = stringPreferencesKey("child_id")
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
+        val BIOMETRIC_UNLOCK_ENABLED = booleanPreferencesKey("biometric_unlock_enabled")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
         val LANGUAGE = stringPreferencesKey("language") // en or ur
@@ -42,6 +43,11 @@ class KidFortPreferences(private val context: Context) {
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
+    /** Stored PIN hash and salt. The plain PIN is never stored. Null until a PIN is set. */
+    val pinHash: Flow<String?> = context.dataStore.data.map { it[PIN_HASH] }
+    val pinSalt: Flow<String?> = context.dataStore.data.map { it[PIN_SALT] }
+    /** True when the parent chose biometrics as an unlock method at PIN setup. */
+    val biometricUnlockEnabled: Flow<Boolean> = context.dataStore.data.map { it[BIOMETRIC_UNLOCK_ENABLED] ?: false }
     val backendUrl: Flow<String?> = context.dataStore.data.map { it[BACKEND_URL] }
     val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: "en" }
     /** Theme preference, "dark" by default (RareVid style). */
@@ -93,10 +99,14 @@ class KidFortPreferences(private val context: Context) {
             it.remove(PARENT_EMAIL)
             it.remove(PIN_HASH)
             it.remove(PIN_SALT)
+            it.remove(BIOMETRIC_UNLOCK_ENABLED)
             it.remove(MODE)
         }
     }
     suspend fun storePinHash(hash: String, salt: String) {
         context.dataStore.edit { it[PIN_HASH] = hash; it[PIN_SALT] = salt }
+    }
+    suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[BIOMETRIC_UNLOCK_ENABLED] = enabled }
     }
 }
