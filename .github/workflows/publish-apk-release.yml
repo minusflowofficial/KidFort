@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46068484231'
+        default: '46121057641'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run25'
+        default: 'v1.0.0-run34'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #25 - logo and icon build" --notes "Debug APK, commit ba08a54. Install app-debug.apk directly, no zip needed."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #34 - PIN fix, code-generated intro jingle and Milestone-2 real controls" --notes "Debug APK, commit 3ca48f0. Fix Run 33: add missing kotlinx.coroutines.launch import in DeviceAdmin. PIN fix + code-generated intro jingle + Milestone-2 real controls."
