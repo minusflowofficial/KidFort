@@ -3,7 +3,10 @@ package kidfort.rarestudio.com.enforcement
 import android.app.admin.DeviceAdminReceiver
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Device Admin receiver. Only force-lock is requested: no wipe and no
@@ -23,7 +26,7 @@ class KidFortDeviceAdminReceiver : DeviceAdminReceiver() {
         // caller path below through the stored children list.
         try {
             val db = kidfort.rarestudio.com.data.local.KidFortDatabase.get(context)
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO).launch {
                 val childId = try {
                     db.childDao().observeChildren().first().firstOrNull()?.id
                 } catch (e: Exception) { null } ?: return@launch
