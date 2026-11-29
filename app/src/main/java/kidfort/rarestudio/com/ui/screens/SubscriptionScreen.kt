@@ -33,6 +33,9 @@ import kidfort.rarestudio.com.ui.theme.KidFortRedDark
 import kidfort.rarestudio.com.ui.theme.KidFortRedLight
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.Subscription
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Subscription screen (PRD Section 10, FR-40), in the app's
@@ -56,25 +59,24 @@ import kidfort.rarestudio.com.util.Subscription
  */
 @Composable
 fun SubscriptionScreen(viewModel: KidFortViewModel) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsState()
     var purchaseNote by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Subscription")
+        KidFortTopBar(title = stringResource(R.string.subscription))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             AnimatedCardEntrance(delayMillis = 0) {
                 FrostedCard {
-                    Text("Purchases are not available yet", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.purchases_are_not_available_yet), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "You can look at the plans below, but you cannot buy one in the app yet. " +
-                            "Google Play Billing is not wired, the products do not exist in Play Console yet, " +
-                            "and no price is set. No payment is taken here and your plan does not change.",
+                        stringResource(R.string.you_can_look_at_the_plans_below_but_you_canno),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Current plan: ${state.plan.name} (up to ${state.plan.childCap} ${if (state.plan.childCap == 1) "child" else "children"}).",
+                        stringResource(R.string.current_plan_0_up_to_1_2, state.plan.name, state.plan.childCap, if (state.plan.childCap == 1) "child" else "children"),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -96,7 +98,7 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    "Most popular for families",
+                                    stringResource(R.string.most_popular_for_families),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = Color.White
                                 )
@@ -106,32 +108,31 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                         Text(plan.name, style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Up to ${plan.childCap} ${if (plan.childCap == 1) "child" else "children"}.",
+                            stringResource(R.string.up_to_0_1, plan.childCap, if (plan.childCap == 1) "child" else "children"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
                         Text(
-                            "Includes screen time, app control, location, SOS and alerts for each child on the plan.",
+                            stringResource(R.string.includes_screen_time_app_control_location_sos),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text("Monthly: price not set yet", style = MaterialTheme.typography.bodyMedium)
-                        Text("Yearly: price not set yet", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.monthly_price_not_set_yet), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.yearly_price_not_set_yet), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Prices are set in Google Play Console, not in code. No price is set yet.",
+                            stringResource(R.string.prices_are_set_in_google_play_console_not_in),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
                         Spacer(Modifier.height(12.dp))
                         if (state.planId == plan.id) {
-                            Text("This is your current plan.", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.this_is_your_current_plan), style = MaterialTheme.typography.bodyMedium)
                         } else {
                             GradientButton(
-                                text = "Choose ${plan.name}",
+                                text = stringResource(R.string.choose_0, plan.name),
                                 onClick = {
-                                    purchaseNote = "Play Billing is not wired yet, so ${plan.name} cannot be bought here. " +
-                                        "No payment was taken and your plan has not changed."
+                                    purchaseNote = context.getString(R.string.play_billing_is_not_wired_yet_so_0_cannot_be, plan.name)
                                 }
                             )
                         }
@@ -141,7 +142,7 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
             }
             if (purchaseNote != null) {
                 FrostedCard {
-                    Text("Not available yet", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.not_available_yet), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         purchaseNote!!,
@@ -149,42 +150,39 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
-                    OutlineButton(text = "Dismiss", onClick = { purchaseNote = null })
+                    OutlineButton(text = stringResource(R.string.dismiss), onClick = { purchaseNote = null })
                 }
                 Spacer(Modifier.height(12.dp))
             }
             FrostedCard {
-                Text("Restore purchase", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.restore_purchase), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Restore does nothing until Play Billing is wired and the products exist in Play Console. " +
-                        "There is no purchase to restore yet.",
+                    stringResource(R.string.restore_does_nothing_until_play_billing_is_wi),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlineButton(
-                    text = "Restore purchase",
+                    text = stringResource(R.string.restore_purchase),
                     onClick = {
-                        purchaseNote = "Restore is not available yet. Play Billing is not wired, so there is no purchase to restore."
+                        purchaseNote = context.getString(R.string.restore_is_not_available_yet_play_billing_is)
                     }
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlineButton(
-                    text = "Manage subscription in Google Play",
+                    text = stringResource(R.string.manage_subscription_in_google_play),
                     onClick = {
-                        purchaseNote = "Subscription management in Google Play is not available yet. It opens once Play Billing is wired."
+                        purchaseNote = context.getString(R.string.subscription_management_in_google_play_is_not)
                     }
                 )
             }
             Spacer(Modifier.height(12.dp))
             FrostedCard {
-                Text("Owner API settings", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.owner_api_settings), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The owner API is the source of truth for owner grants, manual activation, expiry and upgrades. " +
-                        "These settings are a placeholder until the backend is deployed. If the API is unreachable, " +
-                        "the last known Play entitlement stands.",
+                    stringResource(R.string.the_owner_api_is_the_source_of_truth_for_owne),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )

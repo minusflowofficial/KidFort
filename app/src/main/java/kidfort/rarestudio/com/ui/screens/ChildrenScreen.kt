@@ -25,6 +25,8 @@ import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Children screen: the one place children live.
@@ -51,16 +53,16 @@ fun ChildrenScreen(
     var newChildAge by remember { mutableStateOf("10") }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Children", onBackClick = onBack)
+        KidFortTopBar(title = stringResource(R.string.children), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             GlassCard {
                 Text(
-                    "Children (${state.children.size} of ${state.plan.childCap})",
+                    stringResource(R.string.children_0_of_1, state.children.size, state.plan.childCap),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Tap a child to select it. Screen time, app rules, location and reels all apply to the selected child.",
+                    stringResource(R.string.tap_a_child_to_select_it_screen_time_app_rule),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -68,33 +70,33 @@ fun ChildrenScreen(
             Spacer(Modifier.height(12.dp))
             if (state.children.isEmpty()) {
                 GlassCard {
-                    Text("No children added yet.", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.no_children_added_yet), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Add your first child below. The child is stored on this phone and stays after a relaunch.",
+                        stringResource(R.string.add_your_first_child_below_the_child_is_store),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            state.children.forEach { child ->
+            for (child in state.children) {
                 val selected = child.id == state.selectedChildId
                 GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
                     Text(
-                        child.name + if (selected) " (selected)" else "",
+                        child.name + if (selected) stringResource(R.string.selected) else "",
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Age ${child.age}. Daily limit ${child.dailyLimitMinutes} minutes.",
+                        stringResource(R.string.age_0_daily_limit_1_minutes, child.age, child.dailyLimitMinutes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
                     if (!selected) {
                         KidFortSecondaryButton(
-                            text = "Select this child",
+                            text = stringResource(R.string.select_this_child),
                             onClick = { viewModel.selectChild(child.id) }
                         )
                     }
@@ -102,28 +104,28 @@ fun ChildrenScreen(
             }
             if (showAddChildForm) {
                 GlassCard {
-                    Text("Add Child", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.add_child), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Plan allows ${state.plan.childCap} children. You have ${state.children.size}.",
+                        stringResource(R.string.plan_allows_0_children_you_have_1, state.plan.childCap, state.children.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = newChildName, onValueChange = { newChildName = it },
-                        label = { Text("Child name") }, singleLine = true,
+                        label = { Text(stringResource(R.string.child_name)) }, singleLine = true,
                         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newChildAge, onValueChange = { if (it.all { c -> c.isDigit() }) newChildAge = it },
-                        label = { Text("Age") }, singleLine = true,
+                        label = { Text(stringResource(R.string.age)) }, singleLine = true,
                         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
                     GradientButton(
-                        text = "Create child and show pairing code",
+                        text = stringResource(R.string.create_child_and_show_pairing_code),
                         onClick = {
                             if (newChildName.isNotBlank()) {
                                 viewModel.addChild(newChildName.trim(), newChildAge.toIntOrNull() ?: 10)
@@ -135,11 +137,11 @@ fun ChildrenScreen(
                         enabled = state.canAddChildNow
                     )
                     Spacer(Modifier.height(8.dp))
-                    KidFortSecondaryButton(text = "Cancel", onClick = { showAddChildForm = false })
+                    KidFortSecondaryButton(text = stringResource(R.string.cancel), onClick = { showAddChildForm = false })
                     if (!state.canAddChildNow) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Your plan is full. Upgrade the plan in Subscription to add another child.",
+                            stringResource(R.string.your_plan_is_full_upgrade_the_plan_in_subscri),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -147,14 +149,14 @@ fun ChildrenScreen(
                 }
             } else {
                 GradientButton(
-                    text = "Add Child",
+                    text = stringResource(R.string.add_child),
                     onClick = { showAddChildForm = true },
                     enabled = state.canAddChildNow
                 )
                 if (!state.canAddChildNow) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Your plan is full. Upgrade the plan in Subscription to add another child.",
+                        stringResource(R.string.your_plan_is_full_upgrade_the_plan_in_subscri),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )

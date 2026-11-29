@@ -68,6 +68,7 @@ import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 
 // Starting screens, structural clone of RareVid's SplashScreen and
 // SignInScreen layout: black splash with the KidFort shield icon
@@ -141,7 +142,7 @@ fun SplashScreen(onFinished: () -> Unit) {
         ) {
             Icon(
                 imageVector = if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                contentDescription = if (soundOn) "Mute intro sound" else "Play intro sound",
+                contentDescription = if (soundOn) stringResource(R.string.mute_intro_sound) else stringResource(R.string.play_intro_sound),
                 tint = GreyText,
                 modifier = Modifier.size(24.dp)
             )
@@ -203,7 +204,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Screen time, apps, location and SOS for your kids.",
+                        stringResource(R.string.screen_time_apps_location_and_sos_for_your_ki),
                         style = MaterialTheme.typography.bodyMedium,
                         color = GreyText,
                         textAlign = TextAlign.Center
@@ -231,7 +232,7 @@ private fun AuthBackButton(onBack: (() -> Unit)?) {
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(28.dp)
                 )
@@ -296,13 +297,13 @@ fun OnboardingScreen(
                 )
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    "Welcome to KidFort",
+                    stringResource(R.string.welcome_to_kidfort),
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Set screen time, app and web rules, and see location and safety alerts, all from the parent phone.",
+                    stringResource(R.string.set_screen_time_app_and_web_rules_and_see_loc),
                     style = MaterialTheme.typography.titleMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -318,7 +319,7 @@ fun OnboardingScreen(
                 LanguagePicker()
                 Spacer(Modifier.height(24.dp))
                 GradientButton(
-                    text = "Parent Mode",
+                    text = stringResource(R.string.parent_mode),
                     onClick = { viewModel.setMode("parent"); onParent() },
                     heightDp = 56
                 )
@@ -326,13 +327,13 @@ fun OnboardingScreen(
                 OrDivider()
                 Spacer(Modifier.height(14.dp))
                 KidFortSecondaryButton(
-                    text = "Child Mode",
+                    text = stringResource(R.string.child_mode),
                     onClick = { viewModel.setMode("child"); onChild() },
                     heightDp = 56
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "This choice is per install. Only a parent can change it.",
+                    stringResource(R.string.this_choice_is_per_install_only_a_parent_can),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -342,13 +343,13 @@ fun OnboardingScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     KidFortSecondaryButton(
-                        text = "Privacy Policy",
+                        text = stringResource(R.string.privacy_policy),
                         onClick = onOpenPrivacyPolicy,
                         modifier = Modifier.weight(1f),
                         heightDp = 48
                     )
                     KidFortSecondaryButton(
-                        text = "Terms",
+                        text = stringResource(R.string.terms_2),
                         onClick = onOpenTerms,
                         modifier = Modifier.weight(1f),
                         heightDp = 48
@@ -371,7 +372,7 @@ fun OnboardingScreen(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "KidFort does not read messages, calls, or photos.",
+                    stringResource(R.string.kidfort_does_not_read_messages_calls_or_photo),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted,
                     textAlign = TextAlign.Center
@@ -422,6 +423,7 @@ fun PinSetupScreen(
     onBiometric: () -> Unit,
     onBack: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
@@ -440,13 +442,13 @@ fun PinSetupScreen(
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
             Column {
                 Text(
-                    "Create your parent PIN",
+                    stringResource(R.string.create_your_parent_pin),
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Choose a 4 digit PIN. You will use it to open Parent Mode. Biometrics are a separate unlock action.",
+                    stringResource(R.string.choose_a_4_digit_pin_you_will_use_it_to_open),
                     style = MaterialTheme.typography.titleMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -459,7 +461,7 @@ fun PinSetupScreen(
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     value = pin, onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
-                    label = { Text("4 digit PIN") },
+                    label = { Text(stringResource(R.string.4_digit_pin)) },
                     leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -473,12 +475,12 @@ fun PinSetupScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 GradientButton(
-                    text = "Save PIN and continue",
+                    text = stringResource(R.string.save_pin_and_continue),
                     onClick = {
-                        if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
+                        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return@GradientButton }
                         viewModel.setPin(pin) { saved ->
                             if (saved) onDone()
-                            else error = "Could not save the PIN. Try again."
+                            else error = context.getString(R.string.could_not_save_the_pin_try_again)
                         }
                     },
                     heightDp = 56
@@ -487,13 +489,13 @@ fun PinSetupScreen(
                 OrDivider()
                 Spacer(Modifier.height(14.dp))
                 KidFortSecondaryButton(
-                    text = "Use fingerprint or face instead",
+                    text = stringResource(R.string.use_fingerprint_or_face_instead),
                     onClick = onBiometric,
                     heightDp = 56
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Forgot PIN: you can reset it after verifying your website account, once the backend is connected. Until then, keep your PIN safe.",
+                    stringResource(R.string.forgot_pin_you_can_reset_it_after_verifying_y),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted,
                     textAlign = TextAlign.Center
@@ -512,6 +514,7 @@ fun PinUnlockScreen(
     onBiometric: () -> Unit,
     onBack: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
@@ -530,13 +533,13 @@ fun PinUnlockScreen(
         AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
             Column {
                 Text(
-                    "Welcome back, parent",
+                    stringResource(R.string.welcome_back_parent),
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Parent Mode opens only with your PIN or biometrics.",
+                    stringResource(R.string.parent_mode_opens_only_with_your_pin_or_biome),
                     style = MaterialTheme.typography.titleMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -563,9 +566,9 @@ fun PinUnlockScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 GradientButton(
-                    text = "Unlock",
+                    text = stringResource(R.string.unlock),
                     onClick = {
-                        if (pin.length != 4) { error = "Enter a 4 digit PIN."; return@GradientButton }
+                        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return@GradientButton }
                         viewModel.verifyPin(pin) { ok, message ->
                             if (ok) onUnlocked()
                             else { error = message; pin = "" }
@@ -577,7 +580,7 @@ fun PinUnlockScreen(
                 OrDivider()
                 Spacer(Modifier.height(14.dp))
                 KidFortSecondaryButton(
-                    text = "Unlock with fingerprint or face",
+                    text = stringResource(R.string.unlock_with_fingerprint_or_face),
                     onClick = onBiometric,
                     heightDp = 56
                 )

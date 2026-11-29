@@ -47,45 +47,48 @@ import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.PairingCode
 import kidfort.rarestudio.com.util.QrCode
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /** Child pairing: 6 digit code, verified by the backend in production. */
 @Composable
 fun PairingScreen(onPaired: () -> Unit) {
+    val context = LocalContext.current
     var code by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Enter pairing code")
+        KidFortTopBar(title = stringResource(R.string.enter_pairing_code))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text("Ask the parent for the 6 digit code from the parent phone. The code works once and expires after 10 minutes.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Text(stringResource(R.string.ask_the_parent_for_the_6_digit_code_from_the), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(24.dp))
             OutlinedTextField(
                 value = code,
                 onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
-                label = { Text("6 digit code") }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                label = { Text(stringResource(R.string.6_digit_code)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
             )
             if (error != null) { Spacer(Modifier.height(8.dp)); Text(error!!, color = MaterialTheme.colorScheme.error) }
             if (notice != null) { Spacer(Modifier.height(8.dp)); Text(notice!!, style = MaterialTheme.typography.bodyMedium) }
             Spacer(Modifier.height(16.dp))
-            GradientButton(text = "Verify and pair", onClick = {
+            GradientButton(text = stringResource(R.string.verify_and_pair), onClick = {
                 when (PairingCode.validateFormat(code)) {
-                    PairingCode.Validation.WrongLength -> error = "Enter all 6 digits."
-                    PairingCode.Validation.NotNumeric -> error = "Use digits only."
+                    PairingCode.Validation.WrongLength -> error = context.getString(R.string.enter_all_6_digits)
+                    PairingCode.Validation.NotNumeric -> error = context.getString(R.string.use_digits_only)
                     PairingCode.Validation.ValidFormat -> {
-                        notice = "Local-only mode: the backend is not connected yet, so this code cannot be verified across devices. Ask the owner to deploy the backend first."
+                        notice = context.getString(R.string.local_only_mode_the_backend_is_not_connected)
                         error = null
                     }
                 }
             })
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Local-only mode", style = MaterialTheme.typography.titleMedium)
-                Text("Pairing, rule sync and alerts need the backend. Until it is deployed, this phone works with local rules only.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.local_only_mode), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.pairing_rule_sync_and_alerts_need_the_backend), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Pair with a QR code", style = MaterialTheme.typography.titleMedium)
-                Text("The parent phone can show a QR code for the same 6 digit code. Scan it with this phone's camera to read the code, then type it in the field above.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.pair_with_a_qr_code), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.the_parent_phone_can_show_a_qr_code_for_the_s), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -118,11 +121,11 @@ fun PermissionChecklistScreen(
         else PermissionKey.entries.filter { key -> items.any { it.title == key.title } }
     }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Set up protection")
+        KidFortTopBar(title = stringResource(R.string.set_up_protection))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text("Protection does nothing when permissions are missing. Grant each item below. Each one opens the correct Android settings screen.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Text(stringResource(R.string.protection_does_nothing_when_permissions_are), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             Spacer(Modifier.height(16.dp))
-            keys.forEach { key ->
+            for (key in keys) {
                 // Live status, re-read from the system on every
                 // "Check again" tap. Never a stored flag.
                 val granted = remember(key, refreshTick) { PermissionActions.isGranted(context, key) }
@@ -131,14 +134,14 @@ fun PermissionChecklistScreen(
                     Text(key.why, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                     Spacer(Modifier.height(8.dp))
                     KidFortFilterChip(
-                        label = if (granted) "Granted" else "Not granted yet",
+                        label = if (granted) stringResource(R.string.granted) else stringResource(R.string.not_granted_yet),
                         selected = granted,
                         onClick = { refreshTick++ }
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GradientButton(
-                            text = "Open settings",
+                            text = stringResource(R.string.open_settings),
                             onClick = {
                                 PermissionActions.openSettings(context, key)
                                 onOpenSettings(key.title)
@@ -146,24 +149,24 @@ fun PermissionChecklistScreen(
                             modifier = Modifier.weight(1f)
                         )
                         OutlineButton(
-                            text = "Check again",
+                            text = stringResource(R.string.check_again),
                             onClick = { refreshTick++ },
                             modifier = Modifier.weight(1f)
                         )
                     }
                     if (key == PermissionKey.VPN && granted) {
                         Spacer(Modifier.height(8.dp))
-                        Text("VPN consent is already granted on this phone.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                        Text(stringResource(R.string.vpn_consent_is_already_granted_on_this_phone), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            GradientButton(text = "Continue", onClick = onContinue)
+            GradientButton(text = stringResource(R.string.continue), onClick = onContinue)
             Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Skip for now", onClick = onSkip)
+            OutlineButton(text = stringResource(R.string.skip_for_now), onClick = onSkip)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Skipped permissions can be granted later in Settings, under Permissions. Protection stays off for the parts you skip.",
+                stringResource(R.string.skipped_permissions_can_be_granted_later_in_s),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
@@ -195,15 +198,15 @@ fun PairingCodeScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
         }
     }
     val code = state.pairingCode ?: "------"
-    val childName = state.selectedChild?.name ?: "your child"
+    val childName = state.selectedChild?.name ?: stringResource(R.string.your_child)
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Pairing code", onBackClick = onBack)
+        KidFortTopBar(title = stringResource(R.string.pairing_code), onBackClick = onBack)
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Pair $childName with this code, or let the child phone scan the QR code.",
+                stringResource(R.string.pair_0_with_this_code_or_let_the_child_phone, childName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
@@ -217,7 +220,7 @@ fun PairingCodeScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (secondsLeft > 0) "Expires in ${secondsLeft / 60}:${(secondsLeft % 60).toString().padStart(2, '0')}" else "Code expired. Generate a new one.",
+                if (secondsLeft > 0) stringResource(R.string.expires_in_0_1, secondsLeft / 60, (secondsLeft % 60).toString().padStart(2, '0')) else stringResource(R.string.code_expired_generate_a_new_one),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (secondsLeft > 0) LocalKidFortColors.current.textMuted else MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
@@ -227,19 +230,19 @@ fun PairingCodeScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                 QrCodeImage(payload = "KIDFORT:$code", modifier = Modifier.fillMaxWidth(0.8f))
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Scan this QR code on the child phone to read the code.",
+                    stringResource(R.string.scan_this_qr_code_on_the_child_phone_to_read),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted,
                     textAlign = TextAlign.Center
                 )
             }
             Spacer(Modifier.height(24.dp))
-            GradientButton(text = "Generate a new code", onClick = { viewModel.generatePairingCode() })
+            GradientButton(text = stringResource(R.string.generate_a_new_code), onClick = { viewModel.generatePairingCode() })
             Spacer(Modifier.height(12.dp))
-            OutlineButton(text = "Back", onClick = onBack)
+            OutlineButton(text = stringResource(R.string.back), onClick = onBack)
             Spacer(Modifier.height(16.dp))
             Text(
-                "The code works once and expires after 10 minutes. Cross-device verification needs the backend; until it is deployed, pairing is verified on this phone only.",
+                stringResource(R.string.the_code_works_once_and_expires_after_10_minu),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
@@ -255,7 +258,7 @@ fun QrCodeImage(payload: String, modifier: Modifier = Modifier) {
     val grid = remember(payload) { QrCode.encode(payload) }
     if (grid == null) {
         Text(
-            "This code is too long for a QR code. Use the 6 digit code instead.",
+            stringResource(R.string.this_code_is_too_long_for_a_qr_code_use_the_6),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center

@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 // Maintenance screen, layout cloned from RareVid's
 // MaintenanceScreen.kt: black canvas with a top-to-bottom vignette,
@@ -122,7 +124,7 @@ private fun CautionBand(
 
 @Composable
 fun MaintenanceScreen(
-    message: String = "KidFort is under maintenance right now. Please try again in a little while.",
+    message: String = stringResource(R.string.kidfort_is_under_maintenance_right_now_please),
     isChecking: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
@@ -179,7 +181,7 @@ fun MaintenanceScreen(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Lock,
-                    contentDescription = "Locked",
+                    contentDescription = stringResource(R.string.locked),
                     tint = Color.White,
                     modifier = Modifier.size(52.dp)
                 )
@@ -206,7 +208,7 @@ fun MaintenanceScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "Under Maintenance",
+                        stringResource(R.string.under_maintenance),
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = Color.White,
                         textAlign = TextAlign.Center
@@ -228,7 +230,7 @@ fun MaintenanceScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "Checking status",
+                                stringResource(R.string.checking_status),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaintenanceGrey
                             )
@@ -244,7 +246,7 @@ fun MaintenanceScreen(
                             )
                         ) {
                             Text(
-                                "Retry",
+                                stringResource(R.string.retry),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }

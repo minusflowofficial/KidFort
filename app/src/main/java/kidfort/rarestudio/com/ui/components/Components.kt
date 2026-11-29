@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * KidFortCard, cloned from RareVid's DreamVidCard: the ONE shared card.
@@ -300,7 +302,7 @@ fun KidFortTopBar(
             IconButton(onClick = onBackClick, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )

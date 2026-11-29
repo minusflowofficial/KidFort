@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kidfort.rarestudio.com.R
 
 /**
  * Periodic enforcement worker (Milestone 2).
@@ -39,9 +40,8 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
             val shown = EnforcementActions.showBlockScreen(context, appName, reason)
             if (!shown) {
                 AlertNotifier.post(
-                    context, "Blocked app opened",
-                    "$appName was opened. ${EnforcementActions.reasonText(reason)} " +
-                        "The block screen needs \"Display over other apps\" to appear."
+                    context, context.getString(R.string.blocked_app_opened),
+                    context.getString(R.string.0_was_opened_1_the_block_screen_needs_display, appName, EnforcementActions.reasonText(reason))
                 )
             }
             EnforcementActions.recordBlockedAttempt(context, rules.childId, foreground, appName, reason)

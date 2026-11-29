@@ -50,6 +50,8 @@ import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Parent account sign in and sign up, in the same SignIn
@@ -80,6 +82,7 @@ fun AuthScreen(
     var info by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
     val activity = LocalContext.current as? Activity
+    val context = LocalContext.current
     LaunchedEffect(Unit) { visible = true }
 
     fun validEmail(): Boolean {
@@ -88,15 +91,15 @@ fun AuthScreen(
 
     fun submitEmail() {
         if (!validEmail()) {
-            error = "Enter a valid email address."
+            error = context.getString(R.string.enter_a_valid_email_address)
             return
         }
         if (password.length < 6) {
-            error = "Password must be at least 6 characters."
+            error = context.getString(R.string.password_must_be_at_least_6_characters)
             return
         }
         if (isSignUp && password != confirmPassword) {
-            error = "Passwords do not match."
+            error = context.getString(R.string.passwords_do_not_match)
             return
         }
         error = null
@@ -104,7 +107,7 @@ fun AuthScreen(
         loading = true
         val done: (Boolean, String?) -> Unit = { ok, message ->
             loading = false
-            if (ok) onSignedIn() else error = message ?: "Something went wrong. Try again."
+            if (ok) onSignedIn() else error = message ?: context.getString(R.string.something_went_wrong_try_again)
         }
         if (isSignUp) viewModel.signUpWithEmail(email.trim(), password, done)
         else viewModel.signInWithEmail(email.trim(), password, done)
@@ -126,16 +129,16 @@ fun AuthScreen(
         ) {
             Column {
                 Text(
-                    if (isSignUp) "Create your parent account" else "Sign in to KidFort",
+                    if (isSignUp) stringResource(R.string.create_your_parent_account) else stringResource(R.string.sign_in_to_kidfort),
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     if (isSignUp) {
-                        "Create a parent account with your email. You will use it to sign in on this phone, then set your parent PIN."
+                        stringResource(R.string.create_a_parent_account_with_your_email_you_w)
                     } else {
-                        "Sign in with your parent account. After sign in you will unlock Parent Mode with your PIN."
+                        stringResource(R.string.sign_in_with_your_parent_account_after_sign_i)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = LocalKidFortColors.current.textMuted
@@ -152,7 +155,7 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it; error = null },
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.email)) },
                     leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -163,13 +166,13 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; error = null },
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.password)) },
                     leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                                contentDescription = if (passwordVisible) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
                             )
                         }
                     },
@@ -184,13 +187,13 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it; error = null },
-                        label = { Text("Confirm password") },
+                        label = { Text(stringResource(R.string.confirm_password)) },
                         leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { confirmVisible = !confirmVisible }) {
                                 Icon(
                                     imageVector = if (confirmVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                    contentDescription = if (confirmVisible) "Hide password" else "Show password"
+                                    contentDescription = if (confirmVisible) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
                                 )
                             }
                         },
@@ -227,7 +230,7 @@ fun AuthScreen(
                     Spacer(Modifier.height(14.dp))
                 }
                 GradientButton(
-                    text = if (isSignUp) "Create account" else "Sign in",
+                    text = if (isSignUp) stringResource(R.string.create_account) else stringResource(R.string.sign_in),
                     onClick = { if (!loading) submitEmail() },
                     heightDp = 56,
                     enabled = !loading
@@ -247,11 +250,11 @@ fun AuthScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 KidFortSecondaryButton(
-                    text = "Continue with Google",
+                    text = stringResource(R.string.continue_with_google),
                     onClick = {
                         val act = activity
                         if (act == null) {
-                            error = "Google sign in is not available here. Try again."
+                            error = context.getString(R.string.google_sign_in_is_not_available_here_try_agai)
                             return@KidFortSecondaryButton
                         }
                         if (loading) return@KidFortSecondaryButton
@@ -260,7 +263,7 @@ fun AuthScreen(
                         loading = true
                         viewModel.signInWithGoogle(act) { ok, message ->
                             loading = false
-                            if (ok) onSignedIn() else error = message ?: "Something went wrong. Try again."
+                            if (ok) onSignedIn() else error = message ?: context.getString(R.string.something_went_wrong_try_again)
                         }
                     },
                     heightDp = 56
@@ -270,19 +273,19 @@ fun AuthScreen(
                     TextButton(
                         onClick = {
                             if (!validEmail()) {
-                                error = "Enter your email above first, then tap Forgot password."
+                                error = context.getString(R.string.enter_your_email_above_first_then_tap_forgot)
                                 return@TextButton
                             }
                             error = null
                             loading = true
                             viewModel.sendPasswordReset(email.trim()) { ok, message ->
                                 loading = false
-                                if (ok) info = "Password reset email sent. Check your inbox."
-                                else error = message ?: "Could not send the reset email."
+                                if (ok) info = context.getString(R.string.password_reset_email_sent_check_your_inbox)
+                                else error = message ?: context.getString(R.string.could_not_send_the_reset_email)
                             }
                         }
                     ) {
-                        Text("Forgot password?")
+                        Text(stringResource(R.string.forgot_password))
                     }
                 }
                 TextButton(
@@ -294,20 +297,20 @@ fun AuthScreen(
                     }
                 ) {
                     Text(
-                        if (isSignUp) "Already have an account? Sign in"
-                        else "No account yet? Create one"
+                        if (isSignUp) stringResource(R.string.already_have_an_account_sign_in)
+                        else stringResource(R.string.no_account_yet_create_one)
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Your account is for the parent only. Children never sign in.",
+                    stringResource(R.string.your_account_is_for_the_parent_only_children),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
                 if (onBack != null) {
-                    TextButton(onClick = onBack) { Text("Back") }
+                    TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
                     Spacer(Modifier.height(8.dp))
                 }
             }

@@ -17,15 +17,15 @@ import androidx.compose.ui.unit.dp
 // Monochrome canvas and surfaces, KidFort red as primary, hairline
 // borders, zero drop shadows. Both themes exist: Dark is the RareVid
 // black canvas #09090B, Light is the #F8F8FA canvas. The user picks
-// Dark, Light or System in Settings; Dark is the default.
+// Dark, Light or System in Settings; Light is the default.
 enum class KidFortThemePreference {
     DARK, LIGHT, SYSTEM;
 
     companion object {
         fun fromString(value: String?): KidFortThemePreference = when (value) {
-            "light" -> LIGHT
+            "dark" -> DARK
             "system" -> SYSTEM
-            else -> DARK
+            else -> LIGHT
         }
     }
 }
@@ -110,7 +110,7 @@ fun KidFortThemePreference.isDark(): Boolean = when (this) {
 
 @Composable
 fun KidFortTheme(
-    themePreference: KidFortThemePreference = KidFortThemePreference.DARK,
+    themePreference: KidFortThemePreference = KidFortThemePreference.LIGHT,
     content: @Composable () -> Unit
 ) {
     val darkTheme = themePreference.isDark()

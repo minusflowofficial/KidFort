@@ -1,5 +1,6 @@
 package kidfort.rarestudio.com.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
+import kidfort.rarestudio.com.R
 
 /**
  * Bottom-tab navigation. Every tab tap must land directly, including
@@ -70,38 +72,48 @@ sealed class Screen(val route: String) {
     data object Subscription : Screen("subscription")
     data object Profile : Screen("profile")
     data object Maintenance : Screen("maintenance")
+    // Required by MainActivity destinations. Do not remove: the
+    // Children, Reels, PrivacyPolicy and Terms screens are routed
+    // from MainActivity, and the CI build fails with unresolved
+    // references if these entries are missing from this file.
+    // This file must be pushed together with MainActivity.kt.
+    data object Children : Screen("children")
+    data object Reels : Screen("reels")
+    data object PrivacyPolicy : Screen("privacy_policy")
+    data object Terms : Screen("terms")
 }
 
 /**
  * The 5 parent bottom-navigation buttons, in order.
  * RareVid style: outlined icon when inactive, filled icon when active.
  * `icon` is the filled icon, kept for backwards compatibility.
+ * Labels are string resources so the bottom nav follows the selected language.
  */
 enum class BottomNavItem(
     val route: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
     HOME(
-        Screen.ParentHome.route, "Home",
+        Screen.ParentHome.route, R.string.home,
         Icons.Filled.Home, Icons.Filled.Home, Icons.Outlined.Home
     ),
     SCREEN_TIME(
-        Screen.ScreenTime.route, "Screen Time",
+        Screen.ScreenTime.route, R.string.screen_time,
         Icons.Filled.DateRange, Icons.Filled.DateRange, Icons.Outlined.DateRange
     ),
     APPS(
-        Screen.Apps.route, "Apps",
+        Screen.Apps.route, R.string.apps,
         Icons.Filled.List, Icons.Filled.List, Icons.Outlined.List
     ),
     LOCATION(
-        Screen.Location.route, "Location",
+        Screen.Location.route, R.string.location,
         Icons.Filled.LocationOn, Icons.Filled.LocationOn, Icons.Outlined.LocationOn
     ),
     ALERTS(
-        Screen.Alerts.route, "Alerts",
+        Screen.Alerts.route, R.string.alerts,
         Icons.Filled.Notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications
     )
 }

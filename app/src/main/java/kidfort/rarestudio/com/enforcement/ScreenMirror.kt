@@ -9,6 +9,9 @@ import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Live View / screen mirroring scaffold (PRD: parent sees what the
@@ -52,13 +55,15 @@ enum class LiveViewStatus {
     NOT_AVAILABLE
 }
 
+/** Live View status text, localized. Composable so the text follows the selected language. */
+@Composable
 fun liveViewStatusText(status: LiveViewStatus): String = when (status) {
-    LiveViewStatus.NOT_REQUESTED -> "Live View not requested."
-    LiveViewStatus.REQUESTED -> "Live View requested. Waiting for the child to accept the screen-share prompt."
-    LiveViewStatus.WAITING_CHILD -> "Waiting for the child to accept the screen-share prompt."
-    LiveViewStatus.SHARING -> "Screen sharing is on. The child accepted the prompt."
-    LiveViewStatus.DECLINED -> "The child declined screen sharing."
-    LiveViewStatus.NOT_AVAILABLE -> "Live View is not available. The child phone needs the backend connection and the screen-share prompt."
+    LiveViewStatus.NOT_REQUESTED -> stringResource(R.string.live_view_not_requested)
+    LiveViewStatus.REQUESTED -> stringResource(R.string.live_view_requested_waiting_for_the_child_to)
+    LiveViewStatus.WAITING_CHILD -> stringResource(R.string.waiting_for_the_child_to_accept_the_screen_sh)
+    LiveViewStatus.SHARING -> stringResource(R.string.screen_sharing_is_on_the_child_accepted_the_p)
+    LiveViewStatus.DECLINED -> stringResource(R.string.the_child_declined_screen_sharing)
+    LiveViewStatus.NOT_AVAILABLE -> stringResource(R.string.live_view_is_not_available_the_child_phone_ne)
 }
 
 /**
@@ -75,7 +80,7 @@ class ScreenMirrorService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 ScreenMirror.CHANNEL_ID,
-                "Live View",
+                getString(R.string.live_view),
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -86,15 +91,15 @@ class ScreenMirrorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, ScreenMirror.CHANNEL_ID)
-                .setContentTitle("KidFort Live View")
-                .setContentText("Screen sharing is on. The parent can see this screen.")
+                .setContentTitle(getString(R.string.kidfort_live_view))
+                .setContentText(getString(R.string.screen_sharing_is_on_the_parent_can_see_this))
                 .setSmallIcon(android.R.drawable.ic_menu_view)
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("KidFort Live View")
-                .setContentText("Screen sharing is on. The parent can see this screen.")
+                .setContentTitle(getString(R.string.kidfort_live_view))
+                .setContentText(getString(R.string.screen_sharing_is_on_the_parent_can_see_this))
                 .setSmallIcon(android.R.drawable.ic_menu_view)
                 .build()
         }

@@ -36,6 +36,9 @@ import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * User Profile: the parent account on this phone. Name and email are
@@ -55,6 +58,7 @@ fun ProfileScreen(
     onAddChild: () -> Unit = {},
     onSignedOut: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsState()
     var name by remember(state.parentName) { mutableStateOf(state.parentName) }
     var email by remember(state.parentEmail) { mutableStateOf(state.parentEmail) }
@@ -64,7 +68,7 @@ fun ProfileScreen(
     val plan = state.plan
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Profile", onBackClick = onBack)
+        KidFortTopBar(title = stringResource(R.string.profile), onBackClick = onBack)
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -86,7 +90,7 @@ fun ProfileScreen(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                state.parentName.ifBlank { "Parent" },
+                state.parentName.ifBlank { stringResource(R.string.parent) },
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center
             )
@@ -95,7 +99,7 @@ fun ProfileScreen(
                 // Signed-in Firebase account first: that is the
                 // real login. A locally typed email is shown only
                 // when no account is signed in.
-                state.authEmail ?: state.parentEmail.ifBlank { "No email set" },
+                state.authEmail ?: state.parentEmail.ifBlank { stringResource(R.string.no_email_set) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
@@ -103,7 +107,7 @@ fun ProfileScreen(
             if (state.authSignedIn) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Signed in with Firebase.",
+                    stringResource(R.string.signed_in_with_firebase),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted,
                     textAlign = TextAlign.Center
@@ -111,7 +115,7 @@ fun ProfileScreen(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Verification: Not started. ID verification needs the backend.",
+                stringResource(R.string.verification_not_started_id_verification_need),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted,
                 textAlign = TextAlign.Center
@@ -119,26 +123,26 @@ fun ProfileScreen(
             Spacer(Modifier.height(24.dp))
             Column(horizontalAlignment = Alignment.Start) {
                 GlassCard {
-                    Text("Edit profile", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.edit_profile), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = name, onValueChange = { name = it },
-                        label = { Text("Parent name") }, singleLine = true,
+                        label = { Text(stringResource(R.string.parent_name)) }, singleLine = true,
                         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = email, onValueChange = { email = it },
-                        label = { Text("Email") }, singleLine = true,
+                        label = { Text(stringResource(R.string.email)) }, singleLine = true,
                         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
                     GradientButton(
-                        text = "Save profile",
+                        text = stringResource(R.string.save_profile),
                         onClick = {
                             viewModel.setParentName(name.trim())
                             viewModel.setParentEmail(email.trim())
-                            savedMessage = "Profile saved on this phone."
+                            savedMessage = context.getString(R.string.profile_saved_on_this_phone)
                         }
                     )
                     if (savedMessage != null) {
@@ -148,59 +152,59 @@ fun ProfileScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 GlassCard {
-                    Text("Verification", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.verification), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Parent verification is not complete. When you register with ID and a selfie, the backend checks it. Until then, unlock is your PIN plus Android fingerprint or face through the system prompt.",
+                        stringResource(R.string.parent_verification_is_not_complete_when_you),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
-                    OutlineButton(text = "Open ID verification in Settings", onClick = onOpenSettings)
+                    OutlineButton(text = stringResource(R.string.open_id_verification_in_settings), onClick = onOpenSettings)
                 }
                 Spacer(Modifier.height(16.dp))
                 GlassCard {
-                    Text("Children (${state.children.size} of ${plan.childCap})", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.children_0_of_1, state.children.size, plan.childCap), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     if (state.children.isEmpty()) {
-                        Text("No children added yet.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                        Text(stringResource(R.string.no_children_added_yet), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                     }
-                    state.children.forEach { child ->
+                    for (child in state.children) {
                         Text(
-                            "${child.name}, age ${child.age}",
+                            stringResource(R.string.0_age_1, child.name, child.age),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    OutlineButton(text = "Add Child", onClick = onAddChild)
+                    OutlineButton(text = stringResource(R.string.add_child), onClick = onAddChild)
                 }
                 Spacer(Modifier.height(16.dp))
                 GlassCard {
-                    Text("Plan: ${plan.name}", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.plan_0, plan.name), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Up to ${plan.childCap} ${if (plan.childCap == 1) "child" else "children"}. Purchase is UI-only until Play Billing is wired.",
+                        stringResource(R.string.up_to_0_1_purchase_is_ui_only_until_play_bill, plan.childCap, if (plan.childCap == 1) "child" else "children"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
-                    GradientButton(text = "Open subscription", onClick = onOpenSubscription)
+                    GradientButton(text = stringResource(R.string.open_subscription), onClick = onOpenSubscription)
                 }
                 Spacer(Modifier.height(16.dp))
                 GlassCard {
-                    Text("Security", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.security), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Change the parent PIN. You will set a new 4 digit PIN, stored as a salted hash.",
+                        stringResource(R.string.change_the_parent_pin_you_will_set_a_new_4_di),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(12.dp))
-                    OutlineButton(text = "Change PIN", onClick = onChangePin)
+                    OutlineButton(text = stringResource(R.string.change_pin), onClick = onChangePin)
                 }
                 Spacer(Modifier.height(16.dp))
                 OutlineButton(
-                    text = "Sign out",
+                    text = stringResource(R.string.sign_out),
                     onClick = {
                         // Signs out of Firebase Auth too and locks
                         // Parent Mode. The PIN is kept for the
@@ -211,12 +215,12 @@ fun ProfileScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlineButton(
-                    text = "Delete my account",
+                    text = stringResource(R.string.delete_my_account),
                     onClick = { showDeleteDialog = true }
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Delete removes your profile, PIN and children from this phone. Backend deletion is a separate request and is still pending.",
+                    stringResource(R.string.delete_removes_your_profile_pin_and_children),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -228,10 +232,10 @@ fun ProfileScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete my account?") },
+            title = { Text(stringResource(R.string.delete_my_account_2)) },
             text = {
                 Text(
-                    "This removes your profile, PIN and all children from this phone. This cannot be undone on this phone. Backend deletion is a separate request and is still pending."
+                    stringResource(R.string.this_removes_your_profile_pin_and_all_childre)
                 )
             },
             confirmButton = {
@@ -241,10 +245,10 @@ fun ProfileScreen(
                         viewModel.deleteAccount()
                         onSignedOut()
                     }
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }

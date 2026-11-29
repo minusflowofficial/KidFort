@@ -3,6 +3,7 @@ package kidfort.rarestudio.com.enforcement
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import kidfort.rarestudio.com.R
 
 /**
  * Parent unlock via Android system biometrics (PRD FR-05).
@@ -35,14 +36,14 @@ object BiometricUnlock {
                     onError(errString.toString())
                 }
                 override fun onAuthenticationFailed() {
-                    onError("Biometric check did not match. Try again or use your PIN.")
+                    onError(activity.getString(R.string.biometric_check_did_not_match_try_again_or_us))
                 }
             }
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Parent Mode")
-            .setSubtitle("Use fingerprint or face to open Parent Mode")
-            .setNegativeButtonText("Use PIN instead")
+            .setTitle(activity.getString(R.string.unlock_parent_mode))
+            .setSubtitle(activity.getString(R.string.use_fingerprint_or_face_to_open_parent_mode))
+            .setNegativeButtonText(activity.getString(R.string.use_pin_instead))
             .build()
         prompt.authenticate(info)
     }

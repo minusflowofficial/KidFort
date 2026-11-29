@@ -17,6 +17,7 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import kidfort.rarestudio.com.R
 
 /**
  * Real VPN web filter (Milestone 2, PRD FR-20 to FR-23).
@@ -109,8 +110,8 @@ class KidFortVpnService : VpnService() {
             // Consent revoked, or another VPN took over: say so
             // instead of leaving the UI claiming the pause works.
             AlertNotifier.post(
-                this, "Internet pause failed",
-                "KidFort could not start the VPN. Check VPN consent and try again."
+                this, getString(R.string.internet_pause_failed),
+                getString(R.string.kidfort_could_not_start_the_vpn_check_vpn_con)
             )
             return
         }
@@ -252,8 +253,8 @@ class KidFortVpnService : VpnService() {
         if (now - (blockedAlertAt[host] ?: 0L) < 60_000L) return
         blockedAlertAt[host] = now
         AlertNotifier.post(
-            this, "Blocked website attempt",
-            "$host was blocked by the web filter."
+            this, getString(R.string.blocked_website_attempt),
+            getString(R.string.0_was_blocked_by_the_web_filter, host)
         )
     }
 

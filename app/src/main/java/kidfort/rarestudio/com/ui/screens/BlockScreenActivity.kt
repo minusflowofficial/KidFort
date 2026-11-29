@@ -6,12 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
+import kidfort.rarestudio.com.R
 
 /** Activity for the block screen. Launched when a blocked app is opened. */
 class BlockScreenActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val appName = intent.getStringExtra("app_name") ?: "This app"
+        val appName = intent.getStringExtra("app_name") ?: getString(R.string.this_app)
         val reasonText = intent.getStringExtra("reason_text")
         // Back must never return to the blocked app: it sends the
         // child to the launcher home screen instead. The old

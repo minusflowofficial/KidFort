@@ -36,6 +36,8 @@ import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Reels control for the selected child.
@@ -70,14 +72,14 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
     val child = state.selectedChild
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Reels", onBackClick = onBack)
+        KidFortTopBar(title = stringResource(R.string.reels), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             if (child == null) {
                 GlassCard {
-                    Text("No child selected.", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.no_child_selected), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Add a child on the Children screen first. Reels limits, tasks and filters apply to the selected child.",
+                        stringResource(R.string.add_a_child_on_the_children_screen_first_reel),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
@@ -96,6 +98,7 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: String) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val limit by settings.limitFlow(childId).collectAsState(initial = 0)
     var limitText by remember { mutableStateOf("") }
@@ -110,47 +113,45 @@ private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: 
     val watched = ReelsGate.estimatedReelsWatched(secondsToday)
     val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday)
     GlassCard {
-        Text("Reels limit for $childName", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.reels_limit_for_0, childName), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "How many reels $childName may watch today, across TikTok, Facebook and YouTube. " +
-                "When the limit is reached, those apps are blocked until tomorrow or until a task is completed.",
+            stringResource(R.string.how_many_reels_0_may_watch_today_across_tikto, childName),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "Estimated reels watched today: $watched" +
-                if (left >= 0) ". Reels left: $left." else ". No limit set.",
+            stringResource(R.string.estimated_reels_watched_today_0, watched) +
+                if (left >= 0) stringResource(R.string.reels_left_0, left) else stringResource(R.string.no_limit_set),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            "Estimated means the count comes from time in the apps: every ${ReelsGate.SECONDS_PER_REEL} seconds counts as one reel. " +
-                "The apps do not report an exact reel count to KidFort.",
+            stringResource(R.string.estimated_means_the_count_comes_from_time_in, ReelsGate.SECONDS_PER_REEL),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         if (bonusToday > 0) {
             Text(
-                "Bonus reels from completed tasks today: $bonusToday.",
+                stringResource(R.string.bonus_reels_from_completed_tasks_today_0, bonusToday),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = limitText, onValueChange = { if (it.all { c -> c.isDigit() }) limitText = it },
-            label = { Text("Reels per day, 0 means no limit") }, singleLine = true,
+            label = { Text(stringResource(R.string.reels_per_day_0_means_no_limit)) }, singleLine = true,
             shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
         GradientButton(
-            text = "Save reels limit",
+            text = stringResource(R.string.save_reels_limit),
             onClick = {
                 val value = limitText.toIntOrNull() ?: 0
                 scope.launch {
                     settings.setLimit(childId, value)
-                    savedNote = if (value > 0) "Reels limit saved: $value reels a day."
-                    else "Reels limit removed. Reels are not limited."
+                    savedNote = if (value > 0) context.getString(R.string.reels_limit_saved_0_reels_a_day, value)
+                    else context.getString(R.string.reels_limit_removed_reels_are_not_limited)
                 }
             }
         )
@@ -163,45 +164,45 @@ private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: 
 
 @Composable
 private fun ReelsTasksCard(settings: ReelsSettings, childId: String) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tasks by settings.tasksFlow(childId).collectAsState(initial = emptyList())
     var taskTitle by remember { mutableStateOf("") }
     var taskNote by remember { mutableStateOf<String?>(null) }
     GlassCard {
-        Text("Tasks that unlock reels", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.tasks_that_unlock_reels), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Assign a proper task first. When you mark it done, ${ReelsGate.BONUS_PER_TASK} extra reels open for today. " +
-                "The child cannot mark a task done. Only you can.",
+            stringResource(R.string.assign_a_proper_task_first_when_you_mark_it_d, ReelsGate.BONUS_PER_TASK),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(12.dp))
         if (tasks.isEmpty()) {
             Text(
-                "No tasks assigned yet.",
+                stringResource(R.string.no_tasks_assigned_yet),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted
             )
         }
-        tasks.forEach { task ->
+        for (task in tasks) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
             ) {
                 Text(
-                    task.title + if (task.done) " (done)" else "",
+                    task.title + if (task.done) stringResource(R.string.done) else "",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 if (!task.done) {
                     KidFortSecondaryButton(
-                        text = "Mark done",
+                        text = stringResource(R.string.mark_done),
                         onClick = {
                             scope.launch {
                                 settings.completeTask(childId, task.id)
-                                taskNote = "Task done. ${ReelsGate.BONUS_PER_TASK} extra reels unlocked for today."
+                                taskNote = context.getString(R.string.task_done_0_extra_reels_unlocked_for_today, ReelsGate.BONUS_PER_TASK)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(0.45f)
@@ -212,19 +213,19 @@ private fun ReelsTasksCard(settings: ReelsSettings, childId: String) {
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = taskTitle, onValueChange = { taskTitle = it },
-            label = { Text("New task, for example finish homework") }, singleLine = true,
+            label = { Text(stringResource(R.string.new_task_for_example_finish_homework)) }, singleLine = true,
             shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
         GradientButton(
-            text = "Assign task",
+            text = stringResource(R.string.assign_task),
             onClick = {
                 val title = taskTitle.trim()
                 if (title.isEmpty()) return@GradientButton
                 scope.launch {
                     settings.addTask(childId, title)
                     taskTitle = ""
-                    taskNote = "Task assigned. It unlocks reels only when you mark it done."
+                    taskNote = context.getString(R.string.task_assigned_it_unlocks_reels_only_when_you)
                 }
             }
         )
@@ -237,6 +238,7 @@ private fun ReelsTasksCard(settings: ReelsSettings, childId: String) {
 
 @Composable
 private fun ReelsFilterCard(settings: ReelsSettings) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val globalKeywords by settings.globalKeywordsFlow().collectAsState(initial = emptyList())
     var globalText by remember { mutableStateOf("") }
@@ -249,29 +251,26 @@ private fun ReelsFilterCard(settings: ReelsSettings) {
         }
     }
     GlassCard {
-        Text("Reels keyword filter", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.reels_keyword_filter), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Block reels by words in their captions, for example funny. " +
-                "KidFort cannot read captions inside TikTok, Facebook or YouTube, so a keyword does not hide " +
-                "a single reel today. The keywords are saved here and will be used when caption reading is added. " +
-                "Until then, use the reels limit and tasks above to control reels.",
+            stringResource(R.string.block_reels_by_words_in_their_captions_for_ex),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = globalText, onValueChange = { globalText = it },
-            label = { Text("Blocked keywords for all platforms, separated by commas") }, singleLine = false,
+            label = { Text(stringResource(R.string.blocked_keywords_for_all_platforms_separated)) }, singleLine = false,
             shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
         GradientButton(
-            text = "Save keywords",
+            text = stringResource(R.string.save_keywords),
             onClick = {
                 scope.launch {
                     settings.setGlobalKeywords(globalText)
-                    savedNote = "Keywords saved. They do not hide reels yet, for the reason above."
+                    savedNote = context.getString(R.string.keywords_saved_they_do_not_hide_reels_yet_for)
                 }
             }
         )
@@ -304,13 +303,13 @@ private fun ReelsPlatformFilterRow(settings: ReelsSettings, platform: ReelsPlatf
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = text, onValueChange = { text = it },
-        label = { Text("Blocked keywords for ${platform.label}, separated by commas") }, singleLine = false,
+        label = { Text(stringResource(R.string.blocked_keywords_for_0_separated_by_commas, platform.label)) }, singleLine = false,
         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
     )
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(
-            "Only educational and learning reels",
+            stringResource(R.string.only_educational_and_learning_reels),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )
@@ -323,13 +322,13 @@ private fun ReelsPlatformFilterRow(settings: ReelsSettings, platform: ReelsPlatf
     }
     Spacer(Modifier.height(8.dp))
     KidFortSecondaryButton(
-        text = "Save ${platform.label} filter",
+        text = stringResource(R.string.save_0_filter, platform.label),
         onClick = {
             scope.launch { settings.setPlatformKeywords(platform.id, text) }
         }
     )
     Text(
-        "Educational only is saved, but KidFort cannot check a reel's topic inside the app today, so it does not filter reels yet.",
+        stringResource(R.string.educational_only_is_saved_but_kidfort_cannot),
         style = MaterialTheme.typography.bodyMedium,
         color = LocalKidFortColors.current.textMuted
     )

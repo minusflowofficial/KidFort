@@ -84,6 +84,7 @@ import kidfort.rarestudio.com.util.LocaleHelper
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
 import kidfort.rarestudio.com.ui.theme.KidFortThemePreference
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * Main entry. FragmentActivity, not ComponentActivity, so the
@@ -180,7 +181,7 @@ private fun KidFortBottomNav(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BottomNavItem.entries.forEach { item ->
+            for (item in BottomNavItem.entries) {
                 val selected = currentRoute == item.route
                 val contentColor = if (selected) {
                     MaterialTheme.colorScheme.onSurface
@@ -211,13 +212,13 @@ private fun KidFortBottomNav(
                     )
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                        contentDescription = item.label,
+                        contentDescription = stringResource(item.labelRes),
                         tint = contentColor,
                         modifier = Modifier.size(24.dp).scale(iconScale)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = item.label,
+                        text = stringResource(item.labelRes),
                         style = MaterialTheme.typography.labelSmall,
                         color = contentColor,
                         maxLines = 1

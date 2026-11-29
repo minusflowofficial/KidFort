@@ -50,6 +50,8 @@ import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.AppUpdate
 import kidfort.rarestudio.com.util.UpdateCheckResult
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Settings and parent registration.
@@ -75,7 +77,7 @@ fun SettingsScreen(
     onOpenProfile: () -> Unit = {},
     parentName: String = "",
     parentEmail: String = "",
-    planName: String = "Basic",
+    planName: String = stringResource(R.string.basic),
     themePreference: String = "dark",
     onThemePreferenceChange: (String) -> Unit = {},
     maintenanceMode: Boolean = false,
@@ -89,7 +91,7 @@ fun SettingsScreen(
     var idStatus by remember { mutableStateOf(IdVerificationStatus.NOT_STARTED) }
     var message by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = "Settings")
+        KidFortTopBar(title = stringResource(R.string.settings))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             // Profile card at the top: avatar, name, email, plan.
             // Tapping opens the full Profile screen.
@@ -110,77 +112,77 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(parentName.ifBlank { "Parent" }, style = MaterialTheme.typography.titleLarge)
+                        Text(parentName.ifBlank { stringResource(R.string.parent) }, style = MaterialTheme.typography.titleLarge)
                         Text(
-                            parentEmail.ifBlank { "No email set" },
+                            parentEmail.ifBlank { stringResource(R.string.no_email_set) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
                         Text(
-                            "Plan: $planName",
+                            stringResource(R.string.plan_0, planName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Open profile", onClick = onOpenProfile)
+                GradientButton(text = stringResource(R.string.open_profile), onClick = onOpenProfile)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Parent profile", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.parent_profile), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Add your name and a profile photo. The photo is for display only. It is not used to unlock the app and it is not used for face recognition. Unlock is your PIN plus Android fingerprint or face through the system prompt.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.add_your_name_and_a_profile_photo_the_photo_i), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text("Parent name") }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(stringResource(R.string.parent_name)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Choose profile photo", onClick = { message = "Photo picker is wired in Milestone 2. The photo is stored as a local content URI only, never as a biometric template." })
+                OutlineButton(text = stringResource(R.string.choose_profile_photo), onClick = { message = context.getString(R.string.photo_picker_is_wired_in_milestone_2_the_phot) })
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Language", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 LanguagePicker()
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Children", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.children), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Children live on their own screen. Add a child, select the child the rules apply to, and see the pairing code and QR code there.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.children_live_on_their_own_screen_add_a_child), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Open Children", onClick = onOpenChildren)
+                GradientButton(text = stringResource(R.string.open_children), onClick = onOpenChildren)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Reels", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.reels), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Set how many reels the selected child may watch, assign tasks that unlock more reels, and set keyword filters for TikTok, Facebook and YouTube.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.set_how_many_reels_the_selected_child_may_wat), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Open Reels", onClick = onOpenReels)
+                GradientButton(text = stringResource(R.string.open_reels), onClick = onOpenReels)
             }
             Spacer(Modifier.height(16.dp))
             AppUpdateSection()
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Privacy and Terms", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.privacy_and_terms), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("The full Privacy Policy and Terms and Conditions live inside the app, so you can read them without a website.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.the_full_privacy_policy_and_terms_and_conditi), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Privacy Policy", onClick = onOpenPrivacyPolicy)
+                GradientButton(text = stringResource(R.string.privacy_policy), onClick = onOpenPrivacyPolicy)
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Terms and Conditions", onClick = onOpenTerms)
+                OutlineButton(text = stringResource(R.string.terms), onClick = onOpenTerms)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Permissions", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Permissions skipped during setup can be granted here. Each row shows the real status from the system, and each button opens the exact Android settings screen for that permission.",
+                    stringResource(R.string.permissions_skipped_during_setup_can_be_grant),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
                 Spacer(Modifier.height(12.dp))
-                PermissionKey.entries.forEach { key ->
+                for (key in PermissionKey.entries) {
                     val granted = remember(key, refreshTick) {
                         PermissionActions.isGranted(context, key)
                     }
@@ -192,14 +194,14 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(key.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                if (granted) "Granted" else "Not granted yet",
+                                if (granted) stringResource(R.string.granted) else stringResource(R.string.not_granted_yet),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalKidFortColors.current.textMuted
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         OutlineButton(
-                            text = "Open",
+                            text = stringResource(R.string.open),
                             onClick = {
                                 PermissionActions.openSettings(context, key)
                                 refreshTick++
@@ -209,38 +211,38 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Check again", onClick = { refreshTick++ })
+                OutlineButton(text = stringResource(R.string.check_again), onClick = { refreshTick++ })
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Theme", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Light is the default. Dark is the RareVid black look. System follows your phone. The change applies at once.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.light_is_the_default_dark_is_the_rarevid_blac), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
                 ThemeOptionRow(
-                    title = "Dark",
-                    description = "Black canvas, RareVid style.",
+                    title = stringResource(R.string.dark),
+                    description = stringResource(R.string.black_canvas_rarevid_style),
                     selected = themePreference == "dark",
                     onClick = { onThemePreferenceChange("dark") }
                 )
                 Spacer(Modifier.height(8.dp))
                 ThemeOptionRow(
-                    title = "Light",
-                    description = "Bright canvas, easy to read in daylight.",
+                    title = stringResource(R.string.light),
+                    description = stringResource(R.string.bright_canvas_easy_to_read_in_daylight),
                     selected = themePreference == "light",
                     onClick = { onThemePreferenceChange("light") }
                 )
                 Spacer(Modifier.height(8.dp))
                 ThemeOptionRow(
-                    title = "System",
-                    description = "Follows your phone setting.",
+                    title = stringResource(R.string.system),
+                    description = stringResource(R.string.follows_your_phone_setting),
                     selected = themePreference == "system",
                     onClick = { onThemePreferenceChange("system") }
                 )
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Maintenance mode (preview)", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.maintenance_mode_preview), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -248,7 +250,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "Show the Under Maintenance screen, copied from RareVid: caution tape, locked padlock and a Retry button. Back is blocked on that screen.",
+                        stringResource(R.string.show_the_under_maintenance_screen_copied_from),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted,
                         modifier = Modifier.weight(1f)
@@ -265,59 +267,59 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("ID verification", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.id_verification), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Text(ParentRegistrationPolicy.CONSENT_TEXT, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
-                Text("Status: $idStatus", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.status_0, idStatus), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "I agree, start ID verification", onClick = {
+                GradientButton(text = stringResource(R.string.i_agree_start_id_verification), onClick = {
                     consentGiven = true
                     if (ParentRegistrationPolicy.canSubmitId(backendUrl.ifBlank { null }, true)) {
                         idStatus = IdVerificationStatus.PENDING
-                        message = "ID submitted for backend verification. You will see the result here."
+                        message = context.getString(R.string.id_submitted_for_backend_verification_you_wil)
                     } else {
-                        message = "ID verification needs the backend. Add the backend URL below, or wait until the owner deploys the backend. Your ID is not stored in the app."
+                        message = context.getString(R.string.id_verification_needs_the_backend_add_the_bac)
                     }
                 })
                 if (!consentGiven) {
                     Spacer(Modifier.height(8.dp))
-                    Text("ID verification is optional. You can use Parent Mode without it.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Text(stringResource(R.string.id_verification_is_optional_you_can_use_paren), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 }
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Visibility on the child phone", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.visibility_on_the_child_phone), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Play Store build: KidFort is always visible on the child phone. The child sees the protected screen and knows protection is on. There is no hidden icon in this build.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.play_store_build_kidfort_is_always_visible_on), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
-                Text("Direct APK track only: a parent-controlled visibility setting may exist in a separate Direct APK build, with explicit parent consent during setup, and it defaults to visible. It is never part of the Play build.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.direct_apk_track_only_a_parent_controlled_vis), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(8.dp))
-                Text("Play visible now: ${VisibilityPolicy.isChildVisible(DistributionTrack.PLAY, false)}", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.play_visible_now_0, VisibilityPolicy.isChildVisible(DistributionTrack.PLAY, false)), style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Backend and sync", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.backend_and_sync), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("No backend URL is built into the app. Set it here if the owner has deployed the backend. Until then the app runs in local-only mode.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.no_backend_url_is_built_into_the_app_set_it_h), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text("Backend URL, for example https://api.example.com") }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text(stringResource(R.string.backend_url_for_example_https_api_example_com)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Subscription", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.subscription), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Plans, restore and Play subscription management. Purchase is UI-only until Play Billing is wired.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.plans_restore_and_play_subscription_managemen), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Open subscription", onClick = onOpenSubscription)
+                GradientButton(text = stringResource(R.string.open_subscription), onClick = onOpenSubscription)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
-                Text("Delete my data", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.delete_my_data), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("You can ask for your profile and ID data to be deleted. This sends a deletion request to the backend and removes local profile data.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(stringResource(R.string.you_can_ask_for_your_profile_and_id_data_to_b), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                OutlineButton(text = "Request deletion of my data", onClick = onDeleteAccount)
+                OutlineButton(text = stringResource(R.string.request_deletion_of_my_data), onClick = onDeleteAccount)
             }
             if (message != null) {
                 Spacer(Modifier.height(16.dp))
@@ -357,28 +359,26 @@ private fun AppUpdateSection() {
         }
     }
     GlassCard {
-        Text("App updates", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.app_updates), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Installed version: ${installed.versionName} (code ${installed.versionCode}). " +
-                "KidFort is installed from an APK, not from Google Play. A new version is downloaded as a new APK, " +
-                "and Android shows the install screen first. Nothing is installed silently.",
+            stringResource(R.string.installed_version_0_code_1_kidfort_is_install, installed.versionName, installed.versionCode),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = urlText, onValueChange = { urlText = it },
-            label = { Text("Update source URL, set by the owner") }, singleLine = true,
+            label = { Text(stringResource(R.string.update_source_url_set_by_the_owner)) }, singleLine = true,
             shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
         GradientButton(
-            text = "Save update source",
+            text = stringResource(R.string.save_update_source),
             onClick = {
                 scope.launch {
                     prefs.setUpdateUrl(urlText.trim())
-                    savedNote = "Update source saved."
+                    savedNote = context.getString(R.string.update_source_saved)
                 }
             }
         )
@@ -388,7 +388,7 @@ private fun AppUpdateSection() {
         }
         Spacer(Modifier.height(12.dp))
         OutlineButton(
-            text = if (checking) "Checking for updates..." else "Check for updates",
+            text = if (checking) stringResource(R.string.checking_for_updates) else stringResource(R.string.check_for_updates),
             onClick = {
                 if (checking) return@OutlineButton
                 checking = true
@@ -403,21 +403,21 @@ private fun AppUpdateSection() {
             is UpdateCheckResult.NoSource -> {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "No update source is set yet. Ask the owner to set the update file address above.",
+                    stringResource(R.string.no_update_source_is_set_yet_ask_the_owner_to),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             is UpdateCheckResult.UpToDate -> {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "You have the newest version: ${checked.installedVersionName}.",
+                    stringResource(R.string.you_have_the_newest_version_0, checked.installedVersionName),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             is UpdateCheckResult.Available -> {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "A new version is available: ${checked.latest.versionName}. You have ${checked.installedVersionName}.",
+                    stringResource(R.string.a_new_version_is_available_0_you_have_1, checked.latest.versionName, checked.installedVersionName),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (checked.latest.notes.isNotBlank()) {
@@ -426,12 +426,12 @@ private fun AppUpdateSection() {
                 }
                 Spacer(Modifier.height(12.dp))
                 GradientButton(
-                    text = "Download version ${checked.latest.versionName}",
+                    text = stringResource(R.string.download_version_0, checked.latest.versionName),
                     onClick = { AppUpdate.openDownload(context, checked.latest.downloadUrl) }
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "The download opens in your browser. Android shows the install screen before anything is installed.",
+                    stringResource(R.string.the_download_opens_in_your_browser_android_sh),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -439,7 +439,7 @@ private fun AppUpdateSection() {
             is UpdateCheckResult.Failed -> {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Update check failed: ${checked.message} Nothing was changed.",
+                    stringResource(R.string.update_check_failed_0_nothing_was_changed, checked.message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )

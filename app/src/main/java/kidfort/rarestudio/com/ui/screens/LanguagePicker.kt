@@ -28,6 +28,8 @@ import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.LocaleHelper
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import kidfort.rarestudio.com.R
 
 /**
  * Language picker, shown first on onboarding and again in Settings.
@@ -36,13 +38,13 @@ import kotlinx.coroutines.launch
  * language is shown in its own script plus its English name, so any
  * user can find their language.
  *
- * Honest limit: only the strings in res/values are translated for
- * all 64 languages. Most screens still use hardcoded English text
- * in Kotlin, so picking a language changes the resource strings
- * and the system locale, but the bulk of the screens stays in
- * English until those literals are moved to string resources. The
- * note below says this on screen, so nobody is promised a fully
- * translated app.
+ * The main screens are now soft-coded: user-visible text lives in
+ * res/values/strings.xml and is looked up with stringResource, so
+ * picking a language switches the main screens. The core set of
+ * short visible strings is translated for all 64 languages; longer
+ * help text and legal paragraphs still fall back to English for
+ * now. The note below says this on screen, so nobody is promised
+ * a fully translated app.
  */
 @Composable
 fun LanguagePicker() {
@@ -63,12 +65,10 @@ fun LanguagePicker() {
         }
     }
     Column {
-        Text("Choose your language", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "64 languages are offered. The shared strings are translated for all 64. " +
-                "Most screens still show English text, because that text is " +
-                "written in the app code and has not been moved to translations yet.",
+            stringResource(R.string.64_languages_are_offered_the_main_screens_are),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
@@ -76,13 +76,13 @@ fun LanguagePicker() {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search language") },
+            label = { Text(stringResource(R.string.search_language)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Selected: ${LocaleHelper.languageFor(selected).nativeName} (${LocaleHelper.languageFor(selected).englishName})",
+            stringResource(R.string.selected_0_1, LocaleHelper.languageFor(selected).nativeName, LocaleHelper.languageFor(selected).englishName),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
@@ -118,7 +118,7 @@ fun LanguagePicker() {
                     }
                     if (isSelected) {
                         Text(
-                            "Selected",
+                            stringResource(R.string.selected_2),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -128,7 +128,7 @@ fun LanguagePicker() {
         }
         if (filtered.isEmpty()) {
             Text(
-                "No language matches that search.",
+                stringResource(R.string.no_language_matches_that_search),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted
             )

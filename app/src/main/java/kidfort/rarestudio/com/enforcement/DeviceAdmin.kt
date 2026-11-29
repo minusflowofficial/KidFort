@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kidfort.rarestudio.com.R
 
 /**
  * Device Admin receiver. Only force-lock is requested: no wipe and no
@@ -33,7 +34,7 @@ class KidFortDeviceAdminReceiver : DeviceAdminReceiver() {
                 AlertNotifier.postAlert(
                     context, childId, "TAMPER",
                     UninstallProtection.tamperTitle(UninstallProtection.TamperReason.DEVICE_ADMIN_DISABLED),
-                    "Protection was weakened on the child phone. Check the device."
+                    context.getString(R.string.protection_was_weakened_on_the_child_phone_ch)
                 )
             }
         } catch (e: Exception) { /* Never crash the receiver on a tamper alert. */ }

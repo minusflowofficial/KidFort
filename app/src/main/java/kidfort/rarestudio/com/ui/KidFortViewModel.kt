@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import kidfort.rarestudio.com.R
+import androidx.annotation.StringRes
 
 data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false)
 data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false)
@@ -58,7 +60,7 @@ data class KidFortUiState(
     /** True when the parent chose biometrics as an unlock method at PIN setup. */
     val biometricUnlockEnabled: Boolean = false,
     val localOnly: Boolean = true,
-    val syncStatus: String = "Local only mode",
+    val syncStatus: String = s(R.string.local_only),
     val children: List<ChildProfile> = emptyList(),
     val selectedChildId: String? = null,
     val usedMinutesToday: Int = 0,
@@ -136,6 +138,10 @@ data class KidFortUiState(
  * deployed, and queued items are never lost.
  */
 class KidFortViewModel(application: Application) : AndroidViewModel(application) {
+    /** Localized user-visible string, for messages from the ViewModel. */
+    private fun s(@StringRes id: Int, vararg args: Any): String =
+        getApplication<Application>().getString(id, *args)
+
     private val _state = MutableStateFlow(KidFortUiState())
     val state: StateFlow<KidFortUiState> = _state.asStateFlow()
 
@@ -326,7 +332,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun signInWithEmail(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
         val repo = authRepo
         if (repo == null || !repo.isAvailable) {
-            onResult(false, "Account sign in is not available on this install.")
+            onResult(false, s(R.string.account_sign_in_is_not_available_on_this_inst))
             return
         }
         _state.update { it.copy(authLoading = true) }
@@ -339,7 +345,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun signUpWithEmail(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
         val repo = authRepo
         if (repo == null || !repo.isAvailable) {
-            onResult(false, "Account sign up is not available on this install.")
+            onResult(false, s(R.string.account_sign_up_is_not_available_on_this_inst))
             return
         }
         _state.update { it.copy(authLoading = true) }
@@ -352,7 +358,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun sendPasswordReset(email: String, onResult: (Boolean, String?) -> Unit) {
         val repo = authRepo
         if (repo == null || !repo.isAvailable) {
-            onResult(false, "Password reset is not available on this install.")
+            onResult(false, s(R.string.password_reset_is_not_available_on_this_insta))
             return
         }
         repo.sendPasswordReset(email, onResult)
@@ -362,7 +368,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun signInWithGoogle(activity: android.app.Activity, onResult: (Boolean, String?) -> Unit) {
         val repo = authRepo
         if (repo == null || !repo.isAvailable) {
-            onResult(false, "Google sign in is not available on this install.")
+            onResult(false, s(R.string.google_sign_in_is_not_available_on_this_insta))
             return
         }
         _state.update { it.copy(authLoading = true) }
@@ -460,17 +466,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         val lockedUntil = _state.value.pinLockedUntilMillis
         if (lockedUntil > now) {
             val seconds = (lockedUntil - now + 999) / 1000
-            onResult(false, "Too many wrong attempts. Try again in $seconds seconds.")
+            onResult(false, s(R.string.too_many_wrong_attempts_try_again_in_0_second, seconds))
             return
         }
         val hash = storedPinHash
         val salt = storedPinSalt
         if (hash == null || salt == null) {
-            onResult(false, "No PIN is set. Create a PIN first.")
+            onResult(false, s(R.string.no_pin_is_set_create_a_pin_first))
             return
         }
         if (!PinSecurity.isValidPin(pin)) {
-            onResult(false, "Enter a 4 digit PIN.")
+            onResult(false, s(R.string.enter_a_4_digit_pin))
             return
         }
         if (PinSecurity.verifyPin(pin, salt, hash)) {
@@ -483,11 +489,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             _state.update {
                 it.copy(pinUnlockFailedAttempts = attempts, pinLockedUntilMillis = now + PIN_LOCKOUT_MILLIS)
             }
-            onResult(false, "Wrong PIN. Too many wrong attempts. Locked for 60 seconds.")
+            onResult(false, s(R.string.wrong_pin_too_many_wrong_attempts_locked_for))
         } else {
             _state.update { it.copy(pinUnlockFailedAttempts = attempts) }
             val left = MAX_PIN_ATTEMPTS - attempts
-            onResult(false, "Wrong PIN. $left ${if (left == 1) "attempt" else "attempts"} left.")
+            onResult(false, s(R.string.wrong_pin_0_1_left, left, if (left == 1) "attempt" else "attempts"))
         }
     }
 
@@ -532,7 +538,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         } else {
             _state.update {
                 it.copy(
-                    lockError = "Device Admin is not active. Enable Device Admin to use Lock Now."
+                    lockError = s(R.string.device_admin_is_not_active_enable_device_admi)
                 )
             }
         }
@@ -564,7 +570,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         // keeps working while the UI claims it is paused.
         if (paused && android.net.VpnService.prepare(context) != null) {
             _state.update {
-                it.copy(internetError = "VPN consent is needed first. Pause Internet needs VPN consent.")
+                it.copy(internetError = s(R.string.vpn_consent_is_needed_first_pause_internet_ne))
             }
             return
         }
@@ -581,7 +587,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             else KidFortVpnService.stop(context)
         } catch (e: Exception) {
             _state.update {
-                it.copy(internetError = "Internet pause could not start. Check VPN consent and try again.")
+                it.copy(internetError = s(R.string.internet_pause_could_not_start_check_vpn_cons))
             }
         }
     }
@@ -888,8 +894,8 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             if (event != GeofenceLogic.ZoneEvent.NONE) {
                 val alert = AlertEntity(
                     UUID.randomUUID().toString(), child.id, "GEOFENCE",
-                    if (event == GeofenceLogic.ZoneEvent.ENTERED) "Entered ${zone.name}" else "Left ${zone.name}",
-                    if (event == GeofenceLogic.ZoneEvent.ENTERED) "Entered safe zone ${zone.name}." else "Left safe zone ${zone.name}.",
+                    if (event == GeofenceLogic.ZoneEvent.ENTERED) s(R.string.entered_0, zone.name) else s(R.string.left_0, zone.name),
+                    if (event == GeofenceLogic.ZoneEvent.ENTERED) s(R.string.entered_safe_zone_0, zone.name) else s(R.string.left_safe_zone_0, zone.name),
                     System.currentTimeMillis(), latitude, longitude
                 )
                 _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
@@ -996,7 +1002,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         val alert = AlertEntity(
             UUID.randomUUID().toString(), child.id, "TAMPER",
             UninstallProtection.tamperTitle(reason),
-            "Protection was weakened on the child phone. Check the device.",
+            s(R.string.protection_was_weakened_on_the_child_phone_ch),
             System.currentTimeMillis()
         )
         _state.update { it.copy(alerts = listOf(alert) + it.alerts) }
@@ -1016,7 +1022,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         if (!Battery.shouldAlert(levelPercent, s.lowBatteryAlerted)) return
         val alert = AlertEntity(
             UUID.randomUUID().toString(), child.id, "LOW_BATTERY",
-            "Low battery", "Child phone battery is below 15 percent.",
+            s(R.string.low_battery), s(R.string.child_phone_battery_is_below_15_percent),
             System.currentTimeMillis()
         )
         _state.update { it.copy(alerts = listOf(alert) + it.alerts, lowBatteryAlerted = true) }
@@ -1036,7 +1042,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         val child = _state.value.selectedChild ?: return
         val alert = AlertEntity(
             id = UUID.randomUUID().toString(), childId = child.id, type = "SOS",
-            title = "SOS alert", message = "SOS was pressed. Location is being shared with the parent.",
+            title = s(R.string.sos_alert), message = s(R.string.sos_was_pressed_location_is_being_shared_with),
             timestampMillis = System.currentTimeMillis()
         )
         _state.update { it.copy(alerts = listOf(alert) + it.alerts) }

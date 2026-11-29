@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
+import kidfort.rarestudio.com.R
 
 /**
  * Live location service (Milestone 2, PRD FR-29 to FR-31).
@@ -64,22 +65,22 @@ class LocationTrackingService : Service() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "KidFort location", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID, getString(R.string.kidfort_location), NotificationManager.IMPORTANCE_LOW
             )
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .createNotificationChannel(channel)
         }
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("KidFort location is on")
-                .setContentText("Location is being recorded for safe zones and SOS.")
+                .setContentTitle(getString(R.string.kidfort_location_is_on))
+                .setContentText(getString(R.string.location_is_being_recorded_for_safe_zones_and))
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("KidFort location is on")
-                .setContentText("Location is being recorded for safe zones and SOS.")
+                .setContentTitle(getString(R.string.kidfort_location_is_on))
+                .setContentText(getString(R.string.location_is_being_recorded_for_safe_zones_and))
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .build()
         }
@@ -154,8 +155,8 @@ class LocationTrackingService : Service() {
             val entered = event == GeofenceLogic.ZoneEvent.ENTERED
             AlertNotifier.postAlert(
                 applicationContext, childId, "GEOFENCE",
-                if (entered) "Entered ${zone.name}" else "Left ${zone.name}",
-                if (entered) "Entered safe zone ${zone.name}." else "Left safe zone ${zone.name}."
+                if (entered) getString(R.string.entered_0, zone.name) else getString(R.string.left_0, zone.name),
+                if (entered) getString(R.string.entered_safe_zone_0, zone.name) else getString(R.string.left_safe_zone_0, zone.name)
             )
         }
     }
