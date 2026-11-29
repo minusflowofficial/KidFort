@@ -190,7 +190,7 @@ fun HomeScreen(
         if (result.resultCode == Activity.RESULT_OK) {
             viewModel.setInternetPaused(context, true)
         } else {
-            viewModel.setInternetError(stringResource(R.string.vpn_consent_was_declined_pause_internet_needs))
+            viewModel.setInternetError(context.getString(R.string.vpn_consent_was_declined_pause_internet_needs))
         }
     }
     val banners = listOf(
@@ -489,8 +489,11 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            val filterAllLabel = stringResource(R.string.all)
+            val filterTodayLabel = stringResource(R.string.today)
+            val filterWeekLabel = stringResource(R.string.this_week)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(stringResource(R.string.all), stringResource(R.string.today), stringResource(R.string.this_week))) { label ->
+                items(listOf(filterAllLabel, filterTodayLabel, filterWeekLabel)) { label ->
                     KidFortFilterChip(label = label, selected = chip == label, onClick = { chip = label })
                 }
             }

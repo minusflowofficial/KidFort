@@ -60,7 +60,7 @@ data class KidFortUiState(
     /** True when the parent chose biometrics as an unlock method at PIN setup. */
     val biometricUnlockEnabled: Boolean = false,
     val localOnly: Boolean = true,
-    val syncStatus: String = s(R.string.local_only),
+    val syncStatus: String = "Local only mode",
     val children: List<ChildProfile> = emptyList(),
     val selectedChildId: String? = null,
     val usedMinutesToday: Int = 0,
@@ -142,7 +142,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     private fun s(@StringRes id: Int, vararg args: Any): String =
         getApplication<Application>().getString(id, *args)
 
-    private val _state = MutableStateFlow(KidFortUiState())
+    private val _state = MutableStateFlow(KidFortUiState(syncStatus = s(R.string.local_only)))
     val state: StateFlow<KidFortUiState> = _state.asStateFlow()
 
     private val db by lazy { KidFortDatabase.get(application) }
