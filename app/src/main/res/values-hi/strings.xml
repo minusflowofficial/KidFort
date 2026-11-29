@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Hindi. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">होम</string>
+    <string name="screen_time">स्क्रीन समय</string>
+    <string name="apps">ऐप्स</string>
+    <string name="location">स्थान</string>
+    <string name="alerts">अलर्ट</string>
+    <string name="settings">सेटिंग्स</string>
+    <string name="time_remaining">शेष समय</string>
+    <string name="lock_now">अभी लॉक करें</string>
+    <string name="pause_internet">इंटरनेट रोकें</string>
+    <string name="resume_internet">इंटरनेट फिर से शुरू करें</string>
+    <string name="sos">SOS: मुझे मदद चाहिए</string>
+    <string name="local_only">केवल स्थानीय मोड</string>
+    <string name="protected_on">KidFort चालू है</string>
+    <string name="blocked_app">यह ऐप ब्लॉक है</string>
+    <string name="no_alerts">अभी कोई अलर्ट नहीं।</string>
+    <string name="no_zones">अभी कोई सुरक्षित क्षेत्र नहीं।</string>
+    <string name="children">बच्चे</string>
+    <string name="reels">रील्स</string>
+    <string name="privacy_policy">गोपनीयता नीति</string>
+    <string name="terms">नियम और शर्तें</string>
+    <string name="language">भाषा</string>
+    <string name="choose_language">अपनी भाषा चुनें</string>
+    <string name="subscription">सदस्यता</string>
+    <string name="app_updates">ऐप अपडेट</string>
+    <string name="check_for_updates">अपडेट देखें</string>
+</resources>

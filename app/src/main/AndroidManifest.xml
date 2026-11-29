@@ -7,6 +7,8 @@
 
     <!-- Screen time and app blocking -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Update check: fetches the owner-published update.json file. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Real installed-apps list for App Control. Manifest queries fallback
          is kept so the feature degrades instead of failing review. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />

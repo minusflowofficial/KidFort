@@ -4,7 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.util.WebFilter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -44,6 +51,7 @@ class KidFortVpnService : VpnService() {
     private var workerThread: Thread? = null
     private var pausedMode = false
     private val blockedAlertAt = mutableMapOf<String, Long>()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -57,7 +65,24 @@ class KidFortVpnService : VpnService() {
                 startFilter()
                 return START_STICKY
             }
-            else -> return START_NOT_STICKY
+            else -> {
+                // Restarted by the system after the process died
+                // (START_STICKY with a null intent). Restore the
+                // persisted pause instead of silently leaving the
+                // internet open while the UI still says paused.
+                serviceScope.launch {
+                    val paused = try {
+                        KidFortPreferences(applicationContext).internetPaused.first()
+                    } catch (e: Exception) { false }
+                    if (paused) {
+                        pausedMode = true
+                        startFilter()
+                    } else {
+                        stopSelf()
+                    }
+                }
+                return START_STICKY
+            }
         }
     }
 
@@ -79,7 +104,16 @@ class KidFortVpnService : VpnService() {
         }
         val fd = try {
             builder.establish()
-        } catch (e: Exception) { null } ?: return
+        } catch (e: Exception) { null }
+        if (fd == null) {
+            // Consent revoked, or another VPN took over: say so
+            // instead of leaving the UI claiming the pause works.
+            AlertNotifier.post(
+                this, "Internet pause failed",
+                "KidFort could not start the VPN. Check VPN consent and try again."
+            )
+            return
+        }
         tun = fd
         running = true
         workerThread = Thread({ packetLoop() }, "kidfort-vpn").apply { start() }
@@ -95,6 +129,7 @@ class KidFortVpnService : VpnService() {
 
     override fun onDestroy() {
         stopFilter()
+        serviceScope.cancel()
         super.onDestroy()
     }
 

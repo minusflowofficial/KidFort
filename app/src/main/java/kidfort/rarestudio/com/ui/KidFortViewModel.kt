@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -242,6 +243,37 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             prefs.studyPackages.collect { packages ->
                 _state.update { it.copy(studyPackages = packages) }
             }
+        }
+        // Children and their app rules are loaded from Room, so a
+        // child and its limits survive a restart. Without this,
+        // addChild only lived in memory and enforcement, which
+        // reads Room, saw no child at all.
+        viewModelScope.launch {
+            try {
+                db.childDao().observeChildren().collect { children ->
+                    val selectedId = _state.value.selectedChildId
+                        ?: children.firstOrNull()?.id
+                    _state.update {
+                        it.copy(children = children, selectedChildId = selectedId)
+                    }
+                    val child = children.firstOrNull { c -> c.id == selectedId }
+                        ?: children.firstOrNull()
+                    if (child != null) {
+                        try {
+                            val rules = db.appRuleDao().observeRules(child.id).first()
+                            _state.update {
+                                it.copy(
+                                    perAppLimits = rules.mapNotNull { rule ->
+                                        rule.dailyLimitMinutes?.let { rule.packageName to it }
+                                    }.toMap(),
+                                    blockedPackages = rules.filter { r -> r.blocked }
+                                        .map { r -> r.packageName }.toSet()
+                                )
+                            }
+                        } catch (e: Exception) { /* Rules stay in memory. */ }
+                    }
+                }
+            } catch (e: Exception) { /* Children stay in memory. */ }
         }
         // No sample child ships with the app. Children start empty
         // and the parent adds a real child from Home. The dashboard
@@ -527,12 +559,21 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * silently unpause the internet.
      */
     fun setInternetPaused(context: Context, paused: Boolean) {
+        // Never store a pause the VPN cannot start: without VPN
+        // consent, Builder.establish returns null and the internet
+        // keeps working while the UI claims it is paused.
+        if (paused && android.net.VpnService.prepare(context) != null) {
+            _state.update {
+                it.copy(internetError = "VPN consent is needed first. Pause Internet needs VPN consent.")
+            }
+            return
+        }
         _state.update { it.copy(internetPaused = paused, internetError = null) }
         viewModelScope.launch { prefs.setInternetPaused(paused) }
         viewModelScope.launch {
             try {
                 val child = _state.value.selectedChild ?: return@launch
-                db.childDao().update(child.copy(internetPaused = paused))
+                db.childDao().upsert(child.copy(internetPaused = paused))
             } catch (e: Exception) { /* In-memory state stays truthful. */ }
         }
         try {
@@ -555,36 +596,73 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 if (it.id == child.id) it.copy(rewardMinutesToday = it.rewardMinutesToday + minutes) else it
             })
         }
-    }
-
-    fun setDailyLimit(minutes: Int) {
-        _state.update { s ->
-            val child = s.selectedChild ?: return@update s
-            s.copy(children = s.children.map {
-                if (it.id == child.id) it.copy(dailyLimitMinutes = minutes) else it
-            })
+        viewModelScope.launch {
+            try {
+                // The state above already added the minutes, so
+                // store the updated child as it is, never add twice.
+                val child = _state.value.selectedChild ?: return@launch
+                db.childDao().upsert(child)
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
         }
     }
 
-    fun setPerAppLimit(packageName: String, minutes: Int) {
-        _state.update { it.copy(perAppLimits = it.perAppLimits + (packageName to minutes)) }
+    /**
+     * Saves the daily limit to Room, not just to memory.
+     * Enforcement reads the limit from the stored child row, so
+     * the old memory-only version never changed what the watch
+     * service enforced. Values are clamped to 1 to 1440 minutes.
+     */
+    fun setDailyLimit(minutes: Int) {
+        val value = minutes.coerceIn(1, 1440)
+        _state.update { s ->
+            val child = s.selectedChild ?: return@update s
+            s.copy(children = s.children.map {
+                if (it.id == child.id) it.copy(dailyLimitMinutes = value) else it
+            })
+        }
         viewModelScope.launch {
             try {
                 val child = _state.value.selectedChild ?: return@launch
+                db.childDao().upsert(child.copy(dailyLimitMinutes = value))
+            } catch (e: Exception) { /* In-memory state stays truthful. */ }
+        }
+    }
+
+    /**
+     * Saves a per-app limit to Room. The existing rule is read
+     * first and its blocked flag kept: the old upsert always
+     * wrote blocked=false, so setting a limit silently unblocked
+     * a blocked app. Values are clamped to 1 to 1440 minutes.
+     */
+    fun setPerAppLimit(packageName: String, minutes: Int) {
+        val value = minutes.coerceIn(1, 1440)
+        _state.update { it.copy(perAppLimits = it.perAppLimits + (packageName to value)) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                val existing = db.appRuleDao().getRule(packageName)
+                val appName = existing?.appName
+                    ?: _state.value.installedApps.firstOrNull { a -> a.packageName == packageName }?.appName
+                    ?: _state.value.topApps.firstOrNull { a -> a.packageName == packageName }?.appName
+                    ?: packageName
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
-                        packageName, child.id,
-                        _state.value.topApps.firstOrNull { a -> a.packageName == packageName }?.appName ?: packageName,
-                        false, minutes
+                        packageName, child.id, appName,
+                        existing?.blocked ?: false, value
                     )
                 )
             } catch (e: Exception) { /* Room unavailable in preview: in-memory state stays truthful. */ }
         }
     }
 
-    /** Removes a per-app limit. A limit of 0 would count as at-limit, so removal deletes the entry. */
+    /** Removes a per-app limit, from memory and from Room. The old
+     * version only removed it from memory, so the stored rule kept
+     * enforcing a limit the parent had removed. */
     fun removePerAppLimit(packageName: String) {
         _state.update { it.copy(perAppLimits = it.perAppLimits - packageName) }
+        viewModelScope.launch {
+            try { db.appRuleDao().deleteRule(packageName) } catch (e: Exception) { }
+        }
     }
 
     fun isAppAtLimit(packageName: String): Boolean {
@@ -733,9 +811,15 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val child = _state.value.selectedChild ?: return@launch
                 val app = _state.value.installedApps.firstOrNull { it.packageName == packageName }
+                // Keep any per-app limit already stored for this
+                // app: the old upsert wrote null and silently
+                // removed the limit when an app was blocked.
+                val existing = db.appRuleDao().getRule(packageName)
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
-                        packageName, child.id, app?.appName ?: packageName, !blocked, null
+                        packageName, child.id,
+                        existing?.appName ?: app?.appName ?: packageName,
+                        !blocked, existing?.dailyLimitMinutes
                     )
                 )
             } catch (e: Exception) { /* In-memory state stays truthful. */ }
@@ -875,17 +959,27 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Adds a child and stores it in Room. The old version only
+     * updated in-memory state, so the child was lost on relaunch
+     * and enforcement, which reads Room, saw no child at all:
+     * no daily limit, no app block and no per-app limit could
+     * ever be enforced.
+     */
     fun addChild(name: String, age: Int) {
         if (!_state.value.canAddChildNow) return
         val child = ChildProfile(id = UUID.randomUUID().toString(), name = name, age = age)
         _state.update { it.copy(children = it.children + child, selectedChildId = child.id) }
+        viewModelScope.launch {
+            try { db.childDao().upsert(child) } catch (e: Exception) { }
+        }
     }
 
     /**
      * Selects a child by id. Unknown ids are ignored, so a stale id
-     * can never select a child that does not exist. There is no
-     * child switcher UI yet, so this is only called when a child is
-     * added; the added child becomes the selected child there.
+     * can never select a child that does not exist. The Children
+     * screen calls this when the parent taps a child; the added
+     * child becomes the selected child in addChild.
      */
     fun selectChild(id: String) {
         if (_state.value.children.any { it.id == id }) {

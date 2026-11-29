@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, French. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Accueil</string>
+    <string name="screen_time">Temps d\'écran</string>
+    <string name="apps">Applications</string>
+    <string name="location">Localisation</string>
+    <string name="alerts">Alertes</string>
+    <string name="settings">Réglages</string>
+    <string name="time_remaining">temps restant</string>
+    <string name="lock_now">Verrouiller maintenant</string>
+    <string name="pause_internet">Mettre internet en pause</string>
+    <string name="resume_internet">Reprendre internet</string>
+    <string name="sos">SOS : J\'ai besoin d\'aide</string>
+    <string name="local_only">Mode local uniquement</string>
+    <string name="protected_on">KidFort est activé</string>
+    <string name="blocked_app">Cette application est bloquée</string>
+    <string name="no_alerts">Aucune alerte pour le moment.</string>
+    <string name="no_zones">Aucune zone sûre pour le moment.</string>
+    <string name="children">Enfants</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="terms">Conditions générales</string>
+    <string name="language">Langue</string>
+    <string name="choose_language">Choisissez votre langue</string>
+    <string name="subscription">Abonnement</string>
+    <string name="app_updates">Mises à jour de l\'application</string>
+    <string name="check_for_updates">Vérifier les mises à jour</string>
+</resources>

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -169,7 +170,8 @@ fun HomeScreen(
     onNavigate: (String) -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onAddChild: () -> Unit = {},
+    onChildrenClick: () -> Unit = {},
+    onReelsClick: () -> Unit = {},
     themePreference: String = "dark",
     onThemePreferenceChange: (String) -> Unit = {}
 ) {
@@ -189,9 +191,6 @@ fun HomeScreen(
             viewModel.setInternetError("VPN consent was declined. Pause Internet needs VPN consent.")
         }
     }
-    var showAddChildForm by remember { mutableStateOf(false) }
-    var newChildName by remember { mutableStateOf("") }
-    var newChildAge by remember { mutableStateOf("10") }
     val banners = listOf(
         HomeBanner("Screen Time", "Set daily limits for your child", Icons.Filled.DateRange),
         HomeBanner("App Control", "Block or allow apps", Icons.Filled.List),
@@ -341,55 +340,19 @@ fun HomeScreen(
             }
             }
             Spacer(Modifier.height(12.dp))
-            if (showAddChildForm) {
-                KidFortCard {
-                    Text("Add Child", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Plan allows ${state.plan.childCap} children. You have ${state.children.size}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = newChildName, onValueChange = { newChildName = it },
-                        label = { Text("Child name") }, singleLine = true,
-                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = newChildAge, onValueChange = { if (it.all { c -> c.isDigit() }) newChildAge = it },
-                        label = { Text("Age") }, singleLine = true,
-                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    GradientButton(
-                        text = "Create child and show pairing code",
-                        onClick = {
-                            if (newChildName.isNotBlank()) {
-                                viewModel.addChild(newChildName.trim(), newChildAge.toIntOrNull() ?: 10)
-                                newChildName = ""
-                                showAddChildForm = false
-                                onAddChild()
-                            }
-                        },
-                        enabled = state.canAddChildNow
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    KidFortSecondaryButton(text = "Cancel", onClick = { showAddChildForm = false })
-                    if (!state.canAddChildNow) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Your plan is full. Upgrade the plan in Subscription to add another child.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            } else {
+            // Children live on their own screen, not on Home: many
+            // children listed here would clutter the dashboard. The
+            // selected child is still shown in "Live now" below.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KidFortSecondaryButton(
-                    text = "Add Child",
-                    onClick = { showAddChildForm = true }
+                    text = "Children",
+                    onClick = onChildrenClick,
+                    modifier = Modifier.weight(1f)
+                )
+                KidFortSecondaryButton(
+                    text = "Reels",
+                    onClick = onReelsClick,
+                    modifier = Modifier.weight(1f)
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -413,7 +376,7 @@ fun HomeScreen(
                 if (child == null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "No child added yet. Tap Add Child above to add your first child.",
+                        "No child added yet. Open Children above to add your first child.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
@@ -592,7 +555,9 @@ fun HomeScreen(
 fun ScreenTimeScreen(viewModel: KidFortViewModel) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
-    var limitText by remember { mutableStateOf((child?.dailyLimitMinutes ?: 120).toString()) }
+    // Keyed on the child and the saved limit, so the field shows
+    // the value that was actually saved, never a stale typed value.
+    var limitText by remember(child?.id, child?.dailyLimitMinutes) { mutableStateOf((child?.dailyLimitMinutes ?: 120).toString()) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = "Screen Time")
         if (child == null) {
@@ -706,6 +671,37 @@ fun AppsScreen(viewModel: KidFortViewModel) {
         viewModel.loadInstalledApps()
         viewModel.loadUsageToday()
     }
+    // Per-app limit editor: the old "Limit 60m" button always
+    // wrote 60 and never let the parent pick a value.
+    var limitTarget by remember { mutableStateOf<kidfort.rarestudio.com.ui.InstalledAppUi?>(null) }
+    var limitInput by remember { mutableStateOf("60") }
+    Box(modifier = Modifier.fillMaxSize()) {
+        val target = limitTarget
+        if (target != null) {
+            AlertDialog(
+                onDismissRequest = { limitTarget = null },
+                title = { Text("Daily limit for ${target.appName}") },
+                text = {
+                    OutlinedTextField(
+                        value = limitInput,
+                        onValueChange = { if (it.all { c -> c.isDigit() }) limitInput = it },
+                        label = { Text("Minutes per day") },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    GradientButton(text = "Save limit", onClick = {
+                        limitInput.toIntOrNull()?.let { viewModel.setPerAppLimit(target.packageName, it) }
+                        limitTarget = null
+                    })
+                },
+                dismissButton = {
+                    OutlineButton(text = "Cancel", onClick = { limitTarget = null })
+                }
+            )
+        }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
             KidFortTopBar(title = "Apps")
@@ -743,8 +739,11 @@ fun AppsScreen(viewModel: KidFortViewModel) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlineButton(
-                            text = "Limit 60m",
-                            onClick = { viewModel.setPerAppLimit(app.packageName, 60) },
+                            text = state.perAppLimits[app.packageName]?.let { "Limit ${ScreenTime.formatMinutes(it)}" } ?: "Set limit",
+                            onClick = {
+                                limitInput = (state.perAppLimits[app.packageName] ?: 60).toString()
+                                limitTarget = app
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         OutlineButton(
@@ -809,6 +808,7 @@ fun AppsScreen(viewModel: KidFortViewModel) {
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
     }
 }
 

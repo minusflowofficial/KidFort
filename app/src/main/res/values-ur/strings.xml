@@ -18,4 +18,13 @@
     <string name="blocked_app">یہ ایپ بلاک ہے</string>
     <string name="no_alerts">ابھی کوئی انتباہ نہیں ہے۔</string>
     <string name="no_zones">ابھی کوئی محفوظ زون نہیں ہے۔</string>
+    <string name="children">بچے</string>
+    <string name="reels">ریلز</string>
+    <string name="privacy_policy">پرائیویسی پالیسی</string>
+    <string name="terms">شرائط و ضوابط</string>
+    <string name="language">زبان</string>
+    <string name="choose_language">اپنی زبان منتخب کریں</string>
+    <string name="subscription">سبسکرپشن</string>
+    <string name="app_updates">ایپ اپڈیٹس</string>
+    <string name="check_for_updates">اپڈیٹس چیک کریں</string>
 </resources>

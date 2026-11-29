@@ -1,0 +1,97 @@
+package kidfort.rarestudio.com.enforcement
+
+import kidfort.rarestudio.com.data.local.ReelsPlatform
+import kidfort.rarestudio.com.data.local.ReelsSettings
+
+/**
+ * Reels gate: the honest enforcement piece for the reels control.
+ *
+ * What the app can know: which app is in the foreground, from
+ * UsageStats, and how long it has been there. What it cannot know:
+ * how many individual reels were watched inside TikTok, Facebook or
+ * YouTube, or what any caption said. Those apps do not report reel
+ * counts or captions to KidFort, and reading them would need an
+ * AccessibilityService watching the screen, which is not in this
+ * build and carries Play policy risk for a parental control app.
+ *
+ * So the count is an estimate, labelled as such on screen: every
+ * 30 seconds in a reels app counts as one reel watched. When the
+ * estimated count reaches the parent-set limit plus any bonus from
+ * completed tasks, the reels apps are blocked through
+ * EnforcementRules, the same path as any blocked app, and the block
+ * screen says the reels limit is reached. A task grants reels only
+ * when the parent marks it done, never when the child taps it.
+ *
+ * Keyword filtering: keywordMatches is a pure function that checks
+ * a caption against the stored blocked keywords, ready for a future
+ * caption reader. It is not wired to any live caption feed today,
+ * because there is no caption feed in this build, and the Reels
+ * screen says so instead of pretending reels are being hidden.
+ */
+object ReelsGate {
+    /** Seconds of reels-app foreground time counted as one reel watched. Shown on screen. */
+    const val SECONDS_PER_REEL = 30
+
+    /** Bonus reels granted when the parent marks one assigned task done. Shown on screen. */
+    const val BONUS_PER_TASK = 10
+
+    fun isReelsApp(packageName: String): Boolean = ReelsPlatform.isReelsApp(packageName)
+
+    fun platformFor(packageName: String): ReelsPlatform? = ReelsPlatform.forPackage(packageName)
+
+    /** Estimated reels watched from foreground seconds. Integer division, never rounded up. */
+    fun estimatedReelsWatched(secondsToday: Int): Int = (secondsToday.coerceAtLeast(0)) / SECONDS_PER_REEL
+
+    /** True when the estimated count, minus task bonus, reached the parent-set limit. */
+    fun isLimitReached(limit: Int, secondsToday: Int, bonusToday: Int): Boolean {
+        if (limit <= 0) return false
+        return estimatedReelsWatched(secondsToday) >= limit + bonusToday.coerceAtLeast(0)
+    }
+
+    /** Reels left today, 0 when the limit is reached. -1 when no limit is set. */
+    fun reelsLeft(limit: Int, secondsToday: Int, bonusToday: Int): Int {
+        if (limit <= 0) return -1
+        val left = limit + bonusToday.coerceAtLeast(0) - estimatedReelsWatched(secondsToday)
+        return if (left < 0) 0 else left
+    }
+
+    /**
+     * Records foreground seconds in a reels app. Callers pass the
+     * poll interval (3 seconds from the watch service). Returns the
+     * new estimated count, or -1 when no limit is set for the child
+     * and nothing needs counting.
+     */
+    suspend fun recordReelsSeconds(
+        settings: ReelsSettings,
+        childId: String,
+        seconds: Int
+    ): Int {
+        val limit = settings.limit(childId)
+        if (limit <= 0) return -1
+        settings.addSeconds(childId, seconds)
+        val total = settings.secondsToday(childId)
+        return estimatedReelsWatched(total)
+    }
+
+    /**
+     * Pure caption check, for a future caption reader: true when the
+     * caption contains any blocked keyword, ignoring case. A caption
+     * is allowed only when educationalOnly is false, or when it
+     * contains one of the learning words. No live captions exist in
+     * this build, so nothing calls this with real captions yet.
+     */
+    fun keywordMatches(caption: String, blockedKeywords: List<String>): Boolean {
+        if (blockedKeywords.isEmpty()) return false
+        val text = caption.lowercase()
+        return blockedKeywords.any { keyword ->
+            val clean = keyword.trim().lowercase()
+            clean.isNotEmpty() && text.contains(clean)
+        }
+    }
+
+    fun isEducationalCaption(caption: String): Boolean {
+        val text = caption.lowercase()
+        return listOf("learn", "education", "educational", "study", "science", "math", "history", "language")
+            .any { text.contains(it) }
+    }
+}

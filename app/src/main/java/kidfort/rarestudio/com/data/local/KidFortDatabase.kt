@@ -67,8 +67,14 @@ interface AppRuleDao {
     @Query("SELECT * FROM app_rules WHERE childId = :childId")
     fun observeRules(childId: String): Flow<List<AppRule>>
 
+    @Query("SELECT * FROM app_rules WHERE packageName = :packageName")
+    suspend fun getRule(packageName: String): AppRule?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(rule: AppRule)
+
+    @Query("DELETE FROM app_rules WHERE packageName = :packageName")
+    suspend fun deleteRule(packageName: String)
 }
 
 @Dao

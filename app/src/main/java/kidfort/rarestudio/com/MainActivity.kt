@@ -1,5 +1,6 @@
 package kidfort.rarestudio.com
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -61,6 +62,7 @@ import kidfort.rarestudio.com.ui.screens.AlertsScreen
 import kidfort.rarestudio.com.ui.screens.AppsScreen
 import kidfort.rarestudio.com.ui.screens.AuthScreen
 import kidfort.rarestudio.com.ui.screens.ChildHomeScreen
+import kidfort.rarestudio.com.ui.screens.ChildrenScreen
 import kidfort.rarestudio.com.ui.screens.HomeScreen
 import kidfort.rarestudio.com.ui.screens.LocationScreen
 import kidfort.rarestudio.com.ui.screens.MaintenanceScreen
@@ -70,11 +72,15 @@ import kidfort.rarestudio.com.ui.screens.PairingScreen
 import kidfort.rarestudio.com.ui.screens.PermissionChecklistScreen
 import kidfort.rarestudio.com.ui.screens.PinSetupScreen
 import kidfort.rarestudio.com.ui.screens.PinUnlockScreen
+import kidfort.rarestudio.com.ui.screens.PrivacyPolicyScreen
 import kidfort.rarestudio.com.ui.screens.ProfileScreen
+import kidfort.rarestudio.com.ui.screens.ReelsScreen
 import kidfort.rarestudio.com.ui.screens.ScreenTimeScreen
 import kidfort.rarestudio.com.ui.screens.SettingsScreen
 import kidfort.rarestudio.com.ui.screens.SplashScreen
 import kidfort.rarestudio.com.ui.screens.SubscriptionScreen
+import kidfort.rarestudio.com.ui.screens.TermsScreen
+import kidfort.rarestudio.com.util.LocaleHelper
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
 import kidfort.rarestudio.com.ui.theme.KidFortThemePreference
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
@@ -93,6 +99,16 @@ import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
  * no telephony permissions in this build.
  */
 class MainActivity : FragmentActivity() {
+    /**
+     * Applies the stored app language before anything is created,
+     * so the first screen already shows the chosen language. The
+     * language is picked at the very start, on Onboarding, and can
+     * be changed again in Settings.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Milestone 2: enforcement must run even when the app is
@@ -323,7 +339,9 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                             else Screen.PinSetup.route
                         )
                     },
-                    onChild = { navController.navigate(Screen.Pairing.route) }
+                    onChild = { navController.navigate(Screen.Pairing.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) }
                 )
             }
             composable(Screen.Auth.route) {
@@ -428,7 +446,8 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onNavigate = { route -> navController.navigateToTab(route) },
                     onSettingsClick = { navController.navigate(Screen.Settings.route) },
                     onProfileClick = { navController.navigate(Screen.Profile.route) },
-                    onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    onChildrenClick = { navController.navigate(Screen.Children.route) },
+                    onReelsClick = { navController.navigate(Screen.Reels.route) },
                     themePreference = state.themePreference,
                     onThemePreferenceChange = { viewModel.setThemePreference(it) }
                 )
@@ -452,6 +471,22 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                 )
             }
             composable(Screen.Subscription.route) { SubscriptionScreen(viewModel) }
+            composable(Screen.Children.route) {
+                ChildrenScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.navigateUp() },
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
+                )
+            }
+            composable(Screen.Reels.route) {
+                ReelsScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
+            }
+            composable(Screen.PrivacyPolicy.route) {
+                PrivacyPolicyScreen(onBack = { navController.navigateUp() })
+            }
+            composable(Screen.Terms.route) {
+                TermsScreen(onBack = { navController.navigateUp() })
+            }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     backendUrl = backendUrl,
@@ -459,6 +494,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onDeleteAccount = { /* Milestone 2: backend deletion request plus local deletion. */ },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    onOpenChildren = { navController.navigate(Screen.Children.route) },
+                    onOpenReels = { navController.navigate(Screen.Reels.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) },
                     onOpenProfile = { navController.navigate(Screen.Profile.route) },
                     parentName = state.parentName,
                     parentEmail = state.parentEmail,

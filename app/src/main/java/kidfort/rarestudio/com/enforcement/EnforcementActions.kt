@@ -26,6 +26,7 @@ object EnforcementActions {
         "BEDTIME" -> "It is bedtime. Apps are off until morning."
         "SCHOOL" -> "School hours. Only approved learning apps may open."
         "STUDY" -> "Study mode is on. Only your study apps may open."
+        "REELS_LIMIT" -> "The reels limit for today is reached. Ask your parent for a task to unlock more reels."
         else -> "This app is blocked by your parent."
     }
 

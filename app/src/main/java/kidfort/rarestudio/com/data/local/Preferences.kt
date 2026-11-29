@@ -24,11 +24,15 @@ class KidFortPreferences(private val context: Context) {
         val BIOMETRIC_UNLOCK_ENABLED = booleanPreferencesKey("biometric_unlock_enabled")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
-        val LANGUAGE = stringPreferencesKey("language") // en or ur
+        val LANGUAGE = stringPreferencesKey("language") // en, ur, ar, es, fr or hi
         val THEME = stringPreferencesKey("theme") // dark, light or system
         val MAINTENANCE_MODE = booleanPreferencesKey("maintenance_mode")
         val PARENT_NAME = stringPreferencesKey("parent_name")
         val PARENT_EMAIL = stringPreferencesKey("parent_email")
+        // Update source: the owner publishes an update.json file
+        // next to the APK. Empty until the owner sets it, so the
+        // app never checks an invented URL.
+        val UPDATE_URL = stringPreferencesKey("update_url")
         // Enforcement state, read by the watch service and the
         // worker as well as the UI, so a rule set in the UI is
         // enforced in the background too (Milestone 2).
@@ -50,8 +54,8 @@ class KidFortPreferences(private val context: Context) {
     val biometricUnlockEnabled: Flow<Boolean> = context.dataStore.data.map { it[BIOMETRIC_UNLOCK_ENABLED] ?: false }
     val backendUrl: Flow<String?> = context.dataStore.data.map { it[BACKEND_URL] }
     val language: Flow<String> = context.dataStore.data.map { it[LANGUAGE] ?: "en" }
-    /** Theme preference, "dark" by default (RareVid style). */
-    val themePreference: Flow<String> = context.dataStore.data.map { it[THEME] ?: "dark" }
+    /** Theme preference, "light" by default: the default theme is white, and the parent can switch to dark in Settings or from Home. */
+    val themePreference: Flow<String> = context.dataStore.data.map { it[THEME] ?: "light" }
     /** Maintenance mode preview flag, false by default. When true the app shows the Maintenance screen. */
     val maintenanceMode: Flow<Boolean> = context.dataStore.data.map { it[MAINTENANCE_MODE] ?: false }
     /** Parent profile name and email, shown on the Profile screen. Empty until set. */
@@ -70,6 +74,9 @@ class KidFortPreferences(private val context: Context) {
         it[STUDY_PACKAGES].orEmpty().split(",").filter { pkg -> pkg.isNotBlank() }.toSet()
     }
 
+    /** Update source URL, empty until the owner sets it in Settings. */
+    val updateUrl: Flow<String> = context.dataStore.data.map { it[UPDATE_URL] ?: "" }
+    suspend fun setUpdateUrl(url: String) { context.dataStore.edit { it[UPDATE_URL] = url } }
     suspend fun setMode(mode: String) { context.dataStore.edit { it[MODE] = mode } }
     suspend fun setBackendUrl(url: String) { context.dataStore.edit { it[BACKEND_URL] = url } }
     suspend fun setLanguage(code: String) { context.dataStore.edit { it[LANGUAGE] = code } }

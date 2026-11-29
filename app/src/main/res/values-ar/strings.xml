@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Arabic. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">الرئيسية</string>
+    <string name="screen_time">وقت الشاشة</string>
+    <string name="apps">التطبيقات</string>
+    <string name="location">الموقع</string>
+    <string name="alerts">التنبيهات</string>
+    <string name="settings">الإعدادات</string>
+    <string name="time_remaining">الوقت المتبقي</string>
+    <string name="lock_now">قفل الآن</string>
+    <string name="pause_internet">إيقاف الإنترنت مؤقتا</string>
+    <string name="resume_internet">استئناف الإنترنت</string>
+    <string name="sos">المساعدة: أحتاج إلى مساعدة</string>
+    <string name="local_only">الوضع المحلي فقط</string>
+    <string name="protected_on">KidFort يعمل</string>
+    <string name="blocked_app">هذا التطبيق محظور</string>
+    <string name="no_alerts">لا توجد تنبيهات بعد.</string>
+    <string name="no_zones">لا توجد مناطق آمنة بعد.</string>
+    <string name="children">الأطفال</string>
+    <string name="reels">المقاطع القصيرة</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="terms">الشروط والأحكام</string>
+    <string name="language">اللغة</string>
+    <string name="choose_language">اختر لغتك</string>
+    <string name="subscription">الاشتراك</string>
+    <string name="app_updates">تحديثات التطبيق</string>
+    <string name="check_for_updates">التحقق من وجود تحديثات</string>
+</resources>

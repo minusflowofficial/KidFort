@@ -3,6 +3,7 @@ package kidfort.rarestudio.com.enforcement
 import android.content.Context
 import kidfort.rarestudio.com.data.local.KidFortDatabase
 import kidfort.rarestudio.com.data.local.KidFortPreferences
+import kidfort.rarestudio.com.data.local.ReelsSettings
 import kidfort.rarestudio.com.util.Modes
 import kidfort.rarestudio.com.util.ScreenTime
 import kotlinx.coroutines.flow.first
@@ -40,12 +41,16 @@ data class EnforcementSnapshot(
     val schoolEnd: String,
     val studyEnabled: Boolean,
     val allowedPackages: Set<String>,
-    val studyPackages: Set<String>
+    val studyPackages: Set<String>,
+    /** Reels limit for the selected child, 0 means no limit. Seconds and bonus are today. */
+    val reelsLimit: Int,
+    val reelsSecondsToday: Int,
+    val reelsBonusToday: Int
 ) {
     /** True when any rule exists that could block something. */
     fun hasAnyRule(): Boolean =
         blockedPackages.isNotEmpty() || perAppLimits.isNotEmpty() ||
-            bedtimeEnabled || schoolEnabled || studyEnabled
+            bedtimeEnabled || schoolEnabled || studyEnabled || reelsLimit > 0
 
     /**
      * The reason [packageName] may not open right now, or null when
@@ -57,6 +62,13 @@ data class EnforcementSnapshot(
         if (packageName.startsWith("kidfort.rarestudio.com")) return null
         if (packageName == "com.android.systemui") return null
         if (packageName in blockedPackages) return "BLOCKED_APP"
+        // Reels limit: when the estimated reels watched today reached
+        // the parent-set limit, the reels apps are blocked like any
+        // other blocked app. The count is an estimate from foreground
+        // time, see ReelsGate, and the block screen says so.
+        if (ReelsGate.isReelsApp(packageName) &&
+            ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday)
+        ) return "REELS_LIMIT"
         val limit = perAppLimits[packageName]
         if (Modes.isAppAtLimit(limit, usedMinutesByPackage[packageName] ?: 0)) return "APP_LIMIT"
         if (schoolEnabled && Modes.isSchoolTimeNow(nowMinutes, schoolStart, schoolEnd) &&
@@ -83,6 +95,10 @@ object EnforcementRules {
         val usage = try {
             UsageStatsHelper(context.applicationContext).todayUsage()
         } catch (e: Exception) { emptyList() }
+        val reels = ReelsSettings(context.applicationContext)
+        val reelsLimit = try { reels.limit(child.id) } catch (e: Exception) { 0 }
+        val reelsSecondsToday = try { reels.secondsToday(child.id) } catch (e: Exception) { 0 }
+        val reelsBonusToday = try { reels.bonusToday(child.id) } catch (e: Exception) { 0 }
         return EnforcementSnapshot(
             childId = child.id,
             blockedPackages = rules.filter { it.blocked }.map { it.packageName }.toSet(),
@@ -101,7 +117,10 @@ object EnforcementRules {
             schoolEnd = child.schoolEnd,
             studyEnabled = prefs.studyModeEnabled.first(),
             allowedPackages = prefs.allowedLearningPackages.first(),
-            studyPackages = prefs.studyPackages.first()
+            studyPackages = prefs.studyPackages.first(),
+            reelsLimit = reelsLimit,
+            reelsSecondsToday = reelsSecondsToday,
+            reelsBonusToday = reelsBonusToday
         )
     }
 

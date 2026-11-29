@@ -21,10 +21,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.data.local.DistributionTrack
+import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.data.local.VisibilityPolicy
 import kidfort.rarestudio.com.data.repository.IdVerificationStatus
 import kidfort.rarestudio.com.data.repository.ParentRegistrationPolicy
@@ -43,6 +47,9 @@ import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import kidfort.rarestudio.com.util.AppUpdate
+import kidfort.rarestudio.com.util.UpdateCheckResult
+import kotlinx.coroutines.launch
 
 /**
  * Settings and parent registration.
@@ -61,6 +68,10 @@ fun SettingsScreen(
     onDeleteAccount: () -> Unit,
     onOpenSubscription: () -> Unit = {},
     onAddChild: () -> Unit = {},
+    onOpenChildren: () -> Unit = {},
+    onOpenReels: () -> Unit = {},
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onOpenTerms: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     parentName: String = "",
     parentEmail: String = "",
@@ -127,11 +138,37 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
+                Text("Language", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                LanguagePicker()
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
                 Text("Children", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Add a child to protect this phone with. Each child gets a pairing code and a QR code to pair the child phone.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text("Children live on their own screen. Add a child, select the child the rules apply to, and see the pairing code and QR code there.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(text = "Add Child", onClick = onAddChild)
+                GradientButton(text = "Open Children", onClick = onOpenChildren)
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Reels", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("Set how many reels the selected child may watch, assign tasks that unlock more reels, and set keyword filters for TikTok, Facebook and YouTube.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                GradientButton(text = "Open Reels", onClick = onOpenReels)
+            }
+            Spacer(Modifier.height(16.dp))
+            AppUpdateSection()
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                Text("Privacy and Terms", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("The full Privacy Policy and Terms and Conditions live inside the app, so you can read them without a website.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                GradientButton(text = "Privacy Policy", onClick = onOpenPrivacyPolicy)
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(text = "Terms and Conditions", onClick = onOpenTerms)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
@@ -178,7 +215,7 @@ fun SettingsScreen(
             GlassCard {
                 Text("Theme", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Dark is the RareVid black look. Light is the bright canvas. System follows your phone. The change applies at once.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text("Light is the default. Dark is the RareVid black look. System follows your phone. The change applies at once.", style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 Spacer(Modifier.height(12.dp))
                 ThemeOptionRow(
                     title = "Dark",
@@ -287,6 +324,126 @@ fun SettingsScreen(
                 Text(message!!, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** App updates for the Direct APK track. KidFort is installed from
+ * an APK, not from Play, so there is no Play in-app update. The
+ * owner publishes an update.json file next to the APK and sets its
+ * address here. The app shows the installed version, checks that
+ * file when the parent asks, and when a newer version exists it
+ * shows the new version and a Download button. Downloading opens
+ * the link in the browser and Android's own installer shows the
+ * install screen, so an update is never installed silently over the
+ * old version without the parent seeing it. Until the owner sets
+ * an update source, the check reports that no source is set. */
+@Composable
+private fun AppUpdateSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { KidFortPreferences(context.applicationContext) }
+    val updateUrl by prefs.updateUrl.collectAsState(initial = "")
+    val installed = remember { AppUpdate.installedVersion(context.applicationContext) }
+    var urlText by remember { mutableStateOf("") }
+    var loaded by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var savedNote by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(updateUrl) {
+        if (!loaded) {
+            urlText = updateUrl
+            loaded = true
+        }
+    }
+    GlassCard {
+        Text("App updates", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Installed version: ${installed.versionName} (code ${installed.versionCode}). " +
+                "KidFort is installed from an APK, not from Google Play. A new version is downloaded as a new APK, " +
+                "and Android shows the install screen first. Nothing is installed silently.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = urlText, onValueChange = { urlText = it },
+            label = { Text("Update source URL, set by the owner") }, singleLine = true,
+            shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(12.dp))
+        GradientButton(
+            text = "Save update source",
+            onClick = {
+                scope.launch {
+                    prefs.setUpdateUrl(urlText.trim())
+                    savedNote = "Update source saved."
+                }
+            }
+        )
+        if (savedNote != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(savedNote!!, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlineButton(
+            text = if (checking) "Checking for updates..." else "Check for updates",
+            onClick = {
+                if (checking) return@OutlineButton
+                checking = true
+                scope.launch {
+                    result = AppUpdate.checkForUpdate(context.applicationContext, urlText.trim())
+                    checking = false
+                }
+            }
+        )
+        when (val checked = result) {
+            null -> Unit
+            is UpdateCheckResult.NoSource -> {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "No update source is set yet. Ask the owner to set the update file address above.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            is UpdateCheckResult.UpToDate -> {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "You have the newest version: ${checked.installedVersionName}.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            is UpdateCheckResult.Available -> {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "A new version is available: ${checked.latest.versionName}. You have ${checked.installedVersionName}.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (checked.latest.notes.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(checked.latest.notes, style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(12.dp))
+                GradientButton(
+                    text = "Download version ${checked.latest.versionName}",
+                    onClick = { AppUpdate.openDownload(context, checked.latest.downloadUrl) }
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "The download opens in your browser. Android shows the install screen before anything is installed.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            is UpdateCheckResult.Failed -> {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Update check failed: ${checked.message} Nothing was changed.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }

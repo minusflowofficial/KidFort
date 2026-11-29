@@ -75,11 +75,26 @@ class ForegroundWatchService : Service() {
 
     private suspend fun checkForegroundApp() {
         val rules = EnforcementRules.load(this) ?: return
-        if (!rules.hasAnyRule()) return
         val foreground = try {
             UsageStatsHelper(this).foregroundPackage()
         } catch (e: Exception) { null } ?: return
         if (foreground.startsWith("kidfort.rarestudio.com")) return
+        // Reels counting: every poll while a reels app is in the
+        // foreground adds the poll interval to today's reels time,
+        // but only when a reels limit is set for this child. The
+        // count is an estimate from foreground time, see ReelsGate.
+        // The seconds recorded here are picked up by the next poll's
+        // snapshot, so blocking lags at most one poll, 3 seconds.
+        if (ReelsGate.isReelsApp(foreground)) {
+            try {
+                ReelsGate.recordReelsSeconds(
+                    kidfort.rarestudio.com.data.local.ReelsSettings(applicationContext),
+                    rules.childId,
+                    (POLL_MILLIS / 1000).toInt()
+                )
+            } catch (e: Exception) { /* Counting must never crash the watch. */ }
+        }
+        if (!rules.hasAnyRule()) return
         val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes()) ?: return
         val appName = try {
             packageManager.getApplicationLabel(

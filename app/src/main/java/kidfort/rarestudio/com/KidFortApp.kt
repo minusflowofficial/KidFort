@@ -1,8 +1,16 @@
 package kidfort.rarestudio.com
 
 import android.app.Application
+import android.net.VpnService
 import androidx.work.Configuration
 import androidx.work.WorkManager
+import kidfort.rarestudio.com.data.local.KidFortPreferences
+import kidfort.rarestudio.com.enforcement.KidFortVpnService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Application entry point.
@@ -31,5 +39,21 @@ class KidFortApp : Application(), Configuration.Provider {
                 request
             )
         } catch (e: Exception) { /* Worker enqueue failed: BootReceiver retries on the next boot. */ }
+        // Restore a persisted internet pause. The VPN service dies
+        // with the app process, but the paused flag survives in
+        // DataStore. Without this, reopening the app showed
+        // "paused" while the internet worked again. Only restarts
+        // when VPN consent was already granted (prepare returns
+        // null); consent itself is never granted silently here.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val prefs = KidFortPreferences(applicationContext)
+                if (prefs.internetPaused.first()) {
+                    if (VpnService.prepare(applicationContext) == null) {
+                        KidFortVpnService.start(applicationContext, paused = true)
+                    }
+                }
+            } catch (e: Exception) { /* Pause stays off until the parent taps it again. */ }
+        }
     }
 }

@@ -19,4 +19,13 @@
     <string name="blocked_app">This app is blocked</string>
     <string name="no_alerts">No alerts yet.</string>
     <string name="no_zones">No safe zones yet.</string>
+    <string name="children">Children</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms">Terms and Conditions</string>
+    <string name="language">Language</string>
+    <string name="choose_language">Choose your language</string>
+    <string name="subscription">Subscription</string>
+    <string name="app_updates">App updates</string>
+    <string name="check_for_updates">Check for updates</string>
 </resources>

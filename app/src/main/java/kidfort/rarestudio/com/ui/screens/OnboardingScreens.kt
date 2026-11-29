@@ -264,7 +264,13 @@ private fun OrDivider() {
  * feature grid and GlassCard mode-choice layout are gone.
  */
 @Composable
-fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild: () -> Unit) {
+fun OnboardingScreen(
+    viewModel: KidFortViewModel,
+    onParent: () -> Unit,
+    onChild: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onOpenTerms: () -> Unit = {}
+) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     Column(
@@ -305,6 +311,12 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
         Spacer(Modifier.height(32.dp))
         AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
             Column {
+                // Language first: pick a language before choosing a
+                // mode, so any user can explore the whole app in
+                // their language. Only the shared strings are
+                // translated for every language; the picker says so.
+                LanguagePicker()
+                Spacer(Modifier.height(24.dp))
                 GradientButton(
                     text = "Parent Mode",
                     onClick = { viewModel.setMode("parent"); onParent() },
@@ -324,6 +336,24 @@ fun OnboardingScreen(viewModel: KidFortViewModel, onParent: () -> Unit, onChild:
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KidFortSecondaryButton(
+                        text = "Privacy Policy",
+                        onClick = onOpenPrivacyPolicy,
+                        modifier = Modifier.weight(1f),
+                        heightDp = 48
+                    )
+                    KidFortSecondaryButton(
+                        text = "Terms",
+                        onClick = onOpenTerms,
+                        modifier = Modifier.weight(1f),
+                        heightDp = 48
+                    )
+                }
             }
         }
         Spacer(Modifier.height(48.dp))

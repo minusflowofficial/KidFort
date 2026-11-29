@@ -1,0 +1,199 @@
+package kidfort.rarestudio.com.data.local
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+private val Context.reelsDataStore by preferencesDataStore(name = "kidfort_reels")
+
+/**
+ * Reels control settings, stored per child in DataStore.
+ *
+ * Honest scope, read this before assuming what the numbers mean:
+ * TikTok, Facebook and YouTube do not tell KidFort how many
+ * individual reels a child watched. The count here is an estimate:
+ * every 30 seconds the child spends in a reels app counts as one
+ * reel watched (see ReelsGate.SECONDS_PER_REEL). The screen says
+ * "estimated" next to the count, so the parent is never told an
+ * exact reel count the app cannot know. Exact per-reel counting
+ * would need an AccessibilityService reading the screen inside
+ * those apps, which is not in this build and carries Play policy
+ * risk for a parental control app. The same limit applies to
+ * caption filtering below: KidFort cannot read captions inside
+ * third-party apps, so keyword filters are stored and matched by a
+ * pure function ready for a future caption reader, but they do not
+ * hide individual reels today. What IS enforced today is the reels
+ * limit itself: when the estimated count reaches the parent-set
+ * limit, the reels apps are blocked through the same enforcement
+ * path as any other blocked app.
+ */
+enum class ReelsPlatform(val id: String, val label: String, val packageNames: List<String>) {
+    TIKTOK("tiktok", "TikTok", listOf("com.zhiliaoapp.musically")),
+    FACEBOOK("facebook", "Facebook", listOf("com.facebook.katana")),
+    YOUTUBE("youtube", "YouTube", listOf("com.google.android.youtube"));
+
+    companion object {
+        fun forPackage(packageName: String): ReelsPlatform? =
+            entries.firstOrNull { it.packageNames.contains(packageName) }
+
+        fun isReelsApp(packageName: String): Boolean = forPackage(packageName) != null
+
+        fun allPackages(): Set<String> = entries.flatMap { it.packageNames }.toSet()
+    }
+}
+
+data class ReelsTask(val id: String, val title: String, val done: Boolean)
+
+/** Keyword filter for one platform, plus the shared global list. */
+data class ReelsFilter(
+    val platformId: String,
+    val blockedKeywords: List<String>,
+    val educationalOnly: Boolean
+)
+
+class ReelsSettings(private val context: Context) {
+    companion object {
+        fun todayDate(): String =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+        private fun limitKey(childId: String) = intPreferencesKey("reels_limit_$childId")
+        private fun secondsKey(childId: String, date: String) =
+            intPreferencesKey("reels_seconds_${childId}_$date")
+        private fun bonusKey(childId: String, date: String) =
+            intPreferencesKey("reels_bonus_${childId}_$date")
+        private fun tasksKey(childId: String) = stringPreferencesKey("reels_tasks_$childId")
+        private fun globalKeywordsKey() = stringPreferencesKey("reels_keywords_global")
+        private fun platformKeywordsKey(platformId: String) =
+            stringPreferencesKey("reels_keywords_$platformId")
+        private fun educationalOnlyKey(platformId: String) =
+            booleanPreferencesKey("reels_educational_only_$platformId")
+
+        /** Encodes tasks as one line each: id|title|done. Titles keep their text, pipes are stripped. */
+        fun encodeTasks(tasks: List<ReelsTask>): String =
+            tasks.joinToString("\n") { "${it.id}|${it.title.replace("|", " ").replace("\n", " ")}|${it.done}" }
+
+        fun decodeTasks(raw: String): List<ReelsTask> =
+            raw.lines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val parts = line.split("|")
+                if (parts.size >= 3) ReelsTask(parts[0], parts[1], parts[2].toBooleanStrictOrNull() ?: false)
+                else null
+            }
+    }
+
+    /** Reels limit for this child, 0 means no limit is set and reels are not limited. */
+    val limitFlow: (String) -> Flow<Int> = { childId ->
+        context.reelsDataStore.data.map { it[limitKey(childId)] ?: 0 }
+    }
+
+    suspend fun limit(childId: String): Int =
+        context.reelsDataStore.data.map { it[limitKey(childId)] ?: 0 }.first()
+
+    suspend fun setLimit(childId: String, count: Int) {
+        val value = count.coerceIn(0, 1000)
+        context.reelsDataStore.edit { it[limitKey(childId)] = value }
+    }
+
+    /** Foreground seconds spent in reels apps today, for the estimate. */
+    suspend fun secondsToday(childId: String, date: String = todayDate()): Int =
+        context.reelsDataStore.data.map { it[secondsKey(childId, date)] ?: 0 }.first()
+
+    suspend fun addSeconds(childId: String, seconds: Int, date: String = todayDate()) {
+        if (seconds <= 0) return
+        context.reelsDataStore.edit {
+            val key = secondsKey(childId, date)
+            it[key] = (it[key] ?: 0) + seconds
+        }
+    }
+
+    /** Bonus reels granted by completed tasks today. */
+    suspend fun bonusToday(childId: String, date: String = todayDate()): Int =
+        context.reelsDataStore.data.map { it[bonusKey(childId, date)] ?: 0 }.first()
+
+    suspend fun addBonus(childId: String, bonus: Int, date: String = todayDate()) {
+        if (bonus <= 0) return
+        context.reelsDataStore.edit {
+            val key = bonusKey(childId, date)
+            it[key] = (it[key] ?: 0) + bonus
+        }
+    }
+
+    fun tasksFlow(childId: String): Flow<List<ReelsTask>> =
+        context.reelsDataStore.data.map { decodeTasks(it[tasksKey(childId)].orEmpty()) }
+
+    suspend fun tasks(childId: String): List<ReelsTask> = tasksFlow(childId).first()
+
+    /** Adds a task the parent assigns. A task grants reels only when the parent marks it done. */
+    suspend fun addTask(childId: String, title: String): ReelsTask? {
+        val clean = title.trim()
+        if (clean.isEmpty()) return null
+        val task = ReelsTask(UUID.randomUUID().toString(), clean, false)
+        val updated = tasks(childId) + task
+        context.reelsDataStore.edit { it[tasksKey(childId)] = encodeTasks(updated) }
+        return task
+    }
+
+    /**
+     * Marks a task done and grants the bonus reels for it. The bonus
+     * is 10 reels per completed task, shown on the screen, so the
+     * parent knows exactly what completing a task unlocks.
+     */
+    suspend fun completeTask(childId: String, taskId: String, bonusPerTask: Int = 10): Boolean {
+        val updated = tasks(childId).map {
+            if (it.id == taskId) it.copy(done = true) else it
+        }
+        val changed = updated.any { it.id == taskId && it.done } &&
+            tasks(childId).firstOrNull { it.id == taskId }?.done != true
+        if (!changed) return false
+        context.reelsDataStore.edit { it[tasksKey(childId)] = encodeTasks(updated) }
+        addBonus(childId, bonusPerTask)
+        return true
+    }
+
+    suspend fun deleteTask(childId: String, taskId: String) {
+        val updated = tasks(childId).filterNot { it.id == taskId }
+        context.reelsDataStore.edit { it[tasksKey(childId)] = encodeTasks(updated) }
+    }
+
+    /** Blocked keywords, comma separated. Empty means no keywords are blocked. */
+    fun globalKeywordsFlow(): Flow<List<String>> =
+        context.reelsDataStore.data.map {
+            it[globalKeywordsKey()].orEmpty().split(",").map { kw -> kw.trim() }.filter { kw -> kw.isNotBlank() }
+        }
+
+    suspend fun setGlobalKeywords(keywords: String) {
+        context.reelsDataStore.edit { it[globalKeywordsKey()] = keywords }
+    }
+
+    fun platformKeywordsFlow(platformId: String): Flow<List<String>> =
+        context.reelsDataStore.data.map {
+            it[platformKeywordsKey(platformId)].orEmpty().split(",").map { kw -> kw.trim() }.filter { kw -> kw.isNotBlank() }
+        }
+
+    suspend fun setPlatformKeywords(platformId: String, keywords: String) {
+        context.reelsDataStore.edit { it[platformKeywordsKey(platformId)] = keywords }
+    }
+
+    fun educationalOnlyFlow(platformId: String): Flow<Boolean> =
+        context.reelsDataStore.data.map { it[educationalOnlyKey(platformId)] ?: false }
+
+    suspend fun setEducationalOnly(platformId: String, enabled: Boolean) {
+        context.reelsDataStore.edit { it[educationalOnlyKey(platformId)] = enabled }
+    }
+
+    suspend fun filterFor(platformId: String): ReelsFilter {
+        val global = globalKeywordsFlow().first()
+        val platform = platformKeywordsFlow(platformId).first()
+        val educationalOnly = educationalOnlyFlow(platformId).first()
+        return ReelsFilter(platformId, (global + platform).distinct(), educationalOnly)
+    }
+}
