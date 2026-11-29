@@ -38,6 +38,11 @@ class KidFortPreferences(private val context: Context) {
         // worker as well as the UI, so a rule set in the UI is
         // enforced in the background too (Milestone 2).
         val INTERNET_PAUSED = booleanPreferencesKey("internet_paused")
+        /** Master protection switch, on by default. The red
+         * "Protection is ON" card on Home toggles it. When off,
+         * EnforcementRules.load returns no rules, so the watch
+         * service blocks nothing until the parent turns it on. */
+        val PROTECTION_ENABLED = booleanPreferencesKey("protection_enabled")
         val BEDTIME_ENABLED = booleanPreferencesKey("bedtime_enabled")
         val SCHOOL_MODE_ENABLED = booleanPreferencesKey("school_mode_enabled")
         val STUDY_MODE_ENABLED = booleanPreferencesKey("study_mode_enabled")
@@ -70,6 +75,8 @@ class KidFortPreferences(private val context: Context) {
     val parentEmail: Flow<String> = context.dataStore.data.map { it[PARENT_EMAIL] ?: "" }
     /** Internet pause, persisted so the Home toggle survives a restart (Milestone 2). */
     val internetPaused: Flow<Boolean> = context.dataStore.data.map { it[INTERNET_PAUSED] ?: false }
+    /** Master protection switch, on by default. */
+    val protectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[PROTECTION_ENABLED] ?: true }
     /** Bedtime switch, on by default to match the UI starting state. */
     val bedtimeEnabled: Flow<Boolean> = context.dataStore.data.map { it[BEDTIME_ENABLED] ?: true }
     val schoolModeEnabled: Flow<Boolean> = context.dataStore.data.map { it[SCHOOL_MODE_ENABLED] ?: false }
@@ -103,6 +110,7 @@ class KidFortPreferences(private val context: Context) {
     suspend fun setParentName(name: String) { context.dataStore.edit { it[PARENT_NAME] = name } }
     suspend fun setParentEmail(email: String) { context.dataStore.edit { it[PARENT_EMAIL] = email } }
     suspend fun setInternetPaused(paused: Boolean) { context.dataStore.edit { it[INTERNET_PAUSED] = paused } }
+    suspend fun setProtectionEnabled(enabled: Boolean) { context.dataStore.edit { it[PROTECTION_ENABLED] = enabled } }
     suspend fun setBedtimeEnabled(enabled: Boolean) { context.dataStore.edit { it[BEDTIME_ENABLED] = enabled } }
     suspend fun setSchoolModeEnabled(enabled: Boolean) { context.dataStore.edit { it[SCHOOL_MODE_ENABLED] = enabled } }
     suspend fun setStudyModeEnabled(enabled: Boolean) { context.dataStore.edit { it[STUDY_MODE_ENABLED] = enabled } }

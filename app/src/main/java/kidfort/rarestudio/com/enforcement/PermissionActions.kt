@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import kidfort.rarestudio.com.R
 
 /**
  * Permission actions: every permission row in the setup checklist and in

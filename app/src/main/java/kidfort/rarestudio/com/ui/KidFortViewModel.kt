@@ -88,6 +88,9 @@ data class KidFortUiState(
     val alerts: List<AlertEntity> = emptyList(),
     val zones: List<ZoneUi> = emptyList(),
     val internetPaused: Boolean = false,
+    /** Master protection switch from the red Home card. On by
+     * default; when off, no rule is enforced. */
+    val protectionEnabled: Boolean = true,
     val isLocked: Boolean = false,
     /** Shown when Lock Now could not lock, for example Device Admin is off. Null when no error. */
     val lockError: String? = null,
@@ -241,6 +244,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.internetPaused.collect { paused ->
                 _state.update { it.copy(internetPaused = paused) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.protectionEnabled.collect { enabled ->
+                _state.update { it.copy(protectionEnabled = enabled) }
             }
         }
         viewModelScope.launch {
@@ -706,6 +714,14 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun setBedtimeEnabled(enabled: Boolean) {
         _state.update { it.copy(bedtimeEnabled = enabled) }
         viewModelScope.launch { prefs.setBedtimeEnabled(enabled) }
+    }
+
+    /** Master protection switch: persisted, and the watch service
+     * reads the same flag, so turning protection off really stops
+     * enforcement until the parent turns it back on. */
+    fun setProtectionEnabled(enabled: Boolean) {
+        _state.update { it.copy(protectionEnabled = enabled) }
+        viewModelScope.launch { prefs.setProtectionEnabled(enabled) }
     }
     fun setSchoolModeEnabled(enabled: Boolean) {
         _state.update { it.copy(schoolModeEnabled = enabled) }

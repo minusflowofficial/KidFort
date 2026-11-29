@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -483,7 +484,7 @@ private fun WelcomeIllustration() {
         Box(
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 12.dp)
         ) {
-            ShieldIcon(sizeDp = 64, cornerDp = 20)
+            ShieldIcon(sizeDp = 64)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)

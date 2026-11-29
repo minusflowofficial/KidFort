@@ -75,7 +75,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kidfort.rarestudio.com.ui.InstalledAppUi
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.LocationTrackingService
 import kidfort.rarestudio.com.enforcement.PermissionActions
@@ -91,6 +94,7 @@ import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.OutlineButton
+import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
@@ -327,7 +331,7 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.width(4.dp))
-            ShieldIcon(sizeDp = 32, cornerDp = 8)
+            ShieldIcon(sizeDp = 32)
             Spacer(Modifier.width(8.dp))
             Text(
                 stringResource(R.string.app_name),

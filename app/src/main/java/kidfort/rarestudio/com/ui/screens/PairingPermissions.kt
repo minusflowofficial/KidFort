@@ -1,5 +1,20 @@
 package kidfort.rarestudio.com.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -45,9 +60,10 @@ import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.onboardingGradientBrush
 import kidfort.rarestudio.com.ui.components.GradientButton
-import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
+import kidfort.rarestudio.com.ui.components.ShieldIcon
+import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.PairingCode
 import kidfort.rarestudio.com.util.QrCode
@@ -115,7 +131,8 @@ fun PermissionChecklistScreen(
     items: List<PermissionItem>,
     onOpenSettings: (String) -> Unit,
     onContinue: () -> Unit,
-    onSkip: () -> Unit = {}
+    onSkip: () -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -150,68 +167,121 @@ fun PermissionChecklistScreen(
             .background(onboardingGradientBrush())
             .verticalScroll(rememberScrollState())
     ) {
-        KidFortTopBar(title = stringResource(R.string.set_up_protection))
+        KidFortTopBar(title = stringResource(R.string.set_up_protection), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.protection_does_nothing_when_permissions_are), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            Spacer(Modifier.height(16.dp))
-            // Item 16: a progress header, so the parent sees at a
-            // glance how many of the 8 permissions are granted and
-            // which ones are still missing.
-            val grantedCount = keys.count { PermissionActions.isGranted(context, it) }
-            Text(
-                stringResource(R.string.permissions_granted_0_of_1, grantedCount, keys.size),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.grant_each_permission_below_tap_open_settings),
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalKidFortColors.current.textMuted
-            )
+            // Item 24 (showcase): title row with the red shield
+            // at the top right, and the subtitle under the title.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    stringResource(R.string.grant_a_few_permissions),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(12.dp))
+                ShieldIcon(sizeDp = 64)
+            }
             Spacer(Modifier.height(16.dp))
             for (key in keys) {
                 // Live status, re-read from the system on every
-                // "Check again" tap. Never a stored flag.
+                // "Check again" tap and every return to this screen.
+                // Never a stored flag.
                 val granted = remember(key, refreshTick) { PermissionActions.isGranted(context, key) }
-                KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                    Text(key.title, style = MaterialTheme.typography.titleMedium)
-                    Text(key.why, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                    Spacer(Modifier.height(8.dp))
-                    KidFortFilterChip(
-                        label = if (granted) stringResource(R.string.granted) else stringResource(R.string.not_granted_yet),
-                        selected = granted,
-                        onClick = { refreshTick++ }
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GradientButton(
-                            text = stringResource(R.string.open_settings),
-                            onClick = {
-                                PermissionActions.openSettings(context, key)
-                                onOpenSettings(key.title)
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlineButton(
-                            text = stringResource(R.string.check_again),
-                            onClick = { refreshTick++ },
-                            modifier = Modifier.weight(1f)
-                        )
+                // Item 24 (showcase): one row per permission, red
+                // icon in a light red square on the left, title and
+                // reason in the middle, a red filled check circle
+                // when granted and an empty circle when not. The
+                // whole row opens the Android settings screen for
+                // that permission; there is no separate button.
+                KidFortCard(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    onClick = {
+                        PermissionActions.openSettings(context, key)
+                        onOpenSettings(key.title)
                     }
-                    if (key == PermissionKey.VPN && granted) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.vpn_consent_is_already_granted_on_this_phone), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                    }
-                    // Item 20: on Android 13+ a sideloaded app
-                    // cannot be turned on in Accessibility until
-                    // "Allow restricted settings" is tapped in App
-                    // info. Show where to find it, under the row.
-                    val restrictedHint = remember(key, refreshTick) {
-                        PermissionActions.restrictedSettingsHint(context, key)
-                    }
-                    if (restrictedHint != null && !granted) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(restrictedHint, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(
+                                    KidFortRed.copy(alpha = 0.12f),
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = permissionIcon(key),
+                                contentDescription = null,
+                                tint = KidFortRed,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(key.title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                key.why,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
+                            if (key == PermissionKey.VPN && granted) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    stringResource(R.string.vpn_consent_is_already_granted_on_this_phone),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                            // Item 20: on Android 13+ a sideloaded
+                            // app cannot be turned on in
+                            // Accessibility until "Allow restricted
+                            // settings" is tapped in App info. Show
+                            // where to find it, under the row.
+                            val restrictedHint = remember(key, refreshTick) {
+                                PermissionActions.restrictedSettingsHint(context, key)
+                            }
+                            if (restrictedHint != null && !granted) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    restrictedHint,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        // Status circle: red with a white check when
+                        // granted, an empty outline circle when not.
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(
+                                    color = if (granted) KidFortRed
+                                    else androidx.compose.ui.graphics.Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .then(
+                                    if (granted) Modifier else Modifier.border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        shape = CircleShape
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (granted) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = stringResource(R.string.granted),
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -228,6 +298,21 @@ fun PermissionChecklistScreen(
             )
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** Red icon for each permission row, matching the showcase style. */
+@Composable
+private fun permissionIcon(key: PermissionKey): androidx.compose.ui.graphics.vector.ImageVector {
+    return when (key) {
+        PermissionKey.USAGE_ACCESS -> Icons.Filled.DateRange
+        PermissionKey.DEVICE_ADMIN -> Icons.Filled.Security
+        PermissionKey.VPN -> Icons.Filled.VpnKey
+        PermissionKey.LOCATION -> Icons.Filled.LocationOn
+        PermissionKey.NOTIFICATIONS -> Icons.Filled.Notifications
+        PermissionKey.BATTERY -> Icons.Filled.BatteryFull
+        PermissionKey.OVERLAY -> Icons.Filled.Layers
+        PermissionKey.ACCESSIBILITY -> Icons.Filled.Accessibility
     }
 }
 

@@ -105,7 +105,6 @@ fun SettingsScreen(
     onOpenMaintenance: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val context = LocalContext.current
     var backendExpanded by remember { mutableStateOf(false) }
     var updatesExpanded by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }

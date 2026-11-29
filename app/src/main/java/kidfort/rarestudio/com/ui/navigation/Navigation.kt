@@ -2,16 +2,14 @@ package kidfort.rarestudio.com.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.List
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
 import kidfort.rarestudio.com.R
@@ -51,7 +49,7 @@ fun NavHostController.navigateToTab(route: String) {
     }
 }
 
-/** All destinations. Parent bottom nav uses exactly 5 buttons. */
+/** All destinations. Parent bottom nav uses exactly 4 buttons (item 24 showcase). */
 sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object Onboarding : Screen("onboarding")
@@ -85,6 +83,9 @@ sealed class Screen(val route: String) {
     // Item 15: mode selection is its own screen after the language
     // screen, never a long scroll below it.
     data object ModeSelect : Screen("mode_select")
+    // Item 24 (showcase): language is its own screen after the
+    // Welcome screen. Flow: Welcome -> Language -> Mode Select.
+    data object Language : Screen("language")
     // Item 17: Controls and Live now live on their own screens, not
     // on Home. Home stays clean; these open from its Quick actions
     // menu and from Settings.
@@ -93,10 +94,15 @@ sealed class Screen(val route: String) {
 }
 
 /**
- * The 5 parent bottom-navigation buttons, in order.
- * RareVid style: outlined icon when inactive, filled icon when active.
- * `icon` is the filled icon, kept for backwards compatibility.
- * Labels are string resources so the bottom nav follows the selected language.
+ * Item 24 (showcase): the parent bottom navigation has exactly 4
+ * buttons, in order: Home, Children, Reports, Settings. Screen
+ * Time, Apps, Location and Alerts are no longer tabs: they open
+ * from the Home tiles and the bell, as detail screens with a back
+ * arrow. RareVid style: outlined icon when inactive, filled icon
+ * when active. Labels are string resources so the bottom nav
+ * follows the selected language. The showcase shows the labels
+ * under the icons, so the labels are drawn here: item 24 wins
+ * over item 22 for the bottom nav.
  */
 enum class BottomNavItem(
     val route: String,
@@ -109,20 +115,16 @@ enum class BottomNavItem(
         Screen.ParentHome.route, R.string.home,
         Icons.Filled.Home, Icons.Filled.Home, Icons.Outlined.Home
     ),
-    SCREEN_TIME(
-        Screen.ScreenTime.route, R.string.screen_time,
-        Icons.Filled.DateRange, Icons.Filled.DateRange, Icons.Outlined.DateRange
+    CHILDREN(
+        Screen.Children.route, R.string.children,
+        Icons.Filled.People, Icons.Filled.People, Icons.Outlined.People
     ),
-    APPS(
-        Screen.Apps.route, R.string.apps,
-        Icons.Filled.List, Icons.Filled.List, Icons.Outlined.List
+    REPORTS(
+        Screen.WeeklyReport.route, R.string.reports,
+        Icons.Filled.Assessment, Icons.Filled.Assessment, Icons.Outlined.Assessment
     ),
-    LOCATION(
-        Screen.Location.route, R.string.location,
-        Icons.Filled.LocationOn, Icons.Filled.LocationOn, Icons.Outlined.LocationOn
-    ),
-    ALERTS(
-        Screen.Alerts.route, R.string.alerts,
-        Icons.Filled.Notifications, Icons.Filled.Notifications, Icons.Outlined.Notifications
+    SETTINGS(
+        Screen.Settings.route, R.string.settings,
+        Icons.Filled.Settings, Icons.Filled.Settings, Icons.Outlined.Settings
     )
 }
