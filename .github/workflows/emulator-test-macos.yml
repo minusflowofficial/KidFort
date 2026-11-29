@@ -1,0 +1,38 @@
+name: Emulator Test macOS
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Direct APK URL to test'
+        required: false
+        default: 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run46/app-debug.apk'
+jobs:
+  emulator-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK
+        run: curl -L -o app-debug.apk "${{ inputs.apk_url }}"
+      - name: Run emulator test
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_3a
+          script: |
+            adb install -r app-debug.apk
+            adb shell am start -n kidfort.rarestudio.com/kidfort.rarestudio.com.MainActivity || adb shell monkey -p kidfort.rarestudio.com -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb exec-out screencap -p > splash.png
+            adb logcat -d > logcat.txt
+            adb shell dumpsys window windows | head -50 > windows.txt
+      - name: Upload test evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-test-evidence
+          path: |
+            splash.png
+            logcat.txt
+            windows.txt
