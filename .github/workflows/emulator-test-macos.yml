@@ -5,7 +5,7 @@ on:
       apk_url:
         description: 'Direct APK URL to test'
         required: false
-        default: 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run46/app-debug.apk'
+        default: 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run52/app-debug.apk'
   push:
     paths:
       - '.github/workflows/emulator-test-macos.yml'
@@ -16,13 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download APK
-        run: curl -L -o app-debug.apk "${{ inputs.apk_url || 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run46/app-debug.apk' }}"
+        run: |
+          curl -f -L -o app-debug.apk "${{ inputs.apk_url || 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run52/app-debug.apk' }}"
+          ls -lh app-debug.apk
       - name: Run emulator test
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_3a
           emulator-boot-timeout: 1800
           disable-animations: true
