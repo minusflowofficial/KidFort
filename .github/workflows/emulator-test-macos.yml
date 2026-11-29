@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download APK
-        run: curl -L -o app-debug.apk "${{ inputs.apk_url }}"
+        run: curl -L -o app-debug.apk "${{ inputs.apk_url || 'https://github.com/minusflowofficial/KidFort/releases/download/v1.0.0-run46/app-debug.apk' }}"
       - name: Run emulator test
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
