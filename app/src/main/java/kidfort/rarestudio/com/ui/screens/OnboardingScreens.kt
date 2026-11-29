@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -214,19 +216,21 @@ private fun OrDivider() {
 }
 
 /**
- * Item 15: onboarding is TWO separate screens, not one long scroll.
+ * Item 24 (showcase): onboarding is THREE separate screens.
  *
- * Screen 1 (this one) is language only: shield, welcome, the
- * language picker, then a Continue button. Screen 2 is
- * ModeSelectScreen below: Parent Mode or Child Mode. Before this
- * the language list and the mode buttons lived in one scrolling
- * column, so the mode choice sat far below the fold and the user
- * had to scroll a long way to find it.
+ * Screen 1 (this one) is the Welcome screen, exactly like the
+ * showcase: a father and son illustration with a red shield badge,
+ * "Welcome to KidFort", the subtitle, three page dots, and a red
+ * "Get Started" button. Get Started goes to the Language screen.
+ * The language picker used to live on this screen; it is now its
+ * own screen (LanguageScreen below).
  *
- * Screen 1 in SignIn layout: big Bold title, muted subtitle,
- * language picker in a card, Continue pill at the bottom. The
- * background is the tinted OnboardingCanvas (item 14), not flat
- * white, and the shield sits on a dark tile (item 21).
+ * The illustration is drawn in Compose from simple shapes (two
+ * figures, a tablet, a shield badge): there is no image file for
+ * the showcase artwork, and no new binary asset can be pushed
+ * through the API, so the exact 3D artwork is not reproduced.
+ * Everything else on the screen, text, dots and button, matches
+ * the showcase.
  */
 @Composable
 fun OnboardingScreen(
@@ -245,85 +249,296 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.Start
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(48.dp))
-            AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
-                Column {
-                    // Shield icon only at the top, same as Splash.
-                    // The wide logo is never shown on starting screens.
-                    // ShieldIcon puts the artwork on a dark tile: the
-                    // PNG has a black square baked in, which looks
-                    // like a weird black patch when shown raw on a
-                    // light screen (Run #52 screenshot).
-                    ShieldIcon(sizeDp = 72)
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        stringResource(R.string.welcome_to_kidfort),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.set_screen_time_app_and_web_rules_and_see_loc),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
-            }
             Spacer(Modifier.height(32.dp))
-            AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
-                Column {
-                    // Language first, on its own screen: pick a
-                    // language before choosing a mode, so any user
-                    // can explore the whole app in their language.
-                    // Tapping a language applies it (the activity
-                    // restarts and lands back here, in that
-                    // language); Continue goes to mode selection.
-                    LanguagePicker(showContinue = true, onContinue = onContinue)
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        KidFortSecondaryButton(
-                            text = stringResource(R.string.privacy_policy),
-                            onClick = onOpenPrivacyPolicy,
-                            modifier = Modifier.weight(1f),
-                            heightDp = 48
-                        )
-                        KidFortSecondaryButton(
-                            text = stringResource(R.string.terms_2),
-                            onClick = onOpenTerms,
-                            modifier = Modifier.weight(1f),
-                            heightDp = 48
-                        )
-                    }
-                }
+            AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
+                WelcomeIllustration()
             }
-            Spacer(Modifier.height(48.dp))
-            AnimatedVisibility(visible = visible, enter = fadeEnter(300)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = null,
-                        tint = LocalKidFortColors.current.textMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.height(28.dp))
+            AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Item 26, second UI kit: the Welcome title is
+                    // "Keep Your Child Safe Online", with "Child Safe
+                    // Online" in red, exactly like the kit.
                     Text(
-                        stringResource(R.string.kidfort_does_not_read_messages_calls_or_photo),
-                        style = MaterialTheme.typography.bodyMedium,
+                        stringResource(R.string.keep_your),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        stringResource(R.string.child_safe_online),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = KidFortRed,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        stringResource(R.string.welcome_subtitle_2),
+                        style = MaterialTheme.typography.titleMedium,
                         color = LocalKidFortColors.current.textMuted,
                         textAlign = TextAlign.Center
                     )
                 }
             }
+            Spacer(Modifier.height(24.dp))
+            AnimatedVisibility(visible = visible, enter = fadeEnter(250)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier.size(8.dp).background(KidFortRed, shape = CircleShape)
+                    )
+                    Box(
+                        modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.outlineVariant, shape = CircleShape)
+                    )
+                    Box(
+                        modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.outlineVariant, shape = CircleShape)
+                    )
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            AnimatedVisibility(visible = visible, enter = fadeEnter(300)) {
+                GradientButton(
+                    text = stringResource(R.string.get_started) + " \u2192",
+                    onClick = onContinue,
+                    heightDp = 56
+                )
+            }
+            Spacer(Modifier.height(32.dp))
         }
+    }
+}
+
+/**
+ * Item 24 (showcase): the Language screen, on its own after
+ * Welcome. Back arrow, "Choose Your Language", a red globe, "The
+ * app is available in 64 languages.", the searchable language
+ * list, and a red Continue button that goes to mode selection.
+ *
+ * Tapping a language applies it and the activity restarts, which
+ * lands back on the Welcome screen in that language; Get Started
+ * brings the parent back here. That restart is how the whole app
+ * switches language, and it is the same behaviour the picker had
+ * before, only the screen changed.
+ */
+@Composable
+fun LanguageScreen(
+    viewModel: KidFortViewModel,
+    onContinue: () -> Unit = {},
+    onBack: (() -> Unit)? = null
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    OnboardingCanvas {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Spacer(Modifier.height(16.dp))
+            AuthBackButton(onBack)
+            Spacer(Modifier.height(16.dp))
+            AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.choose_your_language),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.app_available_in_64_languages),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    GlobeIcon(sizeDp = 72)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
+                LanguagePicker(showContinue = true, onContinue = onContinue)
+            }
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+/**
+ * Flat illustration for the Welcome screen: a father and a son
+ * holding a tablet, with a red shield badge overlapping the top
+ * right, on a soft red-tinted panel. Drawn from plain shapes, so
+ * it stays crisp at any size and needs no image asset.
+ */
+@Composable
+private fun WelcomeIllustration() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(240.dp)
+            .background(
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        androidx.compose.ui.graphics.Color(0xFFFFF1F2),
+                        androidx.compose.ui.graphics.Color(0xFFFFE4E6)
+                    )
+                ),
+                shape = RoundedCornerShape(28.dp)
+            )
+    ) {
+        // Faint decorative circles, like the showcase panel.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 24.dp, top = 20.dp)
+                .size(72.dp)
+                .background(KidFortRed.copy(alpha = 0.08f), shape = CircleShape)
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 16.dp)
+                .size(56.dp)
+                .background(KidFortRed.copy(alpha = 0.08f), shape = CircleShape)
+        )
+        // Father: taller figure on the left.
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 52.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Head with hair.
+            Box(modifier = Modifier.size(64.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(androidx.compose.ui.graphics.Color(0xFFF0C8A0), shape = CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 64.dp, height = 26.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Color(0xFF3B2A20),
+                            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+                        )
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            // Body, red shirt.
+            Box(
+                modifier = Modifier
+                    .size(width = 104.dp, height = 84.dp)
+                    .background(KidFortRed, shape = RoundedCornerShape(24.dp))
+            )
+        }
+        // Son: smaller figure on the right, slightly lower.
+        Column(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(modifier = Modifier.size(48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(androidx.compose.ui.graphics.Color(0xFFF5D0A9), shape = CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 48.dp, height = 20.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Color(0xFF3B2A20),
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                        )
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(width = 80.dp, height = 64.dp)
+                    .background(androidx.compose.ui.graphics.Color(0xFFF87171), shape = RoundedCornerShape(20.dp))
+            )
+        }
+        // Tablet between them.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 52.dp)
+                .size(width = 72.dp, height = 48.dp)
+                .background(androidx.compose.ui.graphics.Color(0xFF1F2937), shape = RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 60.dp, height = 36.dp)
+                    .background(androidx.compose.ui.graphics.Color(0xFF3B82F6), shape = RoundedCornerShape(4.dp))
+            )
+        }
+        // Red shield badge overlapping the top right, like the
+        // showcase illustration.
+        Box(
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 12.dp)
+        ) {
+            ShieldIcon(sizeDp = 64, cornerDp = 20)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(24.dp)
+                    .background(KidFortRed, shape = CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Red globe for the Language screen header: a red circle with
+ * white meridian arcs and an equator line, drawn on a Canvas.
+ */
+@Composable
+private fun GlobeIcon(sizeDp: Int) {
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier.size(sizeDp.dp)
+    ) {
+        val radius = size.minDimension / 2f
+        drawCircle(color = KidFortRed, radius = radius, center = center)
+        val white = androidx.compose.ui.graphics.Color.White
+        // Vertical meridian (tall ellipse) and equator.
+        drawArc(
+            color = white,
+            startAngle = 270f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - radius * 0.45f, center.y - radius),
+            size = androidx.compose.ui.geometry.Size(radius * 0.9f, radius * 2f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+        )
+        drawArc(
+            color = white,
+            startAngle = 90f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(center.x - radius * 0.45f, center.y - radius),
+            size = androidx.compose.ui.geometry.Size(radius * 0.9f, radius * 2f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f)
+        )
+        drawLine(
+            color = white,
+            start = androidx.compose.ui.geometry.Offset(center.x - radius, center.y),
+            end = androidx.compose.ui.geometry.Offset(center.x + radius, center.y),
+            strokeWidth = 3f
+        )
     }
 }
 

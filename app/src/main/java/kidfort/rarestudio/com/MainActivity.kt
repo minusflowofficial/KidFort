@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -26,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -66,6 +68,7 @@ import kidfort.rarestudio.com.ui.screens.HomeScreen
 import kidfort.rarestudio.com.ui.screens.LiveScreen
 import kidfort.rarestudio.com.ui.screens.LocationScreen
 import kidfort.rarestudio.com.ui.screens.MaintenanceScreen
+import kidfort.rarestudio.com.ui.screens.LanguageScreen
 import kidfort.rarestudio.com.ui.screens.ModeSelectScreen
 import kidfort.rarestudio.com.ui.screens.OnboardingScreen
 import kidfort.rarestudio.com.ui.screens.PairingCodeScreen
@@ -219,16 +222,22 @@ private fun KidFortBottomNav(
                         ),
                         label = "nav_icon_scale"
                     )
-                    // Item 22: icon only, no text label under the
-                    // icon. The label is kept as contentDescription
-                    // for accessibility, but nothing is drawn under
-                    // the icon: five clean icons, slightly larger
-                    // (28.dp) now that no label shares the space.
+                    // Item 24 (showcase): the bottom nav shows the
+                    // label under each icon: Home, Children, Reports,
+                    // Settings. The showcase wins over item 22 here.
+                    // Four tabs now, not five.
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                         contentDescription = stringResource(item.labelRes),
                         tint = contentColor,
-                        modifier = Modifier.size(28.dp).scale(iconScale)
+                        modifier = Modifier.size(24.dp).scale(iconScale)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(item.labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor,
+                        maxLines = 1
                     )
                 }
             }
@@ -351,7 +360,16 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onChild = { navController.navigate(Screen.Pairing.route) },
                     onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
                     onOpenTerms = { navController.navigate(Screen.Terms.route) },
-                    onContinue = { navController.navigate(Screen.ModeSelect.route) }
+                    onContinue = { navController.navigate(Screen.Language.route) }
+                )
+            }
+            // Item 24 (showcase): language is its own screen after
+            // Welcome. Continue goes to the mode-select screen.
+            composable(Screen.Language.route) {
+                LanguageScreen(
+                    viewModel = viewModel,
+                    onContinue = { navController.navigate(Screen.ModeSelect.route) },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.ModeSelect.route) {
@@ -440,6 +458,7 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Permissions.route) {
                 PermissionChecklistScreen(
                     items = emptyList(),
+                    onBack = { navController.navigateUp() },
                     // The buttons open the real settings screens through
                     // PermissionActions inside the checklist. This lambda
                     // only exists so callers can log the tap if needed.
@@ -465,18 +484,29 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.ParentHome.route) {
                 HomeScreen(
                     viewModel,
-                    // Home big cards are tab taps too: route them
-                    // through the same tab navigation, so a card
-                    // never pushes a tab on top of Home as a plain
-                    // back stack entry.
-                    onNavigate = { route -> navController.navigateToTab(route) },
-                    onSettingsClick = { navController.navigate(Screen.Settings.route) },
+                    // Item 24 (showcase): the Home tiles open detail
+                    // screens (Screen Time, Apps, Location, Reels)
+                    // with a plain navigate, so they get a back
+                    // arrow. Only the Children chip is a tab tap.
+                    onNavigate = { route ->
+                        if (route == Screen.Children.route) navController.navigateToTab(route)
+                        else navController.navigate(route)
+                    },
+                    onSettingsClick = { navController.navigateToTab(Screen.Settings.route) },
                     onProfileClick = { navController.navigate(Screen.Profile.route) },
-                    onChildrenClick = { navController.navigate(Screen.Children.route) },
+                    onChildrenClick = { navController.navigateToTab(Screen.Children.route) },
                     onReelsClick = { navController.navigate(Screen.Reels.route) },
+                    // Item 24: the bell in the Home top bar opens Alerts.
+                    onAlertsClick = { navController.navigate(Screen.Alerts.route) },
+                    // Item 27: every screen is reachable from the Home
+                    // hamburger menu, not only from the tiles.
+                    onOpenScreenTime = { navController.navigate(Screen.ScreenTime.route) },
+                    onOpenApps = { navController.navigate(Screen.Apps.route) },
+                    onOpenLocation = { navController.navigate(Screen.Location.route) },
+                    onOpenReports = { navController.navigateToTab(Screen.WeeklyReport.route) },
                     // Item 17: Controls and Live now live on their
-                    // own screens; Home opens them from Quick
-                    // actions instead of carrying their cards.
+                    // own screens; Home opens them from the menu,
+                    // never embedded in Home.
                     onControlsClick = { navController.navigate(Screen.Controls.route) },
                     onLiveClick = { navController.navigate(Screen.Live.route) },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
@@ -489,12 +519,23 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.ScreenTime.route) {
                 ScreenTimeScreen(
                     viewModel,
-                    onWeeklyReportClick = { navController.navigate(Screen.WeeklyReport.route) }
+                    onWeeklyReportClick = { navController.navigate(Screen.WeeklyReport.route) },
+                    onBack = { navController.navigateUp() }
                 )
             }
-            composable(Screen.Apps.route) { AppsScreen(viewModel) }
-            composable(Screen.Location.route) { LocationScreen(viewModel) }
-            composable(Screen.Alerts.route) { AlertsScreen(viewModel) }
+            composable(Screen.Apps.route) {
+                AppsScreen(viewModel, onBack = { navController.navigateUp() })
+            }
+            composable(Screen.Location.route) {
+                LocationScreen(viewModel, onBack = { navController.navigateUp() })
+            }
+            composable(Screen.Alerts.route) {
+                AlertsScreen(
+                    viewModel,
+                    onBack = { navController.navigateUp() },
+                    onOpenLive = { navController.navigate(Screen.Live.route) }
+                )
+            }
             composable(Screen.ChildHome.route) {
                 ChildHomeScreen(
                     viewModel,
@@ -510,10 +551,12 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                 )
             }
             composable(Screen.Subscription.route) { SubscriptionScreen(viewModel) }
+            // Item 24 (showcase): Children is a bottom tab. Its back
+            // arrow goes to the Home tab.
             composable(Screen.Children.route) {
                 ChildrenScreen(
                     viewModel = viewModel,
-                    onBack = { navController.navigateUp() },
+                    onBack = { navController.navigateToTab(Screen.ParentHome.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) }
                 )
             }
@@ -532,8 +575,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             composable(Screen.Live.route) {
                 LiveScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
             }
+            // Item 24 (showcase): Reports is a bottom tab. Its back
+            // arrow goes to the Home tab.
             composable(Screen.WeeklyReport.route) {
-                WeeklyReportScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
+                WeeklyReportScreen(viewModel = viewModel, onBack = { navController.navigateToTab(Screen.ParentHome.route) })
             }
             composable(Screen.PrivacyPolicy.route) {
                 PrivacyPolicyScreen(onBack = { navController.navigateUp() })
@@ -548,11 +593,15 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onDeleteAccount = { /* Milestone 2: backend deletion request plus local deletion. */ },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) },
-                    onOpenChildren = { navController.navigate(Screen.Children.route) },
+                    onOpenChildren = { navController.navigateToTab(Screen.Children.route) },
                     onOpenReels = { navController.navigate(Screen.Reels.route) },
                     onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
                     onOpenTerms = { navController.navigate(Screen.Terms.route) },
                     onOpenProfile = { navController.navigate(Screen.Profile.route) },
+                    // Item 24/26: the showcase Settings rows open the
+                    // Language and Permissions screens.
+                    onOpenLanguage = { navController.navigate(Screen.Language.route) },
+                    onOpenPermissions = { navController.navigate(Screen.Permissions.route) },
                     parentName = state.parentName,
                     parentEmail = state.parentEmail,
                     planName = state.plan.name,
@@ -569,9 +618,9 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onBack = { navController.navigateUp() },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
                     onChangePin = { navController.navigate(Screen.PinSetup.route) },
-                    onOpenSettings = { navController.navigate(Screen.Settings.route) },
+                    onOpenSettings = { navController.navigateToTab(Screen.Settings.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) },
-                    onOpenChildren = { navController.navigate(Screen.Children.route) },
+                    onOpenChildren = { navController.navigateToTab(Screen.Children.route) },
                     onOpenScreenTime = { navController.navigate(Screen.ScreenTime.route) },
                     onOpenAlerts = { navController.navigate(Screen.Alerts.route) },
                     onOpenReels = { navController.navigate(Screen.Reels.route) },

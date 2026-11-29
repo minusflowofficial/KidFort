@@ -54,7 +54,14 @@ data class EnforcementSnapshot(
     /** Reels counted from scrolls inside reels apps, seen by the
      * AccessibilityService. The watched count is the larger of the
      * time estimate and this scroll count. */
-    val reelsScrollToday: Int
+    val reelsScrollToday: Int,
+    /** Item 26/28: master "Allow Reels" switch, true by default.
+     * When false the reels apps are blocked outright. */
+    val reelsAllowed: Boolean,
+    /** Item 28: daily reels TIME limit in minutes, 0 means no
+     * time limit. Enforced next to the count limit, whichever is
+     * reached first. */
+    val reelsTimeLimitMinutes: Int
 ) {
     /** Estimated reels watched today, from time and from scrolls, whichever is larger. */
     val reelsWatched: Int
@@ -70,8 +77,13 @@ data class EnforcementSnapshot(
      * left. Plain numbers, built here from the snapshot.
      */
     fun blockDetail(reason: String, packageName: String): String? = when (reason) {
-        "REELS_LIMIT" -> "Reels watched today: $reelsWatched of ${reelsLimit + reelsBonusToday}. " +
-            "No more reels can be watched today. Complete a task to unlock more reels."
+        "REELS_LIMIT" -> when {
+            !reelsAllowed -> "Reels are turned off by the parent."
+            ReelsGate.isTimeLimitReached(reelsTimeLimitMinutes, reelsSecondsToday) ->
+                "Reels time used today: ${ReelsGate.minutesWatched(reelsSecondsToday)} of $reelsTimeLimitMinutes minutes."
+            else -> "Reels watched today: $reelsWatched of ${reelsLimit + reelsBonusToday}. " +
+                "No more reels can be watched today. Complete a task to unlock more reels."
+        }
         "APP_LIMIT" -> {
             val limit = perAppLimits[packageName]
             val used = usedMinutesByPackage[packageName] ?: 0
@@ -83,7 +95,8 @@ data class EnforcementSnapshot(
     /** True when any rule exists that could block something. */
     fun hasAnyRule(): Boolean =
         blockedPackages.isNotEmpty() || perAppLimits.isNotEmpty() ||
-            bedtimeEnabled || schoolEnabled || studyEnabled || reelsLimit > 0
+            bedtimeEnabled || schoolEnabled || studyEnabled || reelsLimit > 0 ||
+            !reelsAllowed || reelsTimeLimitMinutes > 0
 
     /**
      * The reason [packageName] may not open right now, or null when
@@ -99,9 +112,13 @@ data class EnforcementSnapshot(
         // the parent-set limit, the reels apps are blocked like any
         // other blocked app. The count is an estimate from foreground
         // time, see ReelsGate, and the block screen says so. This
-        // applies in self mode too, see load().
+        // applies in self mode too, see load(). The same block also
+        // fires when Allow Reels is off, or when the daily reels
+        // TIME limit is reached, whichever comes first.
         if (ReelsGate.isReelsApp(packageName) &&
-            ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday)
+            (!reelsAllowed ||
+                ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday) ||
+                ReelsGate.isTimeLimitReached(reelsTimeLimitMinutes, reelsSecondsToday))
         ) return "REELS_LIMIT"
         // The rules below need a child profile. In self mode there
         // is none, so only the reels limit above applies.
@@ -128,6 +145,12 @@ object EnforcementRules {
      * profiles, when one exists, keep working exactly as before.
      */
     suspend fun load(context: Context): EnforcementSnapshot? {
+        val prefs = KidFortPreferences(context.applicationContext)
+        // Master protection switch (red Home card). When the parent
+        // turns protection off, there are no rules to enforce: the
+        // watch service blocks nothing until it is turned back on.
+        val protectionOn = try { prefs.protectionEnabled.first() } catch (e: Exception) { true }
+        if (!protectionOn) return null
         val db = KidFortDatabase.get(context.applicationContext)
         val child = try {
             db.childDao().observeChildren().first().firstOrNull()
@@ -136,7 +159,6 @@ object EnforcementRules {
         val rules = if (child == null) emptyList() else try {
             db.appRuleDao().observeRules(child.id).first()
         } catch (e: Exception) { emptyList() }
-        val prefs = KidFortPreferences(context.applicationContext)
         val usage = try {
             UsageStatsHelper(context.applicationContext).todayUsage()
         } catch (e: Exception) { emptyList() }
@@ -145,7 +167,14 @@ object EnforcementRules {
         val reelsSecondsToday = try { reels.secondsToday(subjectId) } catch (e: Exception) { 0 }
         val reelsBonusToday = try { reels.bonusToday(subjectId) } catch (e: Exception) { 0 }
         val reelsScrollToday = try { reels.scrollReelsToday(subjectId) } catch (e: Exception) { 0 }
-        if (child == null && reelsLimit <= 0) return null
+        val reelsAllowed = try { reels.allowed(subjectId) } catch (e: Exception) { true }
+        val reelsTimeLimitMinutes = try { reels.timeLimit(subjectId) } catch (e: Exception) { 0 }
+        // In self mode there is no child profile, so return null
+        // only when nothing reels-related is set either: no count
+        // limit, no time limit, and reels allowed. A time-only
+        // limit or Allow Reels off still needs a snapshot, or the
+        // watch service would have no rules and enforce nothing.
+        if (child == null && reelsLimit <= 0 && reelsTimeLimitMinutes <= 0 && reelsAllowed) return null
         return EnforcementSnapshot(
             childId = subjectId,
             isSelf = child == null,
@@ -169,7 +198,9 @@ object EnforcementRules {
             reelsLimit = reelsLimit,
             reelsSecondsToday = reelsSecondsToday,
             reelsBonusToday = reelsBonusToday,
-            reelsScrollToday = reelsScrollToday
+            reelsScrollToday = reelsScrollToday,
+            reelsAllowed = reelsAllowed,
+            reelsTimeLimitMinutes = reelsTimeLimitMinutes
         )
     }
 

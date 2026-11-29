@@ -16,10 +16,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -49,6 +61,7 @@ import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
+import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.AppUpdate
 import kidfort.rarestudio.com.util.UpdateCheckResult
@@ -78,6 +91,10 @@ fun SettingsScreen(
     onOpenPrivacyPolicy: () -> Unit = {},
     onOpenTerms: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    // Item 24/26 showcase: the Language and Permissions rows open
+    // their own screens.
+    onOpenLanguage: () -> Unit = {},
+    onOpenPermissions: () -> Unit = {},
     parentName: String = "",
     parentEmail: String = "",
     planName: String = stringResource(R.string.basic),
@@ -88,261 +105,139 @@ fun SettingsScreen(
     onOpenMaintenance: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var refreshTick by remember { mutableIntStateOf(0) }
-    // Re-read the real granted state every time Settings comes
-    // back to the foreground, for example after the parent grants
-    // a permission in Android settings and returns. Without this
-    // a granted permission kept showing "Not granted" until
-    // "Check again" was tapped.
-    val lifecycleOwner = LocalContext.current as? androidx.activity.ComponentActivity
-    DisposableEffect(lifecycleOwner) {
-        if (lifecycleOwner == null) return@DisposableEffect onDispose {}
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshTick++
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    val context = LocalContext.current
+    var backendExpanded by remember { mutableStateOf(false) }
+    var updatesExpanded by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    // Installed version, read from the package at runtime, so the
+    // About row always shows the real version, never a hardcoded one.
+    val installedVersion = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+        } catch (e: Exception) { "1.0.0" }
     }
-    var displayName by remember { mutableStateOf("") }
-    var consentGiven by remember { mutableStateOf(false) }
-    var idStatus by remember { mutableStateOf(IdVerificationStatus.NOT_STARTED) }
-    var message by remember { mutableStateOf<String?>(null) }
+    // Current language, shown in English, like the showcase
+    // ("Language / English").
+    val currentLanguage = remember {
+        java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.ENGLISH)
+    }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.settings))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            // Profile card at the top: avatar, name, email, plan.
-            // Tapping opens the full Profile screen.
+            // Item 24/26 showcase: Settings is exactly five rows.
+            // Language and Permissions open their own screens.
+            // Backend and Sync and App Updates expand inline below
+            // the rows, because their fields live here. About shows
+            // the real installed version. Profile, Children, Reels,
+            // theme and the rest live on their own screens (Profile,
+            // Home menu), not here.
             GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            parentName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(parentName.ifBlank { stringResource(R.string.parent) }, style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            parentEmail.ifBlank { stringResource(R.string.no_email_set) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalKidFortColors.current.textMuted
-                        )
-                        Text(
-                            stringResource(R.string.plan_0, planName),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalKidFortColors.current.textMuted
-                        )
-                    }
+                SettingsRow(
+                    icon = Icons.Filled.Language,
+                    title = stringResource(R.string.language),
+                    subtitle = currentLanguage,
+                    onClick = onOpenLanguage
+                )
+                SettingsRow(
+                    icon = Icons.Filled.VerifiedUser,
+                    title = stringResource(R.string.permissions),
+                    subtitle = stringResource(R.string.manage_app_permissions),
+                    onClick = onOpenPermissions
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Cloud,
+                    title = stringResource(R.string.backend_and_sync),
+                    subtitle = stringResource(R.string.connect_to_your_server),
+                    onClick = { backendExpanded = !backendExpanded }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Download,
+                    title = stringResource(R.string.app_updates),
+                    subtitle = stringResource(R.string.check_for_new_version),
+                    onClick = { updatesExpanded = !updatesExpanded }
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Info,
+                    title = stringResource(R.string.about),
+                    subtitle = stringResource(R.string.version_0, installedVersion),
+                    onClick = { showAbout = true },
+                    showDivider = false
+                )
+            }
+            if (backendExpanded) {
+                Spacer(Modifier.height(16.dp))
+                GlassCard {
+                    Text(stringResource(R.string.backend_and_sync), style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.no_backend_url_is_built_into_the_app_set_it_h), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text(stringResource(R.string.backend_url_for_example_https_api_example_com)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                 }
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.open_profile), onClick = onOpenProfile)
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.parent_profile), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.add_your_name_and_a_profile_photo_the_photo_i), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text(stringResource(R.string.parent_name)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.choose_profile_photo), onClick = { message = context.getString(R.string.photo_picker_is_wired_in_milestone_2_the_phot) })
+            if (updatesExpanded) {
+                Spacer(Modifier.height(16.dp))
+                AppUpdateSection()
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                LanguagePicker()
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text(stringResource(R.string.app_name)) },
+            text = {
+                Text(stringResource(R.string.version_0, installedVersion) + "\n" + context.packageName)
+            },
+            confirmButton = {
+                TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.dismiss)) }
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.children), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.children_live_on_their_own_screen_add_a_child), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.open_children), onClick = onOpenChildren)
+        )
+    }
+}
+
+/** One showcase Settings row: red-tinted icon square, title, subtitle, chevron. */
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    showDivider: Boolean = true
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 12.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(44.dp).clip(MaterialTheme.shapes.medium)
+                    .background(KidFortRed.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = KidFortRed,
+                    modifier = Modifier.size(24.dp)
+                )
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.reels), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.set_how_many_reels_the_selected_child_may_wat), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.open_reels), onClick = onOpenReels)
-            }
-            Spacer(Modifier.height(16.dp))
-            AppUpdateSection()
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.privacy_and_terms), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.the_full_privacy_policy_and_terms_and_conditi), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.privacy_policy), onClick = onOpenPrivacyPolicy)
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.terms), onClick = onOpenTerms)
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    stringResource(R.string.permissions_skipped_during_setup_can_be_grant),
+                    subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
-                Spacer(Modifier.height(12.dp))
-                for (key in PermissionKey.entries) {
-                    val granted = remember(key, refreshTick) {
-                        PermissionActions.isGranted(context, key)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(key.title, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                if (granted) stringResource(R.string.granted) else stringResource(R.string.not_granted_yet),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LocalKidFortColors.current.textMuted
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        OutlineButton(
-                            text = stringResource(R.string.open),
-                            onClick = {
-                                PermissionActions.openSettings(context, key)
-                                refreshTick++
-                            },
-                            modifier = Modifier.fillMaxWidth(0.35f)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.check_again), onClick = { refreshTick++ })
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.light_is_the_default_dark_is_the_rarevid_blac), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                ThemeOptionRow(
-                    title = stringResource(R.string.dark),
-                    description = stringResource(R.string.black_canvas_rarevid_style),
-                    selected = themePreference == "dark",
-                    onClick = { onThemePreferenceChange("dark") }
-                )
-                Spacer(Modifier.height(8.dp))
-                ThemeOptionRow(
-                    title = stringResource(R.string.light),
-                    description = stringResource(R.string.bright_canvas_easy_to_read_in_daylight),
-                    selected = themePreference == "light",
-                    onClick = { onThemePreferenceChange("light") }
-                )
-                Spacer(Modifier.height(8.dp))
-                ThemeOptionRow(
-                    title = stringResource(R.string.system),
-                    description = stringResource(R.string.follows_your_phone_setting),
-                    selected = themePreference == "system",
-                    onClick = { onThemePreferenceChange("system") }
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.maintenance_mode_preview), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        stringResource(R.string.show_the_under_maintenance_screen_copied_from),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Switch(
-                        checked = maintenanceMode,
-                        onCheckedChange = { enabled ->
-                            onMaintenanceModeChange(enabled)
-                            if (enabled) onOpenMaintenance()
-                        }
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.id_verification), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(ParentRegistrationPolicy.CONSENT_TEXT, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.status_0, idStatus), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.i_agree_start_id_verification), onClick = {
-                    consentGiven = true
-                    if (ParentRegistrationPolicy.canSubmitId(backendUrl.ifBlank { null }, true)) {
-                        idStatus = IdVerificationStatus.PENDING
-                        message = context.getString(R.string.id_submitted_for_backend_verification_you_wil)
-                    } else {
-                        message = context.getString(R.string.id_verification_needs_the_backend_add_the_bac)
-                    }
-                })
-                if (!consentGiven) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.id_verification_is_optional_you_can_use_paren), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.visibility_on_the_child_phone), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.play_store_build_kidfort_is_always_visible_on), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.direct_apk_track_only_a_parent_controlled_vis), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.play_visible_now_0, VisibilityPolicy.isChildVisible(DistributionTrack.PLAY, false)), style = MaterialTheme.typography.bodyMedium)
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.backend_and_sync), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.no_backend_url_is_built_into_the_app_set_it_h), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = backendUrl, onValueChange = onBackendUrlChange, label = { Text(stringResource(R.string.backend_url_for_example_https_api_example_com)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.subscription), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.plans_restore_and_play_subscription_managemen), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.open_subscription), onClick = onOpenSubscription)
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.delete_my_data), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.you_can_ask_for_your_profile_and_id_data_to_b), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.request_deletion_of_my_data), onClick = onDeleteAccount)
-            }
-            if (message != null) {
-                Spacer(Modifier.height(16.dp))
-                Text(message!!, style = MaterialTheme.typography.bodyMedium)
-            }
-            Spacer(Modifier.height(24.dp))
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = LocalKidFortColors.current.textMuted
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }

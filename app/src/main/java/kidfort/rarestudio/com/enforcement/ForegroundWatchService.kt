@@ -16,6 +16,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kidfort.rarestudio.com.R
 
 /**
  * Foreground watch service (Milestone 2): the piece that makes app
@@ -95,10 +96,12 @@ class ForegroundWatchService : Service() {
             return
         }
         // Reels counting: every poll while a reels app is in the
-        // foreground adds the poll interval to today's reels time,
-        // but only when a reels limit is set for this child or for
-        // self. The seconds recorded here are picked up by the next
-        // poll's snapshot, so blocking lags at most one poll, 3 seconds.
+        // foreground adds the poll interval to today's reels time.
+        // Seconds are always recorded, even with no limit set, so
+        // the counter overlay and a limit set later today see the
+        // real time already watched. The seconds recorded here are
+        // picked up by the next poll's snapshot, so blocking lags
+        // at most one poll, 3 seconds.
         val isReels = ReelsGate.isReelsApp(foreground)
         if (isReels) {
             try {
@@ -109,18 +112,21 @@ class ForegroundWatchService : Service() {
                 )
             } catch (e: Exception) { /* Counting must never crash the watch. */ }
         }
-        if (!rules.hasAnyRule()) {
+        // Item 29: the counter floats over any reels app in the
+        // foreground, even when no other rule is set. Only hide it
+        // here when no reels app is open at all.
+        if (!rules.hasAnyRule() && !isReels) {
             ReelsCounterOverlay.hide()
             return
         }
         val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes())
         if (reason == null) {
             // Reels app open and not yet blocked: show the live
-            // counter chip at the top while the limit is set.
-            if (isReels && rules.reelsLimit > 0) {
-                ReelsCounterOverlay.show(
-                    this, rules.reelsWatched, rules.reelsLeft, limitReached = false
-                )
+            // premium counter pill at the top. Count form when a
+            // count limit is set, time form when only a time limit
+            // is set, watched-only when no limit is set at all.
+            if (isReels) {
+                ReelsCounterOverlay.show(this, overlayText(rules), limitReached = false)
             } else {
                 ReelsCounterOverlay.hide()
             }
@@ -151,6 +157,25 @@ class ForegroundWatchService : Service() {
             )
         }
         EnforcementActions.recordBlockedAttempt(this, rules.childId, foreground, appName, reason)
+    }
+
+    /** Text for the floating counter pill, from the live snapshot. */
+    private fun overlayText(rules: EnforcementSnapshot): String {
+        return if (rules.reelsLimit > 0) {
+            getString(
+                R.string.overlay_reels_count,
+                rules.reelsWatched,
+                rules.reelsLeft.coerceAtLeast(0)
+            )
+        } else if (rules.reelsTimeLimitMinutes > 0) {
+            getString(
+                R.string.overlay_reels_time,
+                ReelsGate.minutesWatched(rules.reelsSecondsToday),
+                rules.reelsTimeLimitMinutes
+            )
+        } else {
+            getString(R.string.overlay_reels_watched, rules.reelsWatched)
+        }
     }
 
     override fun onDestroy() {

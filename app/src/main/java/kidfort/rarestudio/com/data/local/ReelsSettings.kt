@@ -81,6 +81,8 @@ class ReelsSettings(private val context: Context) {
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
         private fun limitKey(childId: String) = intPreferencesKey("reels_limit_$childId")
+        private fun allowedKey(childId: String) = booleanPreferencesKey("reels_allowed_$childId")
+        private fun timeLimitKey(childId: String) = intPreferencesKey("reels_time_limit_$childId")
         private fun secondsKey(childId: String, date: String) =
             intPreferencesKey("reels_seconds_${childId}_$date")
         private fun bonusKey(childId: String, date: String) =
@@ -117,6 +119,42 @@ class ReelsSettings(private val context: Context) {
     suspend fun setLimit(childId: String, count: Int) {
         val value = count.coerceIn(0, 1000)
         context.reelsDataStore.edit { it[limitKey(childId)] = value }
+    }
+
+    /**
+     * Item 26/28, second UI kit: the master "Allow Reels" switch.
+     * True by default. When the parent turns it off, the reels apps
+     * (TikTok, Facebook, YouTube) are blocked outright through the
+     * normal enforcement path, the same as a reached limit.
+     */
+    val allowedFlow: (String) -> Flow<Boolean> = { childId ->
+        context.reelsDataStore.data.map { it[allowedKey(childId)] ?: true }
+    }
+
+    suspend fun allowed(childId: String): Boolean =
+        context.reelsDataStore.data.map { it[allowedKey(childId)] ?: true }.first()
+
+    suspend fun setAllowed(childId: String, allowed: Boolean) {
+        context.reelsDataStore.edit { it[allowedKey(childId)] = allowed }
+    }
+
+    /**
+     * Item 28: the reels DAILY TIME limit, in minutes per day, next
+     * to the reels COUNT limit. 0 means no time limit is set. When
+     * the time spent in reels apps today reaches this, the reels
+     * apps are blocked, exactly like the count limit. Both limits
+     * are enforced, whichever is reached first.
+     */
+    val timeLimitFlow: (String) -> Flow<Int> = { childId ->
+        context.reelsDataStore.data.map { it[timeLimitKey(childId)] ?: 0 }
+    }
+
+    suspend fun timeLimit(childId: String): Int =
+        context.reelsDataStore.data.map { it[timeLimitKey(childId)] ?: 0 }.first()
+
+    suspend fun setTimeLimit(childId: String, minutes: Int) {
+        val value = minutes.coerceIn(0, 1440)
+        context.reelsDataStore.edit { it[timeLimitKey(childId)] = value }
     }
 
     /** Foreground seconds spent in reels apps today, for the estimate. */

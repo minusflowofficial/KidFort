@@ -1,6 +1,9 @@
 package kidfort.rarestudio.com.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -25,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.data.local.ReelsPlatform
@@ -38,6 +48,7 @@ import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
+import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -88,7 +99,9 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.reels), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            ReelsLimitCard(settings = settings, childId = subjectId, childName = subjectName)
+            ReelsHeaderCard()
+            Spacer(Modifier.height(12.dp))
+            ReelsControlCard(settings = settings, childId = subjectId, childName = subjectName)
             Spacer(Modifier.height(12.dp))
             ReelsCounterCard(settings = settings, childId = subjectId)
             Spacer(Modifier.height(12.dp))
@@ -100,38 +113,175 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
     }
 }
 
+/**
+ * Item 26, second UI kit: the Reels header, exactly like the kit.
+ * A red rounded square with a white play icon, then "Reels
+ * Control" and "Set limits, block reels and filter content on
+ * supported apps."
+ */
 @Composable
-private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: String) {
+private fun ReelsHeaderCard() {
+    GlassCard {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(KidFortRed),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Movie,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.reels_control),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.reels_control_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+        }
+    }
+}
+
+/**
+ * Item 26/28, second UI kit: Reels Control with BOTH limits.
+ *
+ * - Allow Reels: the master switch. Off blocks TikTok, Facebook
+ *   and YouTube outright, through the normal enforcement path.
+ * - Daily Limit (time): minutes per day in reels apps. Tap the
+ *   row to edit. 0 means no time limit.
+ * - Reels Limit (count): how many reels per day. Tap the row to
+ *   edit. 0 means no count limit.
+ *
+ * Both limits are enforced, whichever is reached first, and both
+ * apply in self mode too. The count is an estimate (30 seconds
+ * in a reels app counts as one reel, or one scroll counted by
+ * the AccessibilityService, whichever is larger), and the screen
+ * says "estimated" next to it.
+ */
+@Composable
+private fun ReelsControlCard(settings: ReelsSettings, childId: String, childName: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val limit by settings.limitFlow(childId).collectAsState(initial = 0)
-    var limitText by remember { mutableStateOf("") }
+    val timeLimit by settings.timeLimitFlow(childId).collectAsState(initial = 0)
+    val allowed by settings.allowedFlow(childId).collectAsState(initial = true)
     var secondsToday by remember { mutableStateOf(0) }
     var scrollToday by remember { mutableStateOf(0) }
     var bonusToday by remember { mutableStateOf(0) }
+    var timeEditorOpen by remember { mutableStateOf(false) }
+    var countEditorOpen by remember { mutableStateOf(false) }
+    var timeText by remember { mutableStateOf("") }
+    var countText by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(childId, limit) {
-        if (limitText.isEmpty()) limitText = if (limit > 0) limit.toString() else ""
+    LaunchedEffect(childId, limit, timeLimit) {
         secondsToday = settings.secondsToday(childId)
         scrollToday = settings.scrollReelsToday(childId)
         bonusToday = settings.bonusToday(childId)
     }
     val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
     val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
+    val minutesWatched = ReelsGate.minutesWatched(secondsToday)
     GlassCard {
-        Text(stringResource(R.string.reels_limit_for_0, childName), style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.how_many_reels_0_may_watch_today_across_tikto, childName),
+            stringResource(R.string.reels_control),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.reels_limit_for_0, childName),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.allow_reels),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = allowed,
+                onCheckedChange = { enabled ->
+                    scope.launch {
+                        settings.setAllowed(childId, enabled)
+                        savedNote = if (enabled) null
+                        else context.getString(R.string.allow_reels_off_note)
+                    }
+                }
+            )
+        }
+        if (!allowed) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.allow_reels_off_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        ReelsLimitRow(
+            label = stringResource(R.string.reels_daily_time_limit),
+            value = if (timeLimit > 0) stringResource(R.string.minutes_a_day, timeLimit)
+            else stringResource(R.string.no_time_limit_set),
+            expanded = timeEditorOpen,
+            onToggle = { timeEditorOpen = !timeEditorOpen },
+            editorText = timeText,
+            onEditorTextChange = { if (it.all { c -> c.isDigit() }) timeText = it },
+            editorLabel = stringResource(R.string.reels_daily_time_limit),
+            onSave = {
+                val value = timeText.toIntOrNull() ?: 0
+                scope.launch {
+                    settings.setTimeLimit(childId, value)
+                    savedNote = if (value > 0) context.getString(R.string.reels_time_limit_saved_0_minutes_a_day, value)
+                    else context.getString(R.string.reels_time_limit_removed)
+                    timeEditorOpen = false
+                }
+            }
+        )
+        Spacer(Modifier.height(12.dp))
+        ReelsLimitRow(
+            label = stringResource(R.string.reels_count_limit),
+            value = if (limit > 0) stringResource(R.string.reels_a_day, limit)
+            else stringResource(R.string.no_count_limit_set),
+            expanded = countEditorOpen,
+            onToggle = { countEditorOpen = !countEditorOpen },
+            editorText = countText,
+            onEditorTextChange = { if (it.all { c -> c.isDigit() }) countText = it },
+            editorLabel = stringResource(R.string.reels_count_limit),
+            onSave = {
+                val value = countText.toIntOrNull() ?: 0
+                scope.launch {
+                    settings.setLimit(childId, value)
+                    savedNote = if (value > 0) context.getString(R.string.reels_count_limit_saved_0_reels_a_day, value)
+                    else context.getString(R.string.reels_count_limit_removed)
+                    countEditorOpen = false
+                }
+            }
+        )
+        Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(R.string.estimated_reels_watched_today_0, watched) +
-                if (left >= 0) stringResource(R.string.reels_left_0, left) else stringResource(R.string.no_limit_set),
+            stringResource(R.string.reels_today_status, watched, minutesWatched),
             style = MaterialTheme.typography.bodyMedium
         )
+        if (left >= 0) {
+            Text(
+                stringResource(R.string.reels_left_0, left),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Text(
             stringResource(R.string.estimated_means_the_count_comes_from_time_in, ReelsGate.SECONDS_PER_REEL),
             style = MaterialTheme.typography.bodyMedium,
@@ -150,27 +300,55 @@ private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: 
                 color = LocalKidFortColors.current.textMuted
             )
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = limitText, onValueChange = { if (it.all { c -> c.isDigit() }) limitText = it },
-            label = { Text(stringResource(R.string.reels_per_day_0_means_no_limit)) }, singleLine = true,
-            shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(12.dp))
-        GradientButton(
-            text = stringResource(R.string.save_reels_limit),
-            onClick = {
-                val value = limitText.toIntOrNull() ?: 0
-                scope.launch {
-                    settings.setLimit(childId, value)
-                    savedNote = if (value > 0) context.getString(R.string.reels_limit_saved_0_reels_a_day, value)
-                    else context.getString(R.string.reels_limit_removed_reels_are_not_limited)
-                }
-            }
-        )
         if (savedNote != null) {
             Spacer(Modifier.height(8.dp))
             Text(savedNote!!, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** One kit-2 Reels Control row: label, value, chevron, tap to expand an editor. */
+@Composable
+private fun ReelsLimitRow(
+    label: String,
+    value: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    editorText: String,
+    onEditorTextChange: (String) -> Unit,
+    editorLabel: String,
+    onSave: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggle() }
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = LocalKidFortColors.current.textMuted
+            )
+        }
+        if (expanded) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = editorText, onValueChange = onEditorTextChange,
+                label = { Text(editorLabel) }, singleLine = true,
+                shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            GradientButton(text = stringResource(R.string.save), onClick = onSave)
         }
     }
 }
@@ -264,7 +442,13 @@ private fun ReelsFilterCard(settings: ReelsSettings) {
         }
     }
     GlassCard {
-        Text(stringResource(R.string.reels_keyword_filter), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.content_filter), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.manage_keywords),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.block_reels_by_words_in_their_captions_for_ex),
@@ -410,7 +594,12 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                 GradientButton(
                     text = stringResource(R.string.show_counter_now),
                     onClick = {
-                        ReelsCounterOverlay.show(context, watched, left, left == 0 && limit > 0)
+                        val text = if (limit > 0) {
+                            context.getString(R.string.overlay_reels_count, watched, left.coerceAtLeast(0))
+                        } else {
+                            context.getString(R.string.overlay_reels_watched, watched)
+                        }
+                        ReelsCounterOverlay.show(context, text, left == 0 && limit > 0)
                         counterShown = true
                     },
                     modifier = Modifier.weight(1f)

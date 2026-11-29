@@ -30,11 +30,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Sos
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -45,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +77,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
+import kidfort.rarestudio.com.enforcement.LocationTrackingService
 import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.enforcement.liveViewStatusText
@@ -74,6 +89,7 @@ import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
+import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
@@ -91,6 +107,11 @@ private data class HomeBanner(val title: String, val subtitle: String, val icon:
  * One of the 2x2 big cards, RareVid Home style: large, label only,
  * with a tilted stacked icon visual on the right. No subtitle.
  */
+/**
+ * Item 24 (showcase): a Home tile. Red icon centred at the top,
+ * label centred below it, on an opaque card. The showcase shows
+ * the label under the icon, so item 24 wins over item 22 here.
+ */
 @Composable
 private fun HomeBigCard(
     label: String,
@@ -102,32 +123,23 @@ private fun HomeBigCard(
         modifier = modifier.height(148.dp),
         onClick = onClick
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(72.dp)
-                    .graphicsLayer { rotationZ = 15f },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(72.dp)
-                )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = KidFortRed,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = KidFortRed,
+                modifier = Modifier.size(36.dp)
+            )
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.BottomStart)
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -160,11 +172,26 @@ private fun HomeBigCardRow(
 }
 
 /**
- * Button 1, Home / Dashboard (PRD FR-36), structural clone of
- * RareVid HomeScreen: 56.dp top bar with a settings icon, a 3-slide
- * banner auto-advancing every 4 seconds with dots, a horizontal
- * chips row, 2x2 big cards, then a horizontal "Top apps today" row
- * like RareVid Trending. All ViewModel data and navigation intact.
+ * Item 24 (showcase): Home, exactly like the showcase.
+ *
+ * Top bar: hamburger menu on the left, the KidFort shield and name,
+ * a bell on the right that opens Alerts (with a red dot while any
+ * alert is unread). Then "Hello, Parent" and "All protections are
+ * active.", the selected child chip (avatar, name, Age and Online
+ * or Offline, chevron to the Children tab), a 2x2 grid of tiles
+ * (Screen Time, Apps, Reels, Location), and the red "Protection is
+ * ON" card with a real switch. The banner slides, filter chips, Top
+ * apps row and the old Controls and Live cards are gone: the
+ * showcase Home has none of them, and Controls and Live live on
+ * their own screens reached from the hamburger menu. Item 27: the
+ * hamburger menu also lists every screen (Screen Time, Apps,
+ * Reels, Location, Children, Reports, Alerts, Profile, Settings),
+ * so no screen is hidden from Home.
+ *
+ * The Protection switch is real: it is the master protection flag
+ * in DataStore. When the parent turns it off, the watch service
+ * enforces no rule until it is turned back on. It does not pause
+ * the VPN by itself; Pause Internet stays on the Controls screen.
  */
 @Composable
 fun HomeScreen(
@@ -174,10 +201,20 @@ fun HomeScreen(
     onProfileClick: () -> Unit = {},
     onChildrenClick: () -> Unit = {},
     onReelsClick: () -> Unit = {},
+    // Item 24: the bell in the Home top bar opens Alerts.
+    onAlertsClick: () -> Unit = {},
+    // Item 27: every screen is reachable from Home. The tiles cover
+    // Screen Time, Apps, Reels and Location; the menu below covers
+    // all of them plus Children, Reports, Alerts, Profile and
+    // Settings, so no screen is hidden from Home.
+    onOpenScreenTime: () -> Unit = {},
+    onOpenApps: () -> Unit = {},
+    onOpenLocation: () -> Unit = {},
+    onOpenReports: () -> Unit = {},
     // Item 17: Controls and Live open on their own screens.
     onControlsClick: () -> Unit = {},
     onLiveClick: () -> Unit = {},
-    // Menu entries (item 23): the 3-dot menu opens these.
+    // Menu entries (item 23): the hamburger menu opens these.
     onOpenSubscription: () -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit = {},
     onOpenTerms: () -> Unit = {},
@@ -186,340 +223,539 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
-    val context = LocalContext.current
-    val banners = listOf(
-        HomeBanner(stringResource(R.string.screen_time), stringResource(R.string.set_daily_limits_for_your_child), Icons.Filled.DateRange),
-        HomeBanner(stringResource(R.string.app_control), stringResource(R.string.block_or_allow_apps), Icons.Filled.List),
-        HomeBanner(stringResource(R.string.location), stringResource(R.string.safe_zones_and_live_location), Icons.Filled.LocationOn)
-    )
-    var slide by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(4000)
-            slide = (slide + 1) % banners.size
-        }
-    }
-    var chip by remember { mutableStateOf(context.getString(R.string.all)) }
-    val lastPoint = state.locationHistory.lastOrNull()
-    val lastSeenText = when {
-        state.lastSeenMillis != null -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(state.lastSeenMillis!!))
-        lastPoint != null -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(lastPoint.timestampMillis))
-        else -> stringResource(R.string.no_data_yet)
-    }
+    var menuExpanded by remember { mutableStateOf(false) }
+    val unreadAlerts = state.alerts.count { !it.isRead }
+    val isOnline = state.lastSeenMillis != null &&
+        System.currentTimeMillis() - state.lastSeenMillis!! < 10 * 60 * 1000
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(
-            title = stringResource(R.string.home),
-            actions = {
-                // Profile avatar: initial letter in a red circle.
-                // Opens the Profile screen.
-                val profileInitial = state.parentName.firstOrNull()?.uppercaseChar()?.toString() ?: "P"
-                IconButton(
-                    onClick = onProfileClick,
-                    modifier = Modifier.size(48.dp)
+        // Showcase top bar: hamburger, KidFort shield and name,
+        // bell. No "Home" title text: the greeting below says it.
+        Row(
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.Menu,
+                        contentDescription = stringResource(R.string.menu),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
                 ) {
+                    val effectiveDark = when (themePreference) {
+                        "light" -> false
+                        "system" -> isSystemInDarkTheme()
+                        else -> true
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.profile)) },
+                        onClick = { menuExpanded = false; onProfileClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.settings)) },
+                        onClick = { menuExpanded = false; onSettingsClick() }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (effectiveDark) stringResource(R.string.switch_to_light_theme)
+                                else stringResource(R.string.switch_to_dark_theme)
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onThemePreferenceChange(if (effectiveDark) "light" else "dark")
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.theme_system)) },
+                        onClick = { menuExpanded = false; onThemePreferenceChange("system") }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.screen_time)) },
+                        onClick = { menuExpanded = false; onOpenScreenTime() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.apps)) },
+                        onClick = { menuExpanded = false; onOpenApps() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reels)) },
+                        onClick = { menuExpanded = false; onReelsClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.location)) },
+                        onClick = { menuExpanded = false; onOpenLocation() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.children)) },
+                        onClick = { menuExpanded = false; onChildrenClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reports)) },
+                        onClick = { menuExpanded = false; onOpenReports() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.alerts)) },
+                        onClick = { menuExpanded = false; onAlertsClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.controls)) },
+                        onClick = { menuExpanded = false; onControlsClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.live_view)) },
+                        onClick = { menuExpanded = false; onLiveClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.subscription)) },
+                        onClick = { menuExpanded = false; onOpenSubscription() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.privacy_policy)) },
+                        onClick = { menuExpanded = false; onOpenPrivacyPolicy() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.terms_2)) },
+                        onClick = { menuExpanded = false; onOpenTerms() }
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            ShieldIcon(sizeDp = 32, cornerDp = 8)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            // Profile avatar: initial letter in a red circle.
+            val profileInitial = state.parentName.firstOrNull()?.uppercaseChar()?.toString() ?: "P"
+            IconButton(
+                onClick = onProfileClick,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(KidFortRed),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        profileInitial,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White
+                    )
+                }
+            }
+            IconButton(onClick = onAlertsClick, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = stringResource(R.string.alerts),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    if (unreadAlerts > 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(KidFortRed, shape = CircleShape)
+                        )
+                    }
+                }
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.hello_parent),
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.all_protections_are_active),
+                style = MaterialTheme.typography.titleMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+            Spacer(Modifier.height(20.dp))
+            // Selected child chip, like the showcase: avatar, name,
+            // Online and last active, chevron to the Children tab.
+            KidFortCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onChildrenClick
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val childInitial = child?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(KidFortRed),
+                            .background(KidFortRed.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            profileInitial,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White
+                            childInitial,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = KidFortRed
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            child?.name ?: stringResource(R.string.no_child_added_yet),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (child != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .background(
+                                            color = if (isOnline) Color(0xFF22C55E) else Color(0xFFF59E0B),
+                                            shape = CircleShape
+                                        )
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    // Item 26, second UI kit: the Home
+                                    // child chip reads "Age: 12, Online"
+                                    // (or Offline), like the kit.
+                                    stringResource(R.string.age_0, child.age) + " \u2022 " +
+                                        if (isOnline) stringResource(R.string.online)
+                                        else stringResource(R.string.offline),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-                // Item 23: Settings is a menu, not separate icons.
-                // One 3-dot button opens a dropdown with every
-                // settings option: Profile, Settings, Theme (Light /
-                // Dark / System), Children, Reels, Subscription,
-                // Privacy Policy, Terms. The old separate theme
-                // toggle and settings gear icons are gone.
-                var menuExpanded by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(48.dp)
+            }
+            Spacer(Modifier.height(16.dp))
+            HomeBigCardRow(
+                leftLabel = stringResource(R.string.screen_time), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
+                rightLabel = stringResource(R.string.apps), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
+                onNavigate = onNavigate
+            )
+            Spacer(Modifier.height(12.dp))
+            HomeBigCardRow(
+                // Item 26, second UI kit: second row is Reels then
+                // Location (the first kit had Location then Reels).
+                leftLabel = stringResource(R.string.reels), leftIcon = Icons.Filled.PlayCircle, leftRoute = Screen.Reels.route,
+                rightLabel = stringResource(R.string.location), rightIcon = Icons.Filled.LocationOn, rightRoute = Screen.Location.route,
+                onNavigate = onNavigate
+            )
+            Spacer(Modifier.height(16.dp))
+            // Red Protection card: shield, title, subtitle, and the
+            // real master switch. White on red, like the showcase.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(KidFortRed, androidx.compose.ui.graphics.Color(0xFFB3121F))
+                        ),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                    .padding(20.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Shield,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (state.protectionEnabled) stringResource(R.string.protection_is_on)
+                            else stringResource(R.string.protection_is_off),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Text(
+                            if (state.protectionEnabled) stringResource(R.string.monitoring_is_active)
+                            else stringResource(R.string.protection_paused_rules_not_enforced),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                    Switch(
+                        checked = state.protectionEnabled,
+                        onCheckedChange = { viewModel.setProtectionEnabled(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            // Item 26, second UI kit: the Protection
+                            // switch is green when ON, like the kit.
+                            checkedTrackColor = Color(0xFF22C55E),
+                            uncheckedThumbColor = Color.White.copy(alpha = 0.7f),
+                            uncheckedTrackColor = Color.White.copy(alpha = 0.25f)
+                        )
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Item 26, second UI kit: "2 hours 30 minutes", "1 hour 5 minutes", "45 minutes". */
+private fun formatMinutesLong(minutes: Int): String {
+    val safe = minutes.coerceAtLeast(0)
+    val hours = safe / 60
+    val mins = safe % 60
+    return when {
+        hours > 0 && mins > 0 -> "$hours hour${if (hours > 1) "s" else ""} $mins minute${if (mins > 1) "s" else ""}"
+        hours > 0 -> "$hours hour${if (hours > 1) "s" else ""}"
+        else -> "$mins minute${if (mins != 1) "s" else ""}"
+    }
+}
+
+/** Button 2, Screen Time (PRD FR-08, FR-09, FR-12, FR-13, FR-14).
+ * Item 24 (showcase): two tabs, Daily Limit and Weekly Report.
+ * Daily Limit shows the big red ring with used minutes of the
+ * daily limit, then rows: Daily Limit (tap to edit the minutes),
+ * Bedtime Mode with its time range and switch, Usage Today (tap
+ * to see app-wise usage). Weekly Report shows the real stored
+ * weekly report inline. School and study modes live on the
+ * Controls screen, not here.
+ *
+ * The subject is the selected child, or "You" in self mode. The
+ * daily limit follows the subject too.
+ */
+@Composable
+fun ScreenTimeScreen(
+    viewModel: KidFortViewModel,
+    onWeeklyReportClick: () -> Unit = {},
+    onBack: (() -> Unit)? = null
+) {
+    val state by viewModel.state.collectAsState()
+    val child = state.selectedChild
+    val subjectName = child?.name ?: stringResource(R.string.yourself_name)
+    val effectiveLimit = child?.dailyLimitMinutes ?: state.selfDailyLimitMinutes
+    var limitText by remember(child?.id, effectiveLimit) { mutableStateOf(effectiveLimit.toString()) }
+    var tab by remember { mutableIntStateOf(0) }
+    var showLimitEditor by remember { mutableStateOf(false) }
+    var showUsage by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.loadUsageToday()
+        viewModel.refreshWeeklyReport()
+    }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        KidFortTopBar(title = stringResource(R.string.screen_time), onBackClick = onBack)
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(
+                stringResource(R.string.screen_time_for_0, subjectName),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KidFortFilterChip(
+                    label = stringResource(R.string.daily_limit),
+                    selected = tab == 0,
+                    onClick = { tab = 0 }
+                )
+                KidFortFilterChip(
+                    label = stringResource(R.string.weekly_report),
+                    selected = tab == 1,
+                    onClick = { tab = 1 }
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            if (tab == 0) {
+                // Red ring: used minutes of the daily limit, like
+                // the showcase (1h 20m of 2h 30m).
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ProgressRing(
+                        fraction = if (effectiveLimit > 0) state.usedMinutesToday.toFloat() / effectiveLimit else 0f,
+                        centreText = ScreenTime.formatMinutes(state.usedMinutesToday),
+                        label = stringResource(R.string.of_0, ScreenTime.formatMinutes(effectiveLimit))
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                    // Daily Limit row: tap to edit the minutes.
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showLimitEditor = !showLimitEditor },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.menu),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            imageVector = Icons.Filled.DateRange,
+                            contentDescription = null,
+                            tint = KidFortRed,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.daily_limit), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                // Item 26, second UI kit: the Daily
+                                // Limit row reads "2 hours 30 minutes",
+                                // not "2h 30m" like the ring.
+                                formatMinutesLong(effectiveLimit),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = LocalKidFortColors.current.textMuted,
                             modifier = Modifier.size(24.dp)
                         )
                     }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        val effectiveDark = when (themePreference) {
-                            "light" -> false
-                            "system" -> isSystemInDarkTheme()
-                            else -> true
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.profile)) },
-                            onClick = { menuExpanded = false; onProfileClick() }
+                    if (showLimitEditor) {
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = limitText,
+                            onValueChange = { if (it.all { c -> c.isDigit() }) limitText = it },
+                            label = { Text(stringResource(R.string.minutes_per_day)) },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.settings)) },
-                            onClick = { menuExpanded = false; onSettingsClick() }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (effectiveDark) stringResource(R.string.switch_to_light_theme)
-                                    else stringResource(R.string.switch_to_dark_theme)
-                                )
-                            },
+                        Spacer(Modifier.height(12.dp))
+                        GradientButton(
+                            text = stringResource(R.string.save_limit),
                             onClick = {
-                                menuExpanded = false
-                                onThemePreferenceChange(if (effectiveDark) "light" else "dark")
+                                limitText.toIntOrNull()?.let { viewModel.setDailyLimit(it) }
+                                showLimitEditor = false
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.theme_system)) },
-                            onClick = { menuExpanded = false; onThemePreferenceChange("system") }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.children)) },
-                            onClick = { menuExpanded = false; onChildrenClick() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reels)) },
-                            onClick = { menuExpanded = false; onReelsClick() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.subscription)) },
-                            onClick = { menuExpanded = false; onOpenSubscription() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.privacy_policy)) },
-                            onClick = { menuExpanded = false; onOpenPrivacyPolicy() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.terms_2)) },
-                            onClick = { menuExpanded = false; onOpenTerms() }
-                        )
+                        if (child != null) {
+                            Spacer(Modifier.height(12.dp))
+                            OutlineButton(
+                                text = stringResource(R.string.grant_reward_time_30_minutes),
+                                onClick = { viewModel.grantRewardMinutes(30) }
+                            )
+                        }
                     }
                 }
-            }
-        )
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            // Item 17: NO Controls card and NO Live now card on
-            // Home, in parent mode or child mode. They were the
-            // top of Home before; now they live on their own
-            // screens (ControlsScreen / LiveScreen) reached from
-            // Quick actions below. Home stays clean: one summary
-            // card with real numbers, then the banner and cards.
-            AnimatedCardEntrance(delayMillis = 0) {
-            KidFortCard {
-                Text(stringResource(R.string.today_at_a_glance), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(12.dp))
-                if (child == null) {
-                    Text(
-                        stringResource(R.string.no_child_added_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    KidFortSecondaryButton(
-                        text = stringResource(R.string.children),
-                        onClick = onChildrenClick
-                    )
-                } else {
-                    Text(
-                        stringResource(R.string.live_now_0, child.name),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.blocked_apps_0, state.blockedPackages.size),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.alerts_count_0, state.alerts.size),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (state.currentAppName != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(stringResource(R.string.current_app_0, state.currentAppName!!), style = MaterialTheme.typography.bodyMedium)
+                // Bedtime is a rule for a child, so this row only
+                // shows when a child is selected. In self mode the
+                // parent's own Screen Time is the daily limit and
+                // the usage below.
+                if (child != null) {
+                    KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Bedtime,
+                                contentDescription = null,
+                                tint = KidFortRed,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.bedtime_mode), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    formatTime12h(child.bedtimeStart) + " - " + formatTime12h(child.bedtimeEnd),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                            Switch(
+                                checked = state.bedtimeEnabled,
+                                onCheckedChange = { viewModel.setBedtimeEnabled(it) }
+                            )
+                        }
                     }
-                    if (lastPoint != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.location_2) + "${lastPoint.latitude}, ${lastPoint.longitude}",
-                            style = MaterialTheme.typography.bodyMedium
+                }
+                KidFortCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showUsage = !showUsage },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.BarChart,
+                            contentDescription = null,
+                            tint = KidFortRed,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.usage_today), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.see_app_wise_usage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = LocalKidFortColors.current.textMuted,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                    if (state.lastSeenMillis != null || lastPoint != null) {
-                        Spacer(Modifier.height(4.dp))
+                    if (showUsage) {
+                        Spacer(Modifier.height(12.dp))
+                        if (state.topApps.isEmpty()) {
+                            Text(
+                                stringResource(R.string.no_usage_yet_today_grant_usage_access_in_setu),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
+                        } else {
+                            Text(
+                                stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            state.topApps.forEach { app ->
+                                Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(app.appName, style = MaterialTheme.typography.bodyMedium)
+                                    Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Weekly Report tab: the real stored report, inline.
+                // The full report screen (Reports tab) shows the
+                // same data with a refresh button.
+                KidFortCard(modifier = Modifier.clickable { onWeeklyReportClick() }) {
+                    Text(stringResource(R.string.weekly_report), style = MaterialTheme.typography.titleMedium)
+                    val report = state.weeklyReport
+                    if (report == null || report.totalMinutes == 0) {
                         Text(
-                            stringResource(R.string.last_seen_0, lastSeenText),
+                            stringResource(R.string.no_usage_history_stored_yet_recorded_days_app),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
                         )
-                    }
-                }
-            }
-            }
-            Spacer(Modifier.height(12.dp))
-            // Quick actions: the doors to the screens that used to
-            // sit on Home. Text buttons in a row, not icons with
-            // labels underneath (item 22).
-            Text(stringResource(R.string.quick_actions), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KidFortSecondaryButton(
-                    text = stringResource(R.string.controls),
-                    onClick = onControlsClick,
-                    modifier = Modifier.weight(1f)
-                )
-                KidFortSecondaryButton(
-                    text = stringResource(R.string.live_view),
-                    onClick = onLiveClick,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KidFortSecondaryButton(
-                    text = stringResource(R.string.children),
-                    onClick = onChildrenClick,
-                    modifier = Modifier.weight(1f)
-                )
-                KidFortSecondaryButton(
-                    text = stringResource(R.string.reels),
-                    onClick = onReelsClick,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(state.syncStatus, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            Spacer(Modifier.height(16.dp))
-            // Banner slides visibly to the next slide every 4 seconds:
-            // 250 ms slide in from the right plus fade, instead of a
-            // hard cut. The dots below follow the current slide.
-            AnimatedContent(
-                targetState = slide,
-                transitionSpec = {
-                    (slideInHorizontally(animationSpec = tween(250)) { it } + fadeIn(tween(250)))
-                        .togetherWith(slideOutHorizontally(animationSpec = tween(250)) { -it } + fadeOut(tween(250)))
-                },
-                label = "home_banner_slide",
-                modifier = Modifier.fillMaxWidth()
-            ) { targetSlide ->
-                val bannerSlide = banners[targetSlide]
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(KidFortRed)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(bannerSlide.title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                            Spacer(Modifier.height(8.dp))
-                            Text(bannerSlide.subtitle, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f))
+                    } else {
+                        Text(stringResource(R.string.total_this_week_0, ScreenTime.formatMinutes(report.totalMinutes)), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.blocked_attempts_0_alerts_1, report.blockedAttempts, report.alertCount), style = MaterialTheme.typography.bodyMedium)
+                        report.totalsByDay.forEach { day ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(day.date, style = MaterialTheme.typography.bodyMedium)
+                                Text(ScreenTime.formatMinutes(day.totalMinutes), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
-                        Icon(
-                            imageVector = bannerSlide.icon,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.25f),
-                            modifier = Modifier.size(110.dp).graphicsLayer { rotationZ = 15f }
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                banners.indices.forEach { index ->
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .width(if (index == slide) 24.dp else 8.dp)
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                if (index == slide) KidFortRed
-                                else MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            val filterAllLabel = stringResource(R.string.all)
-            val filterTodayLabel = stringResource(R.string.today)
-            val filterWeekLabel = stringResource(R.string.this_week)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(filterAllLabel, filterTodayLabel, filterWeekLabel)) { label ->
-                    KidFortFilterChip(label = label, selected = chip == label, onClick = { chip = label })
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(child?.name ?: stringResource(R.string.no_child_added_yet), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (child == null) stringResource(R.string.add_a_child_to_start) else ScreenTime.formatMinutes(state.remainingMinutes) + stringResource(R.string.left_today),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            HomeBigCardRow(
-                leftLabel = stringResource(R.string.screen_time), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
-                rightLabel = stringResource(R.string.apps), rightIcon = Icons.Filled.List, rightRoute = Screen.Apps.route,
-                onNavigate = onNavigate
-            )
-            Spacer(Modifier.height(12.dp))
-            HomeBigCardRow(
-                leftLabel = stringResource(R.string.location), leftIcon = Icons.Filled.LocationOn, leftRoute = Screen.Location.route,
-                rightLabel = stringResource(R.string.alerts), rightIcon = Icons.Filled.Notifications, rightRoute = Screen.Alerts.route,
-                onNavigate = onNavigate
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(stringResource(R.string.top_apps_today), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                when {
-                    state.topApps.isEmpty() -> stringResource(R.string.no_usage_yet_today_grant_usage_access_in_setu)
-                    state.usageSource == "REAL" -> stringResource(R.string.real_usage_from_usagestats)
-                    else -> stringResource(R.string.sample_data_grant_usage_access_in_setup_to_se)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalKidFortColors.current.textMuted
-            )
-            Spacer(Modifier.height(12.dp))
-            if (state.topApps.isEmpty()) {
-                Text(stringResource(R.string.no_usage_yet_today), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(state.topApps) { app ->
-                        KidFortCard(modifier = Modifier.width(160.dp).height(100.dp)) {
-                            Text(app.appName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Spacer(Modifier.height(4.dp))
-                            Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                            Spacer(Modifier.height(4.dp))
-                            Text(if (app.blocked) stringResource(R.string.blocked) else stringResource(R.string.allowed), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                        report.totalsByApp.forEach { app ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(app.appName, style = MaterialTheme.typography.bodyMedium)
+                                Text(ScreenTime.formatMinutes(app.totalMinutes), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }
@@ -529,133 +765,16 @@ fun HomeScreen(
     }
 }
 
-/** Button 2, Screen Time (PRD FR-08, FR-09, FR-12, FR-13, FR-14).
- * Shows real UsageStats usage for the selected child, or for the
- * person using this phone themselves when no child exists (self
- * mode). Usage is loaded when this screen opens, so the numbers
- * are the real minutes on this phone, never a stale list. */
-@Composable
-fun ScreenTimeScreen(viewModel: KidFortViewModel, onWeeklyReportClick: () -> Unit = {}) {
-    val state by viewModel.state.collectAsState()
-    val child = state.selectedChild
-    // The subject of this screen: the selected child, or "You" in
-    // self mode. The daily limit follows the subject too.
-    val subjectName = child?.name ?: stringResource(R.string.yourself_name)
-    val effectiveLimit = child?.dailyLimitMinutes ?: state.selfDailyLimitMinutes
-    // Keyed on the subject and the saved limit, so the field shows
-    // the value that was actually saved, never a stale typed value.
-    var limitText by remember(child?.id, effectiveLimit) { mutableStateOf(effectiveLimit.toString()) }
-    LaunchedEffect(Unit) {
-        viewModel.loadUsageToday()
-        viewModel.refreshWeeklyReport()
-    }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = stringResource(R.string.screen_time))
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text(
-                stringResource(R.string.screen_time_for_0, subjectName),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KidFortFilterChip(label = stringResource(R.string.daily_limit), selected = true, onClick = {})
-                KidFortFilterChip(label = stringResource(R.string.weekly_report), selected = false, onClick = onWeeklyReportClick)
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.daily_limit), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.at_the_limit_non_essential_use_stops_showing), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = limitText, onValueChange = { if (it.all { c -> c.isDigit() }) limitText = it }, label = { Text(stringResource(R.string.minutes_per_day)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.save_limit), onClick = { limitText.toIntOrNull()?.let { viewModel.setDailyLimit(it) } })
-                if (child != null) {
-                    Spacer(Modifier.height(12.dp))
-                    OutlineButton(text = stringResource(R.string.grant_reward_time_30_minutes), onClick = { viewModel.grantRewardMinutes(30) })
-                }
-            }
-            // Bedtime, school and study are rules for a child, so
-            // this card only shows when a child is selected. In
-            // self mode the parent's own Screen Time is the daily
-            // limit and the usage above.
-            if (child != null) {
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.bedtime_mode), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.bedtime_0_to_1, child?.bedtimeStart ?: "21:00", child?.bedtimeEnd ?: "07:00"), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.bedtime_on), style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = state.bedtimeEnabled, onCheckedChange = { viewModel.setBedtimeEnabled(it) })
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.school_mode), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.school_0_to_1_only_approved_learning_and_esse, child?.schoolStart ?: "08:00", child?.schoolEnd ?: "15:00"), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.school_mode_on), style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = state.schoolModeEnabled, onCheckedChange = { viewModel.setSchoolModeEnabled(it) })
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.study_mode), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.study_mode_allows_learning_apps_only_chosen_f), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.study_mode_on), style = MaterialTheme.typography.bodyMedium)
-                    Switch(checked = state.studyModeEnabled, onCheckedChange = { viewModel.setStudyModeEnabled(it) })
-                }
-                val nowMinutes = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) * 60 + java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE)
-                val restriction = viewModel.restrictionNow(nowMinutes)
-                Spacer(Modifier.height(8.dp))
-                Text(if (restriction == null) stringResource(R.string.no_restriction_right_now) else stringResource(R.string.restriction_now_0, restriction), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            }
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.usage_today), style = MaterialTheme.typography.titleMedium)
-                if (state.topApps.isEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.no_usage_yet_today_grant_usage_access_in_setu), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                } else {
-                    Text(
-                        stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    state.topApps.forEach { app ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                            Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            // The weekly report card is tappable: it opens the full
-            // weekly report screen with the real stored data. The
-            // chip above does the same.
-            GlassCard(modifier = Modifier.clickable { onWeeklyReportClick() }) {
-                Text(stringResource(R.string.weekly_report), style = MaterialTheme.typography.titleMedium)
-                val report = state.weeklyReport
-                if (report == null || report.totalMinutes == 0) {
-                    Text(stringResource(R.string.no_usage_history_stored_yet_recorded_days_app), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                } else {
-                    Text(stringResource(R.string.total_this_week_0, ScreenTime.formatMinutes(report.totalMinutes)), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.blocked_attempts_0_alerts_1, report.blockedAttempts, report.alertCount), style = MaterialTheme.typography.bodyMedium)
-                    report.totalsByDay.forEach { day ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(day.date, style = MaterialTheme.typography.bodyMedium)
-                            Text(ScreenTime.formatMinutes(day.totalMinutes), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    report.totalsByApp.forEach { app ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                            Text(ScreenTime.formatMinutes(app.totalMinutes), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
+/** "21:00" to "9:00 PM", "07:00" to "7:00 AM", for the bedtime row. */
+private fun formatTime12h(time24: String): String {
+    val parts = time24.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return time24
+    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val suffix = if (hour >= 12) "PM" else "AM"
+    val hour12 = when (hour % 12) { 0 -> 12 else -> hour % 12 }
+    return "$hour12:${minute.toString().padStart(2, '0')} $suffix"
 }
+
 
 /**
  * Weekly report detail screen. Opens from the weekly report chip
@@ -725,21 +844,36 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
 }
 
 /** Button 3, Apps (PRD FR-15 to FR-17, FR-18, FR-19).
- * Real installed-apps list from PackageManager, with Block/Allow
- * per app, per-app limits, install approval, and uninstall control.
- * The old version only showed the 3 sample top apps. */
+ * Item 24 (showcase): two tabs, All Apps and Blocked, a search
+ * field, and one row per app: a red-tinted square with the app's
+ * initial, the app name, Allowed or Blocked, and a switch. The
+ * switch blocks or allows the app for real. Tapping a row opens
+ * its details: the per-app daily limit and uninstall. Install
+ * approval stays at the bottom.
+ *
+ * Real installed-apps list from PackageManager. Brand logos are
+ * not shown: the app has no logo assets for other apps, so each
+ * row shows the app's initial letter instead.
+ */
 @Composable
-fun AppsScreen(viewModel: KidFortViewModel) {
+fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
         viewModel.loadInstalledApps()
         viewModel.loadUsageToday()
     }
+    var tab by remember { mutableIntStateOf(0) }
+    var search by remember { mutableStateOf("") }
+    var expandedPackage by remember { mutableStateOf<String?>(null) }
     // Per-app limit editor: the old "Limit 60m" button always
     // wrote 60 and never let the parent pick a value.
-    var limitTarget by remember { mutableStateOf<kidfort.rarestudio.com.ui.InstalledAppUi?>(null) }
+    var limitTarget by remember { mutableStateOf<InstalledAppUi?>(null) }
     var limitInput by remember { mutableStateOf("60") }
+    val visibleApps = state.installedApps.filter { app ->
+        (tab == 0 || app.blocked) &&
+            (search.isBlank() || app.appName.contains(search, ignoreCase = true))
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         val target = limitTarget
         if (target != null) {
@@ -767,265 +901,564 @@ fun AppsScreen(viewModel: KidFortViewModel) {
                 }
             )
         }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            KidFortTopBar(title = stringResource(R.string.apps))
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    stringResource(R.string.block_or_allow_apps_from_the_real_installed_a),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (state.installedApps.isEmpty()) stringResource(R.string.loading_installed_apps) else stringResource(R.string.installed_apps_count, state.installedApps.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
-                Spacer(Modifier.height(16.dp))
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            item {
+                KidFortTopBar(title = stringResource(R.string.apps), onBackClick = onBack)
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        KidFortFilterChip(
+                            label = stringResource(R.string.all_apps),
+                            selected = tab == 0,
+                            onClick = { tab = 0 }
+                        )
+                        KidFortFilterChip(
+                            label = stringResource(R.string.blocked),
+                            selected = tab == 1,
+                            onClick = { tab = 1 }
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = { Text(stringResource(R.string.search_apps)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = null,
+                                tint = LocalKidFortColors.current.textMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (state.installedApps.isEmpty()) stringResource(R.string.loading_installed_apps)
+                        else stringResource(R.string.installed_apps_count, state.installedApps.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
             }
-        }
-        items(state.installedApps) { app ->
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(app.appName, style = MaterialTheme.typography.titleMedium)
-                            Text(app.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            items(visibleApps, key = { it.packageName }) { app ->
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                expandedPackage = if (expandedPackage == app.packageName) null else app.packageName
+                            },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(
+                                        KidFortRed.copy(alpha = 0.12f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = KidFortRed
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(app.appName, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    (if (app.blocked) stringResource(R.string.blocked) else stringResource(R.string.allowed)) +
+                                        if (app.minutes > 0) " \u00b7 " + ScreenTime.formatMinutes(app.minutes) + stringResource(R.string.today_2) else "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                            Switch(
+                                checked = !app.blocked,
+                                onCheckedChange = { viewModel.toggleInstalledAppBlocked(app.packageName) }
+                            )
+                        }
+                        if (expandedPackage == app.packageName) {
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlineButton(
+                                    text = if (state.perAppLimits[app.packageName] != null) stringResource(R.string.limit_0, ScreenTime.formatMinutes(state.perAppLimits[app.packageName]!!)) else stringResource(R.string.set_limit),
+                                    onClick = {
+                                        limitInput = (state.perAppLimits[app.packageName] ?: 60).toString()
+                                        limitTarget = app
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlineButton(
+                                    text = stringResource(R.string.uninstall),
+                                    onClick = {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_DELETE,
+                                            android.net.Uri.parse("package:" + app.packageName)
+                                        )
+                                        context.startActivity(intent)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
                             Text(
-                                (if (app.minutes > 0) ScreenTime.formatMinutes(app.minutes) + stringResource(R.string.today_2) else "") + if (app.isSystem) stringResource(R.string.system_app) else stringResource(R.string.installed_app),
+                                stringResource(R.string.uninstall_opens_the_android_system_prompt_the),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LocalKidFortColors.current.textMuted
                             )
                         }
-                        Switch(checked = !app.blocked, onCheckedChange = { viewModel.toggleInstalledAppBlocked(app.packageName) })
                     }
-                    Text(if (app.blocked) stringResource(R.string.blocked) else stringResource(R.string.allowed), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                }
+            }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlineButton(
-                            text = if (state.perAppLimits[app.packageName] != null) stringResource(R.string.limit_0, ScreenTime.formatMinutes(state.perAppLimits[app.packageName]!!)) else stringResource(R.string.set_limit),
-                            onClick = {
-                                limitInput = (state.perAppLimits[app.packageName] ?: 60).toString()
-                                limitTarget = app
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlineButton(
-                            text = stringResource(R.string.uninstall),
-                            onClick = {
-                                val intent = android.content.Intent(
-                                    android.content.Intent.ACTION_DELETE,
-                                    android.net.Uri.parse("package:" + app.packageName)
-                                )
-                                context.startActivity(intent)
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.uninstall_opens_the_android_system_prompt_the),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
-            }
-        }
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.per_app_limits), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.set_a_daily_limit_for_one_app_at_that_limit_t), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                for (app in state.installedApps.filter { app -> state.perAppLimits.containsKey(app.packageName) }) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(app.appName + stringResource(R.string.limit_0_2, ScreenTime.formatMinutes(state.perAppLimits[app.packageName] ?: 0)), style = MaterialTheme.typography.bodyMedium)
-                        OutlineButton(text = stringResource(R.string.remove_limit), onClick = { viewModel.removePerAppLimit(app.packageName) }, modifier = Modifier.fillMaxWidth(0.4f))
-                    }
-                }
-            }
-        }
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.install_approval), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                if (state.installRequests.isEmpty()) {
-                    Text(stringResource(R.string.no_install_requests_yet_when_the_child_reques), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                }
-                for (req in state.installRequests) {
-                    GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                        Text(req.appName, style = MaterialTheme.typography.titleMedium)
-                        Text(req.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                        Text(stringResource(R.string.status_0, req.status), style = MaterialTheme.typography.bodyMedium)
-                        if (req.status == "PENDING") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                GradientButton(text = stringResource(R.string.approve), onClick = { viewModel.approveInstallRequest(req.id) }, modifier = Modifier.weight(1f))
-                                OutlineButton(text = stringResource(R.string.reject), onClick = { viewModel.rejectInstallRequest(req.id) }, modifier = Modifier.weight(1f))
-                            }
+                    Text(stringResource(R.string.per_app_limits), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.set_a_daily_limit_for_one_app_at_that_limit_t), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(8.dp))
+                    for (app in state.installedApps.filter { app -> state.perAppLimits.containsKey(app.packageName) }) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(app.appName + stringResource(R.string.limit_0_2, ScreenTime.formatMinutes(state.perAppLimits[app.packageName] ?: 0)), style = MaterialTheme.typography.bodyMedium)
+                            OutlineButton(text = stringResource(R.string.remove_limit), onClick = { viewModel.removePerAppLimit(app.packageName) }, modifier = Modifier.fillMaxWidth(0.4f))
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.note_the_installed_apps_list_is_read_with_pac), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(24.dp))
+            }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.install_approval), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    if (state.installRequests.isEmpty()) {
+                        Text(stringResource(R.string.no_install_requests_yet_when_the_child_reques), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    }
+                    for (req in state.installRequests) {
+                        KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                            Text(req.appName, style = MaterialTheme.typography.titleMedium)
+                            Text(req.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                            Text(stringResource(R.string.status_0, req.status), style = MaterialTheme.typography.bodyMedium)
+                            if (req.status == "PENDING") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    GradientButton(text = stringResource(R.string.approve), onClick = { viewModel.approveInstallRequest(req.id) }, modifier = Modifier.weight(1f))
+                                    OutlineButton(text = stringResource(R.string.reject), onClick = { viewModel.rejectInstallRequest(req.id) }, modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.note_the_installed_apps_list_is_read_with_pac), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(24.dp))
+                }
             }
         }
     }
-    }
 }
 
-/** Button 4, Location (PRD FR-29 to FR-31). No hardcoded zones. */
+
+/** Button 4, Location (PRD FR-29 to FR-31). No hardcoded zones.
+ * Item 24 (showcase): a map card with the child pin, a live
+ * location card (name, updated time), then rows: Live Location
+ * with a switch, Safe Zones (zone names, tap to manage), Location
+ * History (tap to see visited places).
+ *
+ * The map is drawn in Compose (light streets and a red pin): the
+ * app has no map SDK wired in, so this is a stylised map card
+ * centred on the last known location, not a live Google map. The
+ * pin and the times below it are real stored data.
+ */
 @Composable
-fun LocationScreen(viewModel: KidFortViewModel) {
+fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val child = state.selectedChild
     var zoneName by remember { mutableStateOf("") }
     var radius by remember { mutableStateOf("200") }
+    var showZones by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         viewModel.loadLocationHistory()
     }
     val lastPoint = state.locationHistory.lastOrNull()
-    val trackingOn = PermissionActions.isGranted(context, PermissionKey.LOCATION)
+    val locationGranted = PermissionActions.isGranted(context, PermissionKey.LOCATION)
+    // Live Location switch: on means the background tracking
+    // service runs (only when the permission is granted). Off stops
+    // it. Without the permission the switch opens settings instead.
+    var trackingOn by remember { mutableStateOf(locationGranted) }
+    val updatedText = if (lastPoint == null) {
+        stringResource(R.string.last_known_location_not_available_yet)
+    } else {
+        val minutesAgo = ((System.currentTimeMillis() - lastPoint.timestampMillis) / 60000).toInt()
+        if (minutesAgo <= 0) stringResource(R.string.updated_just_now)
+        else stringResource(R.string.updated_0_min_ago, minutesAgo)
+    }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = stringResource(R.string.location))
+        KidFortTopBar(title = stringResource(R.string.location), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            GlassCard {
-                Text(stringResource(R.string.live_location), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.location_updates_run_in_the_background_while), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (lastPoint != null) {
-                        stringResource(R.string.last_known_location_0_1_at, lastPoint.latitude, lastPoint.longitude) +
-                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(lastPoint.timestampMillis))
-                    } else {
-                        stringResource(R.string.last_known_location_not_available_yet)
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(12.dp))
-                if (trackingOn) {
-                    KidFortSecondaryButton(
-                        text = stringResource(R.string.stop_location_tracking),
-                        onClick = { kidfort.rarestudio.com.enforcement.LocationTrackingService.stop(context) }
-                    )
+            // Map card with the child pin.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(24.dp))
+            ) {
+                MapCanvas()
+                if (lastPoint != null) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(KidFortRed.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                child?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = KidFortRed
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.LocationOn,
+                            contentDescription = null,
+                            tint = KidFortRed,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
                 } else {
-                    GradientButton(
-                        text = stringResource(R.string.start_location_tracking),
-                        onClick = {
-                            PermissionActions.openSettings(context, PermissionKey.LOCATION)
+                    Text(
+                        stringResource(R.string.last_known_location_not_available_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+                // Live location card over the bottom of the map.
+                if (child != null && lastPoint != null) {
+                    KidFortCard(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(KidFortRed.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    child.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = KidFortRed
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    child.name + " - " + stringResource(R.string.live_location),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .background(Color(0xFF22C55E), shape = CircleShape)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        updatedText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = LocalKidFortColors.current.textMuted
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = KidFortRed,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.live_location), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (locationGranted) stringResource(R.string.location_updates_run_in_the_background_while)
+                            else stringResource(R.string.location_permission_is_not_granted_yet_grant),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    Switch(
+                        checked = trackingOn && locationGranted,
+                        onCheckedChange = { on ->
+                            if (!locationGranted) {
+                                PermissionActions.openSettings(context, PermissionKey.LOCATION)
+                            } else {
+                                trackingOn = on
+                                if (on) LocationTrackingService.start(context)
+                                else LocationTrackingService.stop(context)
+                            }
                         }
                     )
+                }
+                if (lastPoint != null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        stringResource(R.string.location_permission_is_not_granted_yet_grant),
+                        stringResource(R.string.last_known_location_0_1_at, lastPoint.latitude, lastPoint.longitude) +
+                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(lastPoint.timestampMillis)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalKidFortColors.current.textMuted
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.live_view), style = MaterialTheme.typography.titleMedium)
-                Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.live_view_needs_the_child_to_accept_the_scree_2), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                if (state.liveViewStatus == LiveViewStatus.NOT_REQUESTED) {
-                    GradientButton(text = stringResource(R.string.request_live_view), onClick = { viewModel.requestLiveView() })
-                } else {
-                    OutlineButton(text = stringResource(R.string.cancel_live_view_request), onClick = { viewModel.cancelLiveView() })
+            KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { showZones = !showZones },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shield,
+                        contentDescription = null,
+                        tint = KidFortRed,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.safe_zones), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (state.zones.isEmpty()) stringResource(R.string.no_safe_zones_yet)
+                            else state.zones.joinToString(", ") { it.name },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.safe_zones), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.create_a_zone_with_a_name_a_point_and_a_radiu), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = zoneName, onValueChange = { zoneName = it }, label = { Text(stringResource(R.string.zone_name_for_example_home)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = radius, onValueChange = { if (it.all { c -> c.isDigit() }) radius = it }, label = { Text(stringResource(R.string.radius_in_metres)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                GradientButton(text = stringResource(R.string.add_safe_zone), onClick = {
-                    if (zoneName.isNotBlank()) { viewModel.addZone(zoneName, radius.toFloatOrNull() ?: 200f); zoneName = "" }
-                })
-                if (state.zones.isEmpty()) {
+                if (showZones) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.create_a_zone_with_a_name_a_point_and_a_radiu), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = zoneName, onValueChange = { zoneName = it }, label = { Text(stringResource(R.string.zone_name_for_example_home)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.no_zones), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                }
-                for (zone in state.zones) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.geofence_zone_radius, zone.name, zone.radiusMeters.toInt()), style = MaterialTheme.typography.bodyMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlineButton(text = stringResource(R.string.edit_300m), onClick = { viewModel.editZone(zone.id, zone.name, 300f, zone.latitude, zone.longitude) }, modifier = Modifier.fillMaxWidth(0.45f))
-                            OutlineButton(text = stringResource(R.string.delete), onClick = { viewModel.deleteZone(zone.id) }, modifier = Modifier.fillMaxWidth(0.45f))
+                    OutlinedTextField(value = radius, onValueChange = { if (it.all { c -> c.isDigit() }) radius = it }, label = { Text(stringResource(R.string.radius_in_metres)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    GradientButton(text = stringResource(R.string.add_safe_zone), onClick = {
+                        if (zoneName.isNotBlank()) { viewModel.addZone(zoneName, radius.toFloatOrNull() ?: 200f); zoneName = "" }
+                    })
+                    if (state.zones.isEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.no_zones), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    }
+                    for (zone in state.zones) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.geofence_zone_radius, zone.name, zone.radiusMeters.toInt()), style = MaterialTheme.typography.bodyMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlineButton(text = stringResource(R.string.edit_300m), onClick = { viewModel.editZone(zone.id, zone.name, 300f, zone.latitude, zone.longitude) }, modifier = Modifier.fillMaxWidth(0.45f))
+                                OutlineButton(text = stringResource(R.string.delete), onClick = { viewModel.deleteZone(zone.id) }, modifier = Modifier.fillMaxWidth(0.45f))
+                            }
                         }
                     }
+                    Text(stringResource(R.string.edit_changes_the_radius_to_300_m_in_this_scaf), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                 }
-                Text(stringResource(R.string.edit_changes_the_radius_to_300_m_in_this_scaf), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.location_history), style = MaterialTheme.typography.titleMedium)
-                val trail = state.trailByDay
-                if (trail.isEmpty()) {
-                    Text(stringResource(R.string.no_location_points_stored_yet_points_are_stor), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                }
-                for ((date, points) in trail) {
-                    Text(date + " (" + points.size + stringResource(R.string.points), style = MaterialTheme.typography.titleMedium)
-                    for (point in points.take(5)) {
-                        Text("${point.latitude}, ${point.longitude}", style = MaterialTheme.typography.bodyMedium)
+            KidFortCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { showHistory = !showHistory },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.History,
+                        contentDescription = null,
+                        tint = KidFortRed,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.location_history), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.see_visited_places),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
                     }
-                    if (points.size > 5) Text(stringResource(R.string.and_0_more_points_that_day, points.size - 5), style = MaterialTheme.typography.bodyMedium)
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            GlassCard {
-                Text(stringResource(R.string.sos_history), style = MaterialTheme.typography.titleMedium)
-                val sos = state.alerts.filter { it.type == "SOS" }
-                if (sos.isEmpty()) Text(stringResource(R.string.no_sos_alerts_yet), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                sos.forEach { Text(it.title + ": " + it.message, style = MaterialTheme.typography.bodyMedium) }
+                if (showHistory) {
+                    Spacer(Modifier.height(12.dp))
+                    val trail = state.trailByDay
+                    if (trail.isEmpty()) {
+                        Text(stringResource(R.string.no_location_points_stored_yet_points_are_stor), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    }
+                    for ((date, points) in trail) {
+                        Text(date + " (" + points.size + stringResource(R.string.points), style = MaterialTheme.typography.titleMedium)
+                        for (point in points.take(5)) {
+                            Text("${point.latitude}, ${point.longitude}", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (points.size > 5) Text(stringResource(R.string.and_0_more_points_that_day, points.size - 5), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
 }
 
-/** Button 5, Alerts (PRD FR-26, FR-38). Alerts from KidFort rules only. */
+/**
+ * Stylised map for the Location screen: a pale green-grey panel
+ * with a few light streets drawn on a Canvas. It is a backdrop
+ * for the child pin, not a live map SDK.
+ */
 @Composable
-fun AlertsScreen(viewModel: KidFortViewModel) {
+private fun MapCanvas() {
+    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(color = androidx.compose.ui.graphics.Color(0xFFE9EFE6))
+        val road = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+        val roadEdge = androidx.compose.ui.graphics.Color(0xFFD5DDD2)
+        // Horizontal streets.
+        drawLine(color = road, start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.3f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.22f), strokeWidth = 26f)
+        drawLine(color = road, start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.62f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.7f), strokeWidth = 20f)
+        drawLine(color = roadEdge, start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.3f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.22f), strokeWidth = 30f)
+        // Vertical streets.
+        drawLine(color = road, start = androidx.compose.ui.geometry.Offset(size.width * 0.3f, 0f), end = androidx.compose.ui.geometry.Offset(size.width * 0.38f, size.height), strokeWidth = 22f)
+        drawLine(color = road, start = androidx.compose.ui.geometry.Offset(size.width * 0.68f, 0f), end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height), strokeWidth = 18f)
+        // A diagonal street.
+        drawLine(color = road, start = androidx.compose.ui.geometry.Offset(0f, size.height), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 12f)
+    }
+}
+
+
+/** Button 5, Alerts (PRD FR-26, FR-38). Alerts from KidFort rules only.
+ * Item 24 (showcase): five group rows at the top, each with a red
+ * icon, a title, a subtitle and a count. SOS Alerts carries a red
+ * count badge. Tapping a row filters the feed below to that type;
+ * tapping it again shows all alerts. Live View Requests opens the
+ * Live screen. Below the rows is the full alert feed, newest first,
+ * with mark-as-read on each alert.
+ */
+@Composable
+fun AlertsScreen(
+    viewModel: KidFortViewModel,
+    onBack: (() -> Unit)? = null,
+    onOpenLive: () -> Unit = {}
+) {
     val state by viewModel.state.collectAsState()
+    var filter by remember { mutableStateOf<String?>(null) }
+    val sosCount = state.alerts.count { it.type == "SOS" }
+    val geofenceCount = state.alerts.count { it.type == "GEOFENCE" }
+    val blockedCount = state.alerts.count { it.type == "BLOCKED_WEB" }
+    val batteryCount = state.alerts.count { it.type == "LOW_BATTERY" }
+    val shownAlerts = if (filter == null) state.alerts else state.alerts.filter { it.type == filter }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
-            KidFortTopBar(title = stringResource(R.string.alerts))
+            KidFortTopBar(title = stringResource(R.string.alerts), onBackClick = onBack)
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.one_feed_for_sos_safe_zone_blocked_web_tamper), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(
+                    stringResource(R.string.tap_a_row_to_filter_alerts),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
                 Spacer(Modifier.height(16.dp))
-                GlassCard {
-                    Text(stringResource(R.string.live_view), style = MaterialTheme.typography.titleMedium)
-                    Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                AlertGroupRow(
+                    icon = Icons.Filled.Sos,
+                    title = stringResource(R.string.sos_alerts),
+                    subtitle = stringResource(R.string.emergency_alerts_from_child),
+                    count = sosCount,
+                    showBadge = true,
+                    selected = filter == "SOS",
+                    onClick = { filter = if (filter == "SOS") null else "SOS" }
+                )
+                AlertGroupRow(
+                    icon = Icons.Filled.LocationOn,
+                    title = stringResource(R.string.safe_zone_alerts),
+                    subtitle = stringResource(R.string.enter_or_leave_a_safe_zone),
+                    count = geofenceCount,
+                    showBadge = false,
+                    selected = filter == "GEOFENCE",
+                    onClick = { filter = if (filter == "GEOFENCE") null else "GEOFENCE" }
+                )
+                AlertGroupRow(
+                    icon = Icons.Filled.Block,
+                    title = stringResource(R.string.blocked_attempts),
+                    subtitle = stringResource(R.string.blocked_app_or_website_tries),
+                    count = blockedCount,
+                    showBadge = false,
+                    selected = filter == "BLOCKED_WEB",
+                    onClick = { filter = if (filter == "BLOCKED_WEB") null else "BLOCKED_WEB" }
+                )
+                AlertGroupRow(
+                    icon = Icons.Filled.BatteryAlert,
+                    title = stringResource(R.string.low_battery),
+                    subtitle = stringResource(R.string.child_device_battery_alerts),
+                    count = batteryCount,
+                    showBadge = false,
+                    selected = filter == "LOW_BATTERY",
+                    onClick = { filter = if (filter == "LOW_BATTERY") null else "LOW_BATTERY" }
+                )
+                AlertGroupRow(
+                    icon = Icons.Filled.Videocam,
+                    title = stringResource(R.string.live_view_requests),
+                    subtitle = stringResource(R.string.screen_share_requests),
+                    count = if (state.liveViewStatus == LiveViewStatus.NOT_REQUESTED) 0 else 1,
+                    showBadge = false,
+                    selected = false,
+                    onClick = onOpenLive
+                )
+                if (filter != null) {
                     Spacer(Modifier.height(12.dp))
-                    if (state.liveViewStatus == LiveViewStatus.NOT_REQUESTED) {
-                        GradientButton(text = stringResource(R.string.request_live_view), onClick = { viewModel.requestLiveView() })
-                    } else {
-                        OutlineButton(text = stringResource(R.string.cancel_live_view_request), onClick = { viewModel.cancelLiveView() })
-                    }
+                    OutlineButton(
+                        text = stringResource(R.string.show_all_alerts),
+                        onClick = { filter = null }
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
             }
         }
-        if (state.alerts.isEmpty()) {
+        if (shownAlerts.isEmpty()) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    GlassCard { Text(stringResource(R.string.no_alerts), style = MaterialTheme.typography.bodyMedium) }
+                    KidFortCard {
+                        Text(
+                            if (filter == null) stringResource(R.string.no_alerts)
+                            else stringResource(R.string.no_alerts_of_this_type),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
         }
-        items(state.alerts) { alert ->
+        items(shownAlerts) { alert ->
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(alert.title, style = MaterialTheme.typography.titleMedium)
                         Text(alert.type, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
@@ -1036,5 +1469,81 @@ fun AlertsScreen(viewModel: KidFortViewModel) {
                 }
             }
         }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
+
+/** One showcase group row on the Alerts screen. */
+@Composable
+private fun AlertGroupRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    count: Int,
+    showBadge: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    KidFortCard(
+        modifier = Modifier.padding(bottom = 12.dp),
+        onClick = onClick,
+        selected = selected
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        KidFortRed.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = KidFortRed,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            if (showBadge && count > 0) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(KidFortRed, shape = CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        count.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            } else if (count > 0) {
+                Text(
+                    count.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = LocalKidFortColors.current.textMuted,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
