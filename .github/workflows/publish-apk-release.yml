@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46250351014'
+        default: '46284527161'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run46'
+        default: 'v1.0.0-run52'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #46 - Fix Run #45 compile errors: stringResource outside @Composable scope and s() in data-class default" --notes "Debug APK for KidFort Run #46 (Android CI run 46250351014). Fix Run #45 compile errors: stringResource outside @Composable scope and s() in data-class default."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #52 - Fix Run #51 compile: add missing WeeklyReportScreen import in MainActivity" --notes "Debug APK for KidFort Run #52 (Android CI run 46284527161). Fix Run #51 compile: add missing WeeklyReportScreen import in MainActivity."
