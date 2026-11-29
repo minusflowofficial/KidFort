@@ -22,15 +22,26 @@ jobs:
           gh release download v1.0.0-run59 --pattern 'app-debug.apk' --repo minusflowofficial/KidFort
           ls -lh app-debug.apk
       - name: Run emulator test
+        # Fix for Run #8 attempt #2 (job 141507660258): the AVD was created and
+        # the emulator process started, but it died immediately with
+        # "HVF error: HV_UNSUPPORTED" / "qemu-system-aarch64: failed to
+        # initialize HVF: Invalid argument" (QEMU main loop exits abnormally
+        # with code 1), so adb never saw emulator-5554. Hypervisor.framework
+        # hardware acceleration is unavailable on GitHub-hosted macOS runners.
+        # -accel off disables HVF and falls back to software (TCG) emulation.
+        # API 30 (instead of 33) and -gpu swiftshader_indirect keep that
+        # software-emulated boot as light as possible; the app's minSdk is 26,
+        # so API 30 can run it. This matches the API 30 / swiftshader setup
+        # already used by the Linux emulator-test workflow.
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: 30
           target: google_apis
           arch: arm64-v8a
           profile: pixel_3a
           emulator-boot-timeout: 1800
           disable-animations: true
-          emulator-options: -no-boot-anim -no-audio -no-snapshot
+          emulator-options: -no-window -no-boot-anim -no-audio -no-snapshot -accel off -gpu swiftshader_indirect
           script: |
             adb wait-for-device
             adb shell pm list packages | grep kidfort || true
