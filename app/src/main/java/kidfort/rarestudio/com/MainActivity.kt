@@ -80,6 +80,7 @@ import kidfort.rarestudio.com.ui.screens.SettingsScreen
 import kidfort.rarestudio.com.ui.screens.SplashScreen
 import kidfort.rarestudio.com.ui.screens.SubscriptionScreen
 import kidfort.rarestudio.com.ui.screens.TermsScreen
+import kidfort.rarestudio.com.ui.screens.WeeklyReportScreen
 import kidfort.rarestudio.com.util.LocaleHelper
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
 import kidfort.rarestudio.com.ui.theme.KidFortThemePreference
