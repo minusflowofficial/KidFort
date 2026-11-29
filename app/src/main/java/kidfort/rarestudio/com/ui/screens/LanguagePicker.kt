@@ -1,6 +1,7 @@
 package kidfort.rarestudio.com.ui.screens
 
 import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,9 +46,16 @@ import kidfort.rarestudio.com.R
  * help text and legal paragraphs still fall back to English for
  * now. The note below says this on screen, so nobody is promised
  * a fully translated app.
+ *
+ * Item 15: on the onboarding language screen the picker shows a
+ * Continue button ([showContinue]) that goes to the separate mode
+ * screen. In Settings the button is hidden, as before.
  */
 @Composable
-fun LanguagePicker() {
+fun LanguagePicker(
+    showContinue: Boolean = false,
+    onContinue: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(LocaleHelper.languageCode(context)) }
@@ -94,6 +102,14 @@ fun LanguagePicker() {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Selected language gets a red-tinted pill
+                        // background, so the choice is visible at a
+                        // glance instead of only a small red word.
+                        .background(
+                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                            else androidx.compose.ui.graphics.Color.Transparent,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                        )
                         .clickable {
                             if (isSelected) return@clickable
                             selected = language.code
@@ -106,7 +122,7 @@ fun LanguagePicker() {
                                 LocaleHelper.applyAndRestart(activity, language.code)
                             }
                         }
-                        .padding(vertical = 10.dp, horizontal = 4.dp)
+                        .padding(vertical = 10.dp, horizontal = 12.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(language.nativeName, style = MaterialTheme.typography.bodyLarge)
@@ -131,6 +147,14 @@ fun LanguagePicker() {
                 stringResource(R.string.no_language_matches_that_search),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted
+            )
+        }
+        if (showContinue) {
+            Spacer(Modifier.height(16.dp))
+            kidfort.rarestudio.com.ui.components.GradientButton(
+                text = stringResource(R.string.continue_action),
+                onClick = onContinue,
+                heightDp = 56
             )
         }
     }

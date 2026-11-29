@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
+import kidfort.rarestudio.com.ui.components.KidFortCard
+import kidfort.rarestudio.com.ui.components.onboardingGradientBrush
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
@@ -138,16 +140,40 @@ fun PermissionChecklistScreen(
         if (items.isEmpty()) PermissionKey.entries
         else PermissionKey.entries.filter { key -> items.any { it.title == key.title } }
     }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            // Item 14: the tinted gradient canvas, not flat white,
+            // so the cards never sit on a weird white patch. The
+            // rows below are opaque KidFortCards (item 14), not
+            // translucent GlassCards.
+            .background(onboardingGradientBrush())
+            .verticalScroll(rememberScrollState())
+    ) {
         KidFortTopBar(title = stringResource(R.string.set_up_protection))
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.protection_does_nothing_when_permissions_are), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Spacer(Modifier.height(16.dp))
+            // Item 16: a progress header, so the parent sees at a
+            // glance how many of the 8 permissions are granted and
+            // which ones are still missing.
+            val grantedCount = keys.count { PermissionActions.isGranted(context, it) }
+            Text(
+                stringResource(R.string.permissions_granted_0_of_1, grantedCount, keys.size),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.grant_each_permission_below_tap_open_settings),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
             Spacer(Modifier.height(16.dp))
             for (key in keys) {
                 // Live status, re-read from the system on every
                 // "Check again" tap. Never a stored flag.
                 val granted = remember(key, refreshTick) { PermissionActions.isGranted(context, key) }
-                GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
                     Text(key.title, style = MaterialTheme.typography.titleMedium)
                     Text(key.why, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                     Spacer(Modifier.height(8.dp))
@@ -175,6 +201,17 @@ fun PermissionChecklistScreen(
                     if (key == PermissionKey.VPN && granted) {
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.vpn_consent_is_already_granted_on_this_phone), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                    }
+                    // Item 20: on Android 13+ a sideloaded app
+                    // cannot be turned on in Accessibility until
+                    // "Allow restricted settings" is tapped in App
+                    // info. Show where to find it, under the row.
+                    val restrictedHint = remember(key, refreshTick) {
+                        PermissionActions.restrictedSettingsHint(context, key)
+                    }
+                    if (restrictedHint != null && !granted) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(restrictedHint, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
                     }
                 }
             }

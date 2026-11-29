@@ -81,7 +81,13 @@ object PermissionActions {
                     )
                 }
             }
-            PermissionKey.VPN -> VpnService.prepare(context)
+            // Item 20, the real bug: VpnService.prepare() returns
+            // null when VPN consent is ALREADY granted, and the old
+            // code then opened nothing at all, so tapping "Open
+            // settings" did nothing. When consent is already
+            // granted the button now opens the app details page
+            // instead, so it always opens a real screen.
+            PermissionKey.VPN -> VpnService.prepare(context) ?: appDetailsIntent(packageName)
             PermissionKey.LOCATION ->
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", packageName, null)
@@ -99,12 +105,45 @@ object PermissionActions {
             PermissionKey.ACCESSIBILITY ->
                 Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         }
-        // VPN consent is already granted when prepare() returns null.
-        // Every other key has a real settings screen to open.
+        // Item 20: a button must never silently do nothing. If the
+        // exact screen cannot open on this phone (some OEM ROMs
+        // drop a settings action), fall back to the app details
+        // page, which always exists.
         if (intent != null) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
+            try {
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                try {
+                    val fallback = appDetailsIntent(packageName)
+                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(fallback)
+                } catch (e2: Exception) {
+                    // No settings screen could open; do not crash.
+                }
+            }
         }
+    }
+
+    private fun appDetailsIntent(packageName: String): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+        }
+
+    /**
+     * Item 20: why the app may not even appear in Accessibility.
+     * On Android 13 and later, an app installed outside the Play
+     * Store cannot be turned on in Accessibility until the user
+     * taps "Allow restricted settings" in App info (three dots).
+     * The checklist shows this hint under the Accessibility row,
+     * so the parent knows where to look instead of thinking the
+     * button is broken. Only Accessibility is affected this way;
+     * the other permissions open their screens directly.
+     */
+    fun restrictedSettingsHint(context: Context, key: PermissionKey): String? {
+        if (key != PermissionKey.ACCESSIBILITY) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        return context.getString(R.string.accessibility_restricted_settings_hint)
     }
 
     /** Re-reads the real granted state from the system. Never trusts a stored flag. */

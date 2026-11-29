@@ -1,5 +1,6 @@
 package kidfort.rarestudio.com.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.data.local.ReelsPlatform
 import kidfort.rarestudio.com.data.local.ReelsSettings
+import kidfort.rarestudio.com.enforcement.PermissionActions
+import kidfort.rarestudio.com.enforcement.PermissionKey
+import kidfort.rarestudio.com.enforcement.ReelsCounterOverlay
 import kidfort.rarestudio.com.enforcement.ReelsGate
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
@@ -85,6 +89,8 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
         KidFortTopBar(title = stringResource(R.string.reels), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             ReelsLimitCard(settings = settings, childId = subjectId, childName = subjectName)
+            Spacer(Modifier.height(12.dp))
+            ReelsCounterCard(settings = settings, childId = subjectId)
             Spacer(Modifier.height(12.dp))
             ReelsTasksCard(settings = settings, childId = subjectId)
             Spacer(Modifier.height(12.dp))
@@ -339,4 +345,104 @@ private fun ReelsPlatformFilterRow(settings: ReelsSettings, platform: ReelsPlatf
         style = MaterialTheme.typography.bodyMedium,
         color = LocalKidFortColors.current.textMuted
     )
+}
+
+/**
+ * Item 19: the reels counter, visible in the app.
+ *
+ * The floating counter overlay already existed, but it could only
+ * appear when the watch service, UsageStats, the overlay
+ * permission and a set limit all lined up at once, and there was
+ * no way in the app to see it or test it. That is why the user
+ * said it does not exist. This card makes it visible:
+ *
+ * - It shows the live count (watched / left, same numbers as the
+ *   limit card) and whether the overlay permission is granted.
+ * - "Show counter now" calls ReelsCounterOverlay.show() directly,
+ *   so the parent can see the small rounded chip at the top of the
+ *   screen immediately, without opening TikTok first. Hide removes
+ *   it again.
+ * - Without the overlay permission the card offers "Open overlay
+ *   settings" instead, so the button always does something.
+ *
+ * The overlay itself still appears automatically while a reels
+ * app is in the foreground, and the watch service still hides it
+ * otherwise and blocks the app when the limit is reached.
+ */
+@Composable
+private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
+    val context = LocalContext.current
+    val limit by settings.limitFlow(childId).collectAsState(initial = 0)
+    var secondsToday by remember { mutableStateOf(0) }
+    var scrollToday by remember { mutableStateOf(0) }
+    var bonusToday by remember { mutableStateOf(0) }
+    var counterShown by remember { mutableStateOf(false) }
+    LaunchedEffect(childId, limit) {
+        secondsToday = settings.secondsToday(childId)
+        scrollToday = settings.scrollReelsToday(childId)
+        bonusToday = settings.bonusToday(childId)
+    }
+    val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
+    val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
+    val overlayGranted = PermissionActions.isGranted(context, PermissionKey.OVERLAY)
+    GlassCard {
+        Text(stringResource(R.string.counter_status), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.estimated_reels_watched_today_0, watched) +
+                if (left >= 0) stringResource(R.string.reels_left_0, left) else stringResource(R.string.no_limit_set),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            stringResource(R.string.counter_shows_while_reels_open),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
+        Spacer(Modifier.height(12.dp))
+        if (overlayGranted) {
+            Text(
+                stringResource(R.string.overlay_permission_granted),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GradientButton(
+                    text = stringResource(R.string.show_counter_now),
+                    onClick = {
+                        ReelsCounterOverlay.show(context, watched, left, left == 0 && limit > 0)
+                        counterShown = true
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                KidFortSecondaryButton(
+                    text = stringResource(R.string.hide_counter),
+                    onClick = {
+                        ReelsCounterOverlay.hide()
+                        counterShown = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (counterShown) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.counter_visible_now),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+        } else {
+            Text(
+                stringResource(R.string.counter_needs_overlay),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            KidFortSecondaryButton(
+                text = stringResource(R.string.open_overlay_settings),
+                onClick = { PermissionActions.openSettings(context, PermissionKey.OVERLAY) }
+            )
+        }
+    }
 }

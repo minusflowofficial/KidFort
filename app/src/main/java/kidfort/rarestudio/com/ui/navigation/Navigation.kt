@@ -82,6 +82,14 @@ sealed class Screen(val route: String) {
     data object PrivacyPolicy : Screen("privacy_policy")
     data object Terms : Screen("terms")
     data object WeeklyReport : Screen("weekly_report")
+    // Item 15: mode selection is its own screen after the language
+    // screen, never a long scroll below it.
+    data object ModeSelect : Screen("mode_select")
+    // Item 17: Controls and Live now live on their own screens, not
+    // on Home. Home stays clean; these open from its Quick actions
+    // menu and from Settings.
+    data object Controls : Screen("controls")
+    data object Live : Screen("live")
 }
 
 /**

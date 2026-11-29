@@ -3,7 +3,6 @@ package kidfort.rarestudio.com.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
@@ -36,6 +34,7 @@ import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.ProgressRing
+import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
 
@@ -62,11 +61,16 @@ fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) 
     val child = state.selectedChild
     val limit = child?.dailyLimitMinutes ?: 120
     val context = LocalContext.current
+    // Item 18: the granted MediaProjection result (result code +
+    // result data) is passed into the service, so capture can
+    // actually start. Before this the launcher called
+    // ScreenMirrorService.start(context) with no result at all, so
+    // the service ran foreground-only and captured nothing.
     val captureLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            ScreenMirrorService.start(context)
+        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
+            ScreenMirrorService.start(context, result.resultCode, result.data!!)
             viewModel.setLiveViewStatus(LiveViewStatus.SHARING)
         } else {
             viewModel.setLiveViewStatus(LiveViewStatus.DECLINED)
@@ -91,19 +95,19 @@ fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) 
     ) {
         Spacer(Modifier.height(32.dp))
         // Shield header, no top bar and no controls above it. Five
-        // taps on the shield are the hidden parent exit.
-        Image(
-            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-            contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier
-                .size(96.dp)
-                .clickable {
-                    shieldTaps++
-                    if (shieldTaps >= 5) {
-                        shieldTaps = 0
-                        onParentMode()
-                    }
+        // taps on the shield are the hidden parent exit. Item 21:
+        // ShieldIcon puts the artwork on a dark tile, so the black
+        // square baked into the PNG blends in instead of showing
+        // as a raw black patch on a light screen.
+        ShieldIcon(
+            sizeDp = 96,
+            modifier = Modifier.clickable {
+                shieldTaps++
+                if (shieldTaps >= 5) {
+                    shieldTaps = 0
+                    onParentMode()
                 }
+            }
         )
         Spacer(Modifier.height(12.dp))
         Text(

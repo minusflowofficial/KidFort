@@ -16,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -27,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -63,9 +61,12 @@ import kidfort.rarestudio.com.ui.screens.AppsScreen
 import kidfort.rarestudio.com.ui.screens.AuthScreen
 import kidfort.rarestudio.com.ui.screens.ChildHomeScreen
 import kidfort.rarestudio.com.ui.screens.ChildrenScreen
+import kidfort.rarestudio.com.ui.screens.ControlsScreen
 import kidfort.rarestudio.com.ui.screens.HomeScreen
+import kidfort.rarestudio.com.ui.screens.LiveScreen
 import kidfort.rarestudio.com.ui.screens.LocationScreen
 import kidfort.rarestudio.com.ui.screens.MaintenanceScreen
+import kidfort.rarestudio.com.ui.screens.ModeSelectScreen
 import kidfort.rarestudio.com.ui.screens.OnboardingScreen
 import kidfort.rarestudio.com.ui.screens.PairingCodeScreen
 import kidfort.rarestudio.com.ui.screens.PairingScreen
@@ -218,18 +219,16 @@ private fun KidFortBottomNav(
                         ),
                         label = "nav_icon_scale"
                     )
+                    // Item 22: icon only, no text label under the
+                    // icon. The label is kept as contentDescription
+                    // for accessibility, but nothing is drawn under
+                    // the icon: five clean icons, slightly larger
+                    // (28.dp) now that no label shares the space.
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                         contentDescription = stringResource(item.labelRes),
                         tint = contentColor,
-                        modifier = Modifier.size(24.dp).scale(iconScale)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(item.labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = contentColor,
-                        maxLines = 1
+                        modifier = Modifier.size(28.dp).scale(iconScale)
                     )
                 }
             }
@@ -335,12 +334,13 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                 )
             }
             composable(Screen.Onboarding.route) {
+                // Item 15: language screen only. The mode choice
+                // lives on its own screen (ModeSelect) reached by
+                // Continue; onParent/onChild here are kept as the
+                // callbacks ModeSelect uses, so the flow is
+                // language -> mode -> sign-in / pairing.
                 OnboardingScreen(
                     viewModel = viewModel,
-                    // Parent Mode: sign in first (Firebase Auth),
-                    // then unlock when a PIN or biometrics already
-                    // exist, set a PIN only on first setup. Child
-                    // Mode never asks for an account.
                     onParent = {
                         navController.navigate(
                             if (!state.authSignedIn) Screen.Auth.route
@@ -350,7 +350,24 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     },
                     onChild = { navController.navigate(Screen.Pairing.route) },
                     onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
-                    onOpenTerms = { navController.navigate(Screen.Terms.route) }
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) },
+                    onContinue = { navController.navigate(Screen.ModeSelect.route) }
+                )
+            }
+            composable(Screen.ModeSelect.route) {
+                ModeSelectScreen(
+                    viewModel = viewModel,
+                    onParent = {
+                        navController.navigate(
+                            if (!state.authSignedIn) Screen.Auth.route
+                            else if (hasParentUnlock) Screen.PinUnlock.route
+                            else Screen.PinSetup.route
+                        )
+                    },
+                    onChild = { navController.navigate(Screen.Pairing.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.Auth.route) {
@@ -457,6 +474,14 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onProfileClick = { navController.navigate(Screen.Profile.route) },
                     onChildrenClick = { navController.navigate(Screen.Children.route) },
                     onReelsClick = { navController.navigate(Screen.Reels.route) },
+                    // Item 17: Controls and Live now live on their
+                    // own screens; Home opens them from Quick
+                    // actions instead of carrying their cards.
+                    onControlsClick = { navController.navigate(Screen.Controls.route) },
+                    onLiveClick = { navController.navigate(Screen.Live.route) },
+                    onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) },
                     themePreference = state.themePreference,
                     onThemePreferenceChange = { viewModel.setThemePreference(it) }
                 )
@@ -494,6 +519,18 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             }
             composable(Screen.Reels.route) {
                 ReelsScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
+            }
+            // Item 17: Controls and Live screens, opened from Home
+            // Quick actions and from Settings, never embedded in Home.
+            composable(Screen.Controls.route) {
+                ControlsScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.navigateUp() },
+                    onOpenReels = { navController.navigate(Screen.Reels.route) }
+                )
+            }
+            composable(Screen.Live.route) {
+                LiveScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
             }
             composable(Screen.WeeklyReport.route) {
                 WeeklyReportScreen(viewModel = viewModel, onBack = { navController.navigateUp() })

@@ -20,8 +20,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import kidfort.rarestudio.com.ui.theme.CanvasDark
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +72,17 @@ import kidfort.rarestudio.com.R
  * so every screen built on it feels premium instead of flat.
  * Colours stay the RareVid monochrome tokens with KidFort red
  * as the only accent.
+ *
+ * Item 14 fix (Run #52 feedback): the card used a TRANSLUCENT
+ * fill (alpha 0.72 / 0.85) with a 6.dp shadow. On the light
+ * theme that fill is near-white over a near-white canvas, so the
+ * card rendered as a weird white patch / double rectangle inside
+ * its own border (see the "Set up protection" screenshot). The
+ * fill is now fully OPAQUE and the shadow is gone, as in the
+ * earlier RareVid design language: solid surface, hairline
+ * border, zero drop shadows. The card is only "glass" when it
+ * sits on the tinted gradient canvas (OnboardingCanvas), never
+ * on flat white.
  */
 @Composable
 fun KidFortCard(
@@ -77,9 +95,9 @@ fun KidFortCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val containerColor = if (elevated) {
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+        MaterialTheme.colorScheme.surfaceContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
+        MaterialTheme.colorScheme.surfaceContainerLow
     }
     val borderColor = if (selected) {
         MaterialTheme.colorScheme.outline
@@ -95,7 +113,7 @@ fun KidFortCard(
             color = containerColor,
             border = border,
             tonalElevation = 0.dp,
-            shadowElevation = 6.dp
+            shadowElevation = 0.dp
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -106,7 +124,7 @@ fun KidFortCard(
             color = containerColor,
             border = border,
             tonalElevation = 0.dp,
-            shadowElevation = 6.dp
+            shadowElevation = 0.dp
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -378,5 +396,112 @@ fun ProgressRing(
                 color = LocalKidFortColors.current.textMuted
             )
         }
+    }
+}
+
+/** The onboarding gradient, shared by OnboardingCanvas and screens that cannot use the canvas wrapper. */
+@Composable
+fun onboardingGradientBrush(): Brush {
+    val isDark = LocalKidFortColors.current.isDark
+    return if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF09090B),
+                Color(0xFF160A0D),
+                Color(0xFF09090B)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFFFFFFFF),
+                Color(0xFFFFF1F2),
+                Color(0xFFFFE4E6)
+            )
+        )
+    }
+}
+
+/**
+ * Item 14 fix: the onboarding / setup canvas.
+ *
+ * The old screens used a flat Material background (near-white
+ * #F8F8FA in light mode) with translucent cards on top, which is
+ * exactly the weird white background in the Run #52 screenshots:
+ * flat white, white cards, white patches. This canvas is a real
+ * tinted gradient instead (white to a soft red tint in light
+ * mode, black to a deep red-black in dark mode) with two large,
+ * very faint red circles, so the opaque KidFortCards on top read
+ * as glass over colour, the way the earlier design did.
+ */
+@Composable
+fun OnboardingCanvas(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val isDark = LocalKidFortColors.current.isDark
+    val gradient = onboardingGradientBrush()
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(gradient)
+    ) {
+        // Decorative tint circles, faint on purpose: they give the
+        // gradient depth without ever sitting under text.
+        Box(
+            modifier = Modifier
+                .size(280.dp)
+                .offset(x = 140.dp, y = (-80).dp)
+                .background(
+                    color = KidFortRed.copy(alpha = if (isDark) 0.16f else 0.10f),
+                    shape = CircleShape
+                )
+        )
+        Box(
+            modifier = Modifier
+                .size(220.dp)
+                .offset(x = (-90).dp, y = 560.dp)
+                .background(
+                    color = KidFortRed.copy(alpha = if (isDark) 0.12f else 0.08f),
+                    shape = CircleShape
+                )
+        )
+        content()
+    }
+}
+
+/**
+ * Item 14 fix: the KidFort shield icon.
+ *
+ * The icon PNG (ic_launcher_foreground) has a solid BLACK rounded
+ * square baked into the artwork behind the white shield. Shown raw
+ * on a light screen it looks like a weird black patch (see the
+ * "Welcome to KidFort" screenshot). The shield is therefore always
+ * shown on a dark tile, where the black blends in and the tile
+ * looks deliberate, like the black Splash screen.
+ */
+@Composable
+fun ShieldIcon(
+    sizeDp: Int,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(CanvasDark)
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(28.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = "KidFort",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

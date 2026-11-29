@@ -32,21 +32,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.net.VpnService
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -175,25 +174,19 @@ fun HomeScreen(
     onProfileClick: () -> Unit = {},
     onChildrenClick: () -> Unit = {},
     onReelsClick: () -> Unit = {},
+    // Item 17: Controls and Live open on their own screens.
+    onControlsClick: () -> Unit = {},
+    onLiveClick: () -> Unit = {},
+    // Menu entries (item 23): the 3-dot menu opens these.
+    onOpenSubscription: () -> Unit = {},
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onOpenTerms: () -> Unit = {},
     themePreference: String = "dark",
     onThemePreferenceChange: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
     val context = LocalContext.current
-    // VPN consent for Pause Internet, Milestone 2: the system dialog
-    // must be accepted before the VPN service can start. When the
-    // parent accepts, Pause Internet starts for real; when declined,
-    // the pause is not stored as if it worked.
-    val vpnConsentLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            viewModel.setInternetPaused(context, true)
-        } else {
-            viewModel.setInternetError(context.getString(R.string.vpn_consent_was_declined_pause_internet_needs))
-        }
-    }
     val banners = listOf(
         HomeBanner(stringResource(R.string.screen_time), stringResource(R.string.set_daily_limits_for_your_child), Icons.Filled.DateRange),
         HomeBanner(stringResource(R.string.app_control), stringResource(R.string.block_or_allow_apps), Icons.Filled.List),
@@ -238,108 +231,165 @@ fun HomeScreen(
                         )
                     }
                 }
-                // Quick theme toggle: Dark and Light. System is
-                // chosen in Settings. The icon shows the theme you
-                // switch to, so a sun in dark mode, a moon in light.
-                val effectiveDark = when (themePreference) {
-                    "light" -> false
-                    "system" -> isSystemInDarkTheme()
-                    else -> true
-                }
-                IconButton(
-                    onClick = {
-                        onThemePreferenceChange(if (effectiveDark) "light" else "dark")
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                        contentDescription = if (effectiveDark) stringResource(R.string.switch_to_light_theme) else stringResource(R.string.switch_to_dark_theme),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                IconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.settings),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
+                // Item 23: Settings is a menu, not separate icons.
+                // One 3-dot button opens a dropdown with every
+                // settings option: Profile, Settings, Theme (Light /
+                // Dark / System), Children, Reels, Subscription,
+                // Privacy Policy, Terms. The old separate theme
+                // toggle and settings gear icons are gone.
+                var menuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.menu),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        val effectiveDark = when (themePreference) {
+                            "light" -> false
+                            "system" -> isSystemInDarkTheme()
+                            else -> true
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.profile)) },
+                            onClick = { menuExpanded = false; onProfileClick() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.settings)) },
+                            onClick = { menuExpanded = false; onSettingsClick() }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (effectiveDark) stringResource(R.string.switch_to_light_theme)
+                                    else stringResource(R.string.switch_to_dark_theme)
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onThemePreferenceChange(if (effectiveDark) "light" else "dark")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.theme_system)) },
+                            onClick = { menuExpanded = false; onThemePreferenceChange("system") }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.children)) },
+                            onClick = { menuExpanded = false; onChildrenClick() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.reels)) },
+                            onClick = { menuExpanded = false; onReelsClick() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.subscription)) },
+                            onClick = { menuExpanded = false; onOpenSubscription() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.privacy_policy)) },
+                            onClick = { menuExpanded = false; onOpenPrivacyPolicy() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.terms_2)) },
+                            onClick = { menuExpanded = false; onOpenTerms() }
+                        )
+                    }
                 }
             }
         )
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            // Controls are at the TOP, always visible without
-            // scrolling. They were buried below Top apps before.
-            // Entrance is staggered: controls first, then Live now,
-            // then the banner, then the big cards, 100 ms apart.
+            // Item 17: NO Controls card and NO Live now card on
+            // Home, in parent mode or child mode. They were the
+            // top of Home before; now they live on their own
+            // screens (ControlsScreen / LiveScreen) reached from
+            // Quick actions below. Home stays clean: one summary
+            // card with real numbers, then the banner and cards.
             AnimatedCardEntrance(delayMillis = 0) {
             KidFortCard {
-                Text(stringResource(R.string.controls), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.today_at_a_glance), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GradientButton(
-                        text = if (state.isLocked) stringResource(R.string.unlock_now) else stringResource(R.string.lock_now),
-                        onClick = { if (state.isLocked) viewModel.unlockChild() else viewModel.lockNow() },
-                        modifier = Modifier.weight(1f)
-                    )
-                    KidFortSecondaryButton(
-                        text = if (state.internetPaused) stringResource(R.string.resume_internet) else stringResource(R.string.pause_internet),
-                        onClick = {
-                            if (state.internetPaused) {
-                                viewModel.setInternetPaused(context, false)
-                            } else {
-                                // VPN consent first: without it the
-                                // service cannot start, so ask now
-                                // instead of storing a pause that
-                                // does nothing.
-                                val prepare = VpnService.prepare(context)
-                                if (prepare == null) {
-                                    viewModel.setInternetPaused(context, true)
-                                } else {
-                                    vpnConsentLauncher.launch(prepare)
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (state.lockError != null) {
-                    Spacer(Modifier.height(8.dp))
+                if (child == null) {
                     Text(
-                        state.lockError!!,
+                        stringResource(R.string.no_child_added_yet),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
+                        color = LocalKidFortColors.current.textMuted
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
                     KidFortSecondaryButton(
-                        text = stringResource(R.string.open_device_admin_settings),
-                        onClick = {
-                            viewModel.clearLockError()
-                            PermissionActions.openSettings(context, PermissionKey.DEVICE_ADMIN)
-                        }
+                        text = stringResource(R.string.children),
+                        onClick = onChildrenClick
                     )
-                }
-                if (state.internetError != null) {
-                    Spacer(Modifier.height(8.dp))
+                } else {
                     Text(
-                        state.internetError!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
+                        stringResource(R.string.live_now_0, child.name),
+                        style = MaterialTheme.typography.bodyMedium
                     )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.blocked_apps_0, state.blockedPackages.size),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.alerts_count_0, state.alerts.size),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (state.currentAppName != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.current_app_0, state.currentAppName!!), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (lastPoint != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.location_2) + "${lastPoint.latitude}, ${lastPoint.longitude}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (state.lastSeenMillis != null || lastPoint != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.last_seen_0, lastSeenText),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
                 }
-                Spacer(Modifier.height(8.dp))
-                KidFortSecondaryButton(
-                    text = if (state.bedtimeEnabled) stringResource(R.string.bedtime_mode_on) else stringResource(R.string.bedtime_mode_off),
-                    onClick = { viewModel.setBedtimeEnabled(!state.bedtimeEnabled) }
-                )
             }
             }
             Spacer(Modifier.height(12.dp))
-            // Children live on their own screen, not on Home: many
-            // children listed here would clutter the dashboard. The
-            // selected child is still shown in "Live now" below.
+            // Quick actions: the doors to the screens that used to
+            // sit on Home. Text buttons in a row, not icons with
+            // labels underneath (item 22).
+            Text(stringResource(R.string.quick_actions), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KidFortSecondaryButton(
+                    text = stringResource(R.string.controls),
+                    onClick = onControlsClick,
+                    modifier = Modifier.weight(1f)
+                )
+                KidFortSecondaryButton(
+                    text = stringResource(R.string.live_view),
+                    onClick = onLiveClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KidFortSecondaryButton(
                     text = stringResource(R.string.children),
@@ -351,77 +401,6 @@ fun HomeScreen(
                     onClick = onReelsClick,
                     modifier = Modifier.weight(1f)
                 )
-            }
-            Spacer(Modifier.height(12.dp))
-            // Live now: what the child is doing right now, from real
-            // stored data only. A row is shown only when it has real
-            // data behind it: no "Unknown", no "Not reported yet",
-            // no "No data yet" lines. With no child, the card shows
-            // only the Children button, nothing else.
-            AnimatedCardEntrance(delayMillis = 100) {
-            KidFortCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(
-                                color = if (state.currentAppName != null) Color(0xFF22C55E) else Color(0xFFF59E0B),
-                                shape = CircleShape
-                            )
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (child != null) stringResource(R.string.live_now_0, child.name)
-                        else stringResource(R.string.live_now),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-                if (child == null) {
-                    Spacer(Modifier.height(12.dp))
-                    KidFortSecondaryButton(
-                        text = stringResource(R.string.children),
-                        onClick = onChildrenClick
-                    )
-                } else {
-                    if (state.currentAppName != null) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(stringResource(R.string.current_app_0, state.currentAppName!!), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (lastPoint != null) {
-                        Text(
-                            stringResource(R.string.location_2) + "${lastPoint.latitude}, ${lastPoint.longitude}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (state.lastSeenMillis != null || lastPoint != null) {
-                        Text(
-                            stringResource(R.string.last_seen_0, lastSeenText),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalKidFortColors.current.textMuted
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                when (state.liveViewStatus) {
-                    LiveViewStatus.NOT_REQUESTED -> GradientButton(
-                        text = stringResource(R.string.request_live_view),
-                        onClick = { viewModel.requestLiveView() }
-                    )
-                    LiveViewStatus.SHARING -> KidFortSecondaryButton(
-                        text = stringResource(R.string.stop_live_view),
-                        onClick = { viewModel.cancelLiveView() }
-                    )
-                    else -> KidFortSecondaryButton(
-                        text = stringResource(R.string.cancel_live_view_request),
-                        onClick = { viewModel.cancelLiveView() }
-                    )
-                }
-            }
             }
             Spacer(Modifier.height(16.dp))
             Text(state.syncStatus, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
