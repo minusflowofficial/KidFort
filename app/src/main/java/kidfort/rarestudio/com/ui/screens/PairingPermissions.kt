@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
 import androidx.compose.ui.Modifier
@@ -114,6 +117,21 @@ fun PermissionChecklistScreen(
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
+    // Re-read the real granted state every time this screen comes
+    // back to the foreground, for example after the parent grants
+    // a permission in Android settings and returns. Before this
+    // the rows only refreshed on a "Check again" tap, so a granted
+    // permission kept showing "Not granted" until the parent
+    // tapped again, which looked like the buttons did nothing.
+    val lifecycleOwner = LocalContext.current as? androidx.activity.ComponentActivity
+    DisposableEffect(lifecycleOwner) {
+        if (lifecycleOwner == null) return@DisposableEffect onDispose {}
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     // When the caller passes items, show only those permissions, matched
     // by title. An empty list means the full checklist.
     val keys = remember(items) {

@@ -198,6 +198,15 @@
     <string name="limit_0">Limit %1$s</string>
     <string name="limit_0_2">" (limit %1$s)"</string>
     <string name="live_location">Live location</string>
+    <string name="live_now">Live now</string>
+    <string name="screen_time_for_0">Screen time for %1$s</string>
+    <string name="activity">Activity</string>
+    <string name="account">Account</string>
+    <string name="my_plan">My Plan</string>
+    <string name="blocked_attempts">Blocked attempts</string>
+    <string name="screen_time_today">Screen time today</string>
+    <string name="help_and_support">Help &amp; Support</string>
+    <string name="help_support_not_set_up_yet">Support is not set up yet. There is no support email or help desk connected to KidFort on this phone, so questions cannot be sent from here yet.</string>
     <string name="live_now_0">Live now: %1$s</string>
     <string name="live_usage_data">" (live usage data)"</string>
     <string name="live_view">Live View</string>
@@ -453,4 +462,11 @@
     <string name="your_choices">Your choices</string>
     <string name="your_plan_is_full_upgrade_the_plan_in_subscri">Your plan is full. Upgrade the plan in Subscription to add another child.</string>
     <string name="zone_name_for_example_home">Zone name, for example Home</string>
+    <string name="accessibility_service_description">KidFort watches for scrolling inside TikTok, Facebook and YouTube, so it can count reels and show the block screen when the reels limit is reached. It does not read messages, passwords or other app content.</string>
+    <string name="yourself_name">You</string>
+    <string name="self_mode_task_note">This phone is in self mode. You are the parent here, so mark a task done after you finish it to unlock 10 more reels.</string>
+    <string name="no_more_reels_today">No more reels today. Complete a task to unlock more reels.</string>
+    <string name="reels_counter_watched_left">Reels watched: %1$s  •  Left: %2$s</string>
+    <string name="share_screen_with_parent">Share my screen with my parent</string>
+    <string name="stop_sharing_my_screen">Stop sharing my screen</string>
 </resources>

@@ -37,10 +37,16 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
                     context.packageManager.getApplicationInfo(foreground, 0)
                 ).toString()
             } catch (e: PackageManager.NameNotFoundException) { foreground }
-            val shown = EnforcementActions.showBlockScreen(context, appName, reason)
+            val shown = EnforcementActions.showBlockScreen(
+                context, appName, reason, rules.blockDetail(reason, foreground)
+            )
             if (!shown) {
-                AlertNotifier.post(
-                    context, context.getString(R.string.blocked_app_opened),
+                // Overlay not granted: one notification per block
+                // event, deduplicated for 5 minutes, never one per
+                // worker run.
+                AlertNotifier.postDeduped(
+                    context, "block:$foreground:$reason",
+                    context.getString(R.string.blocked_app_opened),
                     context.getString(R.string.app_opened_block_screen_note, appName, EnforcementActions.reasonText(reason))
                 )
             }

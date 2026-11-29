@@ -12,8 +12,15 @@ import kidfort.rarestudio.com.R
 class BlockScreenActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A proper full-screen popup: show even over the lock
+        // screen and wake the screen, so the person opening the
+        // blocked app sees at once that it is blocked, instead of
+        // a notification in the shade.
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
         val appName = intent.getStringExtra("app_name") ?: getString(R.string.this_app)
         val reasonText = intent.getStringExtra("reason_text")
+        val detail = intent.getStringExtra("detail")
         // Back must never return to the blocked app: it sends the
         // child to the launcher home screen instead. The old
         // version only called finish, which revealed the blocked
@@ -26,7 +33,7 @@ class BlockScreenActivity : ComponentActivity() {
         })
         setContent {
             KidFortTheme {
-                BlockScreenContent(appName = appName, reasonText = reasonText, onBack = { goHome() })
+                BlockScreenContent(appName = appName, reasonText = reasonText, detail = detail, onBack = { goHome() })
             }
         }
     }

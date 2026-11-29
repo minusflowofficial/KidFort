@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,21 +45,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.theme.KidFortRed
+import kidfort.rarestudio.com.ui.theme.KidFortRedDark
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
 
 /**
- * KidFortCard, cloned from RareVid's DreamVidCard: the ONE shared card.
- * Surface container, 16.dp radius by default, 1.dp hairline border
- * (24 percent when selected), zero drop shadows, zero tonal elevation.
- * The old glassmorphism shadows are gone.
+ * KidFortCard, the ONE shared card: frosted glassmorphism, 24.dp
+ * radius, a translucent surface over the canvas with a 1.dp
+ * hairline border (24 percent when selected) and a soft shadow,
+ * so every screen built on it feels premium instead of flat.
+ * Colours stay the RareVid monochrome tokens with KidFort red
+ * as the only accent.
  */
 @Composable
 fun KidFortCard(
@@ -66,14 +72,14 @@ fun KidFortCard(
     onClick: (() -> Unit)? = null,
     elevated: Boolean = false,
     selected: Boolean = false,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = MaterialTheme.shapes.large,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val containerColor = if (elevated) {
-        MaterialTheme.colorScheme.surfaceContainer
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
     }
     val borderColor = if (selected) {
         MaterialTheme.colorScheme.outline
@@ -89,7 +95,7 @@ fun KidFortCard(
             color = containerColor,
             border = border,
             tonalElevation = 0.dp,
-            shadowElevation = 0.dp
+            shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -100,7 +106,7 @@ fun KidFortCard(
             color = containerColor,
             border = border,
             tonalElevation = 0.dp,
-            shadowElevation = 0.dp
+            shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -144,9 +150,9 @@ fun AnimatedCardEntrance(
 
 /**
  * KidFortPrimaryButton, cloned from RareVid's DreamVidPrimaryButton:
- * full-width pill, 54.dp height, primary container, onPrimary text,
- * labelLarge SemiBold. KidFort red is the primary, not RareVid white.
- * Press scale 0.96 is built in, so every primary button animates.
+ * full-width pill, 54.dp height, red gradient (KidFort red to deep
+ * red) with white text, labelLarge SemiBold. Press scale 0.96 is
+ * built in, so every primary button animates.
  */
 @Composable
 fun KidFortPrimaryButton(
@@ -166,12 +172,20 @@ fun KidFortPrimaryButton(
     Box(modifier = modifier.scale(scale)) {
         Button(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().height(heightDp.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(heightDp.dp)
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(KidFortRed, KidFortRedDark)
+                    ),
+                    shape = CircleShape
+                ),
             enabled = enabled,
             shape = CircleShape,
             interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -230,6 +244,11 @@ fun KidFortSecondaryButton(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = CircleShape
             )
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = CircleShape
+            )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -250,7 +269,9 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /**
  * KidFortFilterChip, cloned from RareVid's DreamVidFilterChip:
- * 36.dp pill. Selected is primary bg with onPrimary text.
+ * 36.dp pill. Selected is a solid pill in the foreground colour
+ * (white on the dark theme, black on the light theme) with the
+ * canvas colour text, as in RareVid's Tools and Profile tabs.
  * Unselected is surface container bg with muted text and a 1.dp
  * hairline border.
  */
@@ -265,8 +286,8 @@ fun KidFortFilterChip(
         onClick = onClick,
         modifier = modifier.height(36.dp),
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
@@ -276,7 +297,7 @@ fun KidFortFilterChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         }

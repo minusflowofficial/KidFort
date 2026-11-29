@@ -48,7 +48,26 @@
         <activity
             android:name=".ui.screens.BlockScreenActivity"
             android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:theme="@style/Theme.KidFort" />
+
+        <!-- AccessibilityService: Android lists KidFort under
+             Settings > Accessibility only when this service is
+             declared. It counts reels from scrolls inside TikTok,
+             Facebook and YouTube, and nothing else. -->
+        <service
+            android:name=".enforcement.KidFortAccessibilityService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
 
         <!-- Device Admin: force-lock only. No wipe, no password reset policies. -->
         <receiver

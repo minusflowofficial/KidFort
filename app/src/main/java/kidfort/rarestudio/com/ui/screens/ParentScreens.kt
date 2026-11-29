@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -333,12 +334,6 @@ fun HomeScreen(
                     text = if (state.bedtimeEnabled) stringResource(R.string.bedtime_mode_on) else stringResource(R.string.bedtime_mode_off),
                     onClick = { viewModel.setBedtimeEnabled(!state.bedtimeEnabled) }
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.lock_now_locks_this_phone_now_and_needs_devic),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
             }
             }
             Spacer(Modifier.height(12.dp))
@@ -359,8 +354,10 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(12.dp))
             // Live now: what the child is doing right now, from real
-            // stored data. Labels say what is live and what is
-            // last-known. Nothing here is invented.
+            // stored data only. A row is shown only when it has real
+            // data behind it: no "Unknown", no "Not reported yet",
+            // no "No data yet" lines. With no child, the card shows
+            // only the Children button, nothing else.
             AnimatedCardEntrance(delayMillis = 100) {
             KidFortCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -373,38 +370,42 @@ fun HomeScreen(
                             )
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.live_now_0, child?.name ?: stringResource(R.string.no_child_added_yet)), style = MaterialTheme.typography.titleMedium)
-                }
-                if (child == null) {
-                    Spacer(Modifier.height(8.dp))
                     Text(
-                        stringResource(R.string.no_child_added_yet_open_children_above_to_add),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
+                        if (child != null) stringResource(R.string.live_now_0, child.name)
+                        else stringResource(R.string.live_now),
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.current_app_0, state.currentAppName ?: stringResource(R.string.unknown)), style = MaterialTheme.typography.bodyMedium)
-                if (child != null) {
+                if (child == null) {
+                    Spacer(Modifier.height(12.dp))
+                    KidFortSecondaryButton(
+                        text = stringResource(R.string.children),
+                        onClick = onChildrenClick
+                    )
+                } else {
+                    if (state.currentAppName != null) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.current_app_0, state.currentAppName!!), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (lastPoint != null) {
+                        Text(
+                            stringResource(R.string.location_2) + "${lastPoint.latitude}, ${lastPoint.longitude}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (state.lastSeenMillis != null || lastPoint != null) {
+                        Text(
+                            stringResource(R.string.last_seen_0, lastSeenText),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
                 }
-                Text(
-                    stringResource(R.string.location_2) + if (lastPoint != null) "${lastPoint.latitude}, ${lastPoint.longitude}" else stringResource(R.string.not_reported_yet),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(stringResource(R.string.battery_not_reported_yet), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.last_seen_0, lastSeenText) + when {
-                        state.usageSource == "REAL" -> stringResource(R.string.live_usage_data)
-                        state.topApps.isNotEmpty() -> stringResource(R.string.sample_usage)
-                        else -> ""
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
                 Spacer(Modifier.height(12.dp))
                 when (state.liveViewStatus) {
                     LiveViewStatus.NOT_REQUESTED -> GradientButton(
@@ -420,12 +421,6 @@ fun HomeScreen(
                         onClick = { viewModel.cancelLiveView() }
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    liveViewStatusText(state.liveViewStatus) + stringResource(R.string.live_view_needs_the_child_to_accept_the_scree),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
             }
             }
             Spacer(Modifier.height(16.dp))
@@ -555,35 +550,37 @@ fun HomeScreen(
     }
 }
 
-/** Button 2, Screen Time (PRD FR-08, FR-09, FR-12, FR-13, FR-14). */
+/** Button 2, Screen Time (PRD FR-08, FR-09, FR-12, FR-13, FR-14).
+ * Shows real UsageStats usage for the selected child, or for the
+ * person using this phone themselves when no child exists (self
+ * mode). Usage is loaded when this screen opens, so the numbers
+ * are the real minutes on this phone, never a stale list. */
 @Composable
-fun ScreenTimeScreen(viewModel: KidFortViewModel) {
+fun ScreenTimeScreen(viewModel: KidFortViewModel, onWeeklyReportClick: () -> Unit = {}) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
-    // Keyed on the child and the saved limit, so the field shows
+    // The subject of this screen: the selected child, or "You" in
+    // self mode. The daily limit follows the subject too.
+    val subjectName = child?.name ?: stringResource(R.string.yourself_name)
+    val effectiveLimit = child?.dailyLimitMinutes ?: state.selfDailyLimitMinutes
+    // Keyed on the subject and the saved limit, so the field shows
     // the value that was actually saved, never a stale typed value.
-    var limitText by remember(child?.id, child?.dailyLimitMinutes) { mutableStateOf((child?.dailyLimitMinutes ?: 120).toString()) }
+    var limitText by remember(child?.id, effectiveLimit) { mutableStateOf(effectiveLimit.toString()) }
+    LaunchedEffect(Unit) {
+        viewModel.loadUsageToday()
+        viewModel.refreshWeeklyReport()
+    }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.screen_time))
-        if (child == null) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(16.dp))
-                GlassCard {
-                    Text(stringResource(R.string.no_child_added_yet), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.add_a_child_from_home_first_daily_limits_bedt),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
-                Spacer(Modifier.height(24.dp))
-            }
-        } else {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(
+                stringResource(R.string.screen_time_for_0, subjectName),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KidFortFilterChip(label = stringResource(R.string.daily_limit), selected = true, onClick = {})
-                KidFortFilterChip(label = stringResource(R.string.weekly_report), selected = false, onClick = {})
+                KidFortFilterChip(label = stringResource(R.string.weekly_report), selected = false, onClick = onWeeklyReportClick)
             }
             Spacer(Modifier.height(16.dp))
             GlassCard {
@@ -593,9 +590,16 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
                 OutlinedTextField(value = limitText, onValueChange = { if (it.all { c -> c.isDigit() }) limitText = it }, label = { Text(stringResource(R.string.minutes_per_day)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 GradientButton(text = stringResource(R.string.save_limit), onClick = { limitText.toIntOrNull()?.let { viewModel.setDailyLimit(it) } })
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.grant_reward_time_30_minutes), onClick = { viewModel.grantRewardMinutes(30) })
+                if (child != null) {
+                    Spacer(Modifier.height(12.dp))
+                    OutlineButton(text = stringResource(R.string.grant_reward_time_30_minutes), onClick = { viewModel.grantRewardMinutes(30) })
+                }
             }
+            // Bedtime, school and study are rules for a child, so
+            // this card only shows when a child is selected. In
+            // self mode the parent's own Screen Time is the daily
+            // limit and the usage above.
+            if (child != null) {
             Spacer(Modifier.height(16.dp))
             GlassCard {
                 Text(stringResource(R.string.bedtime_mode), style = MaterialTheme.typography.titleMedium)
@@ -623,18 +627,31 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text(if (restriction == null) stringResource(R.string.no_restriction_right_now) else stringResource(R.string.restriction_now_0, restriction), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             }
+            }
             Spacer(Modifier.height(16.dp))
             GlassCard {
                 Text(stringResource(R.string.usage_today), style = MaterialTheme.typography.titleMedium)
-                state.topApps.forEach { app ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                        Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
+                if (state.topApps.isEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.no_usage_yet_today_grant_usage_access_in_setu), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                } else {
+                    Text(
+                        stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    state.topApps.forEach { app ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(app.appName, style = MaterialTheme.typography.bodyMedium)
+                            Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
-            GlassCard {
+            // The weekly report card is tappable: it opens the full
+            // weekly report screen with the real stored data. The
+            // chip above does the same.
+            GlassCard(modifier = Modifier.clickable { onWeeklyReportClick() }) {
                 Text(stringResource(R.string.weekly_report), style = MaterialTheme.typography.titleMedium)
                 val report = state.weeklyReport
                 if (report == null || report.totalMinutes == 0) {
@@ -655,11 +672,75 @@ fun ScreenTimeScreen(viewModel: KidFortViewModel) {
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.refreshWeeklyReport() })
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/**
+ * Weekly report detail screen. Opens from the weekly report chip
+ * or card on the Screen Time screen, and shows the real report
+ * for the selected child, or for the person using this phone
+ * themselves in self mode: total minutes this week, blocked
+ * attempts and alerts, totals per day and per app, all computed
+ * from the stored daily usage rows. Refresh re-reads the stored
+ * rows; the rows themselves are written by loadUsageToday from
+ * real UsageStats minutes.
+ */
+@Composable
+fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsState()
+    val child = state.selectedChild
+    val subjectName = child?.name ?: stringResource(R.string.yourself_name)
+    LaunchedEffect(Unit) {
+        viewModel.loadUsageToday()
+        viewModel.refreshWeeklyReport()
+    }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        KidFortTopBar(title = stringResource(R.string.weekly_report), onBackClick = onBack)
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(
+                stringResource(R.string.screen_time_for_0, subjectName),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(16.dp))
+            GlassCard {
+                val report = state.weeklyReport
+                if (report == null || report.totalMinutes == 0) {
+                    Text(stringResource(R.string.no_usage_history_stored_yet_recorded_days_app), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                } else {
+                    Text(stringResource(R.string.total_this_week_0, ScreenTime.formatMinutes(report.totalMinutes)), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.blocked_attempts_0_alerts_1, report.blockedAttempts, report.alertCount), style = MaterialTheme.typography.bodyMedium)
+                    if (report.alertsByType.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        report.alertsByType.forEach { (type, count) ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(type, style = MaterialTheme.typography.bodyMedium)
+                                Text(count.toString(), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    report.totalsByDay.forEach { day ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(day.date, style = MaterialTheme.typography.bodyMedium)
+                            Text(ScreenTime.formatMinutes(day.totalMinutes), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    report.totalsByApp.forEach { app ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(app.appName, style = MaterialTheme.typography.bodyMedium)
+                            Text(ScreenTime.formatMinutes(app.totalMinutes), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.refreshWeeklyReport() })
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

@@ -21,21 +21,25 @@ private val Context.reelsDataStore by preferencesDataStore(name = "kidfort_reels
  *
  * Honest scope, read this before assuming what the numbers mean:
  * TikTok, Facebook and YouTube do not tell KidFort how many
- * individual reels a child watched. The count here is an estimate:
- * every 30 seconds the child spends in a reels app counts as one
- * reel watched (see ReelsGate.SECONDS_PER_REEL). The screen says
- * "estimated" next to the count, so the parent is never told an
- * exact reel count the app cannot know. Exact per-reel counting
- * would need an AccessibilityService reading the screen inside
- * those apps, which is not in this build and carries Play policy
- * risk for a parental control app. The same limit applies to
- * caption filtering below: KidFort cannot read captions inside
- * third-party apps, so keyword filters are stored and matched by a
- * pure function ready for a future caption reader, but they do not
- * hide individual reels today. What IS enforced today is the reels
- * limit itself: when the estimated count reaches the parent-set
- * limit, the reels apps are blocked through the same enforcement
- * path as any other blocked app.
+ * individual reels a child watched. The count here has two
+ * signals, whichever is larger: every 30 seconds in a reels app
+ * counts as one reel watched (see ReelsGate.SECONDS_PER_REEL),
+ * and the AccessibilityService counts one reel per distinct scroll
+ * to the next reel inside those apps. The screen says "estimated"
+ * next to the count, so the parent is never told an exact reel
+ * count the app cannot know. Exact per-reel counting from captions
+ * would need reading the screen content, which is not in this
+ * build and carries Play policy risk for a parental control app.
+ * The same limit applies to caption filtering below: KidFort
+ * cannot read captions inside third-party apps, so keyword
+ * filters are stored and matched by a pure function ready for a
+ * future caption reader, but they do not hide individual reels
+ * today. What IS enforced today is the reels limit itself: when
+ * the count reaches the parent-set limit, the reels apps are
+ * blocked through the same enforcement path as any other blocked
+ * app. The same limit also applies in self mode, when no child
+ * profile exists: the limit is stored under the subject id
+ * "self" (SELF_ID) and enforced for the person using the phone.
  */
 enum class ReelsPlatform(val id: String, val label: String, val packageNames: List<String>) {
     TIKTOK("tiktok", "TikTok", listOf("com.zhiliaoapp.musically")),
@@ -63,6 +67,16 @@ data class ReelsFilter(
 
 class ReelsSettings(private val context: Context) {
     companion object {
+        /**
+         * Subject id used when no child profile exists: the person
+         * using this phone themselves. A reels limit set for "self"
+         * is enforced for that person exactly like a child limit,
+         * and completing an assigned task unlocks the same 10 bonus
+         * reels. In self mode the user is the parent, so they mark
+         * their own task done after completing it.
+         */
+        const val SELF_ID = "self"
+
         fun todayDate(): String =
             SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -71,6 +85,8 @@ class ReelsSettings(private val context: Context) {
             intPreferencesKey("reels_seconds_${childId}_$date")
         private fun bonusKey(childId: String, date: String) =
             intPreferencesKey("reels_bonus_${childId}_$date")
+        private fun scrollKey(childId: String, date: String) =
+            intPreferencesKey("reels_scroll_${childId}_$date")
         private fun tasksKey(childId: String) = stringPreferencesKey("reels_tasks_$childId")
         private fun globalKeywordsKey() = stringPreferencesKey("reels_keywords_global")
         private fun platformKeywordsKey(platformId: String) =
@@ -118,6 +134,23 @@ class ReelsSettings(private val context: Context) {
     /** Bonus reels granted by completed tasks today. */
     suspend fun bonusToday(childId: String, date: String = todayDate()): Int =
         context.reelsDataStore.data.map { it[bonusKey(childId, date)] ?: 0 }.first()
+
+    /**
+     * Reels counted from scrolls inside reels apps today, recorded
+     * by the AccessibilityService (one counted reel per distinct
+     * scroll to the next reel). The watched count shown and
+     * enforced is the larger of this and the time estimate, so a
+     * fast scroller is never under-counted by the clock alone.
+     */
+    suspend fun scrollReelsToday(childId: String, date: String = todayDate()): Int =
+        context.reelsDataStore.data.map { it[scrollKey(childId, date)] ?: 0 }.first()
+
+    suspend fun addScrollReel(childId: String, date: String = todayDate()) {
+        context.reelsDataStore.edit {
+            val key = scrollKey(childId, date)
+            it[key] = (it[key] ?: 0) + 1
+        }
+    }
 
     suspend fun addBonus(childId: String, bonus: Int, date: String = todayDate()) {
         if (bonus <= 0) return

@@ -73,19 +73,34 @@ class ForegroundWatchService : Service() {
         }
     }
 
+    /**
+     * One block event, one block screen, one notification at most.
+     * The watch polls every 3 seconds, so without this the same
+     * blocked app would re-show the block screen and post a fresh
+     * notification on every poll. A block screen already shown for
+     * the same app and reason in the last 30 seconds is not shown
+     * again, and the fallback notification is deduplicated for 5
+     * minutes, so the phone never gets notification after
+     * notification while the app stays blocked.
+     */
+    private val lastBlockShownAt = mutableMapOf<String, Long>()
+
     private suspend fun checkForegroundApp() {
         val rules = EnforcementRules.load(this) ?: return
         val foreground = try {
             UsageStatsHelper(this).foregroundPackage()
         } catch (e: Exception) { null } ?: return
-        if (foreground.startsWith("kidfort.rarestudio.com")) return
+        if (foreground.startsWith("kidfort.rarestudio.com")) {
+            ReelsCounterOverlay.hide()
+            return
+        }
         // Reels counting: every poll while a reels app is in the
         // foreground adds the poll interval to today's reels time,
-        // but only when a reels limit is set for this child. The
-        // count is an estimate from foreground time, see ReelsGate.
-        // The seconds recorded here are picked up by the next poll's
-        // snapshot, so blocking lags at most one poll, 3 seconds.
-        if (ReelsGate.isReelsApp(foreground)) {
+        // but only when a reels limit is set for this child or for
+        // self. The seconds recorded here are picked up by the next
+        // poll's snapshot, so blocking lags at most one poll, 3 seconds.
+        val isReels = ReelsGate.isReelsApp(foreground)
+        if (isReels) {
             try {
                 ReelsGate.recordReelsSeconds(
                     kidfort.rarestudio.com.data.local.ReelsSettings(applicationContext),
@@ -94,18 +109,44 @@ class ForegroundWatchService : Service() {
                 )
             } catch (e: Exception) { /* Counting must never crash the watch. */ }
         }
-        if (!rules.hasAnyRule()) return
-        val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes()) ?: return
+        if (!rules.hasAnyRule()) {
+            ReelsCounterOverlay.hide()
+            return
+        }
+        val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes())
+        if (reason == null) {
+            // Reels app open and not yet blocked: show the live
+            // counter chip at the top while the limit is set.
+            if (isReels && rules.reelsLimit > 0) {
+                ReelsCounterOverlay.show(
+                    this, rules.reelsWatched, rules.reelsLeft, limitReached = false
+                )
+            } else {
+                ReelsCounterOverlay.hide()
+            }
+            return
+        }
+        // Limit reached: the chip gives way to the block screen.
+        ReelsCounterOverlay.hide()
+        val blockKey = "$foreground:$reason"
+        val now = System.currentTimeMillis()
+        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 30_000L) return
+        lastBlockShownAt[blockKey] = now
         val appName = try {
             packageManager.getApplicationLabel(
                 packageManager.getApplicationInfo(foreground, 0)
             ).toString()
         } catch (e: PackageManager.NameNotFoundException) { foreground }
-        val shown = EnforcementActions.showBlockScreen(this, appName, reason)
+        val shown = EnforcementActions.showBlockScreen(
+            this, appName, reason, rules.blockDetail(reason, foreground)
+        )
         if (!shown) {
-            AlertNotifier.post(
-                this, "Blocked app opened",
-                "$appName was opened. ${EnforcementActions.reasonText(reason)} " +
+            // Overlay not granted: one notification per block event,
+            // deduplicated for 5 minutes, never one per poll.
+            AlertNotifier.postDeduped(
+                this, "block:$blockKey",
+                "This app has been blocked",
+                "$appName is blocked on this phone. ${EnforcementActions.reasonText(reason)} " +
                     "The block screen needs \"Display over other apps\" to appear."
             )
         }
@@ -113,6 +154,7 @@ class ForegroundWatchService : Service() {
     }
 
     override fun onDestroy() {
+        ReelsCounterOverlay.hide()
         scope.cancel()
         super.onDestroy()
     }

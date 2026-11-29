@@ -40,20 +40,27 @@ import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
 
 /**
- * Reels control for the selected child.
+ * Reels control for the selected child, or for the person using
+ * this phone themselves when no child is selected (self mode).
  *
  * Limit: the parent sets how many reels the child may watch a day,
- * across TikTok, Facebook and YouTube. The count is an estimate:
- * every 30 seconds in a reels app counts as one reel watched, and
- * the screen says "estimated" next to the number, because the apps
- * do not report individual reels to KidFort. When the estimated
- * count reaches the limit, the reels apps are blocked through the
- * normal enforcement path and the block screen says the reels
- * limit is reached. A limit of 0 means no limit is set.
+ * across TikTok, Facebook and YouTube. In self mode the same limit
+ * applies to the person who set it: they may only watch that many
+ * reels, and more reels unlock only by completing an assigned task
+ * first. The count has two signals, whichever is larger: the time
+ * estimate (every 30 seconds in a reels app counts as one reel)
+ * and the scroll count from the AccessibilityService. The screen
+ * says "estimated" next to the number, because the apps do not
+ * report individual reels to KidFort. When the count reaches the
+ * limit, the reels apps are blocked through the normal enforcement
+ * path and the block screen says the reels limit is reached. A
+ * limit of 0 means no limit is set.
  *
  * Task gate: the parent adds a task. Completing a task is the
  * parent's call, never the child's tap: only the parent marking a
- * task done grants 10 extra reels for today.
+ * task done grants 10 extra reels for today. In self mode the user
+ * is the parent, so they mark their own task done after they
+ * finish it.
  *
  * Keyword filter: blocked keywords can be set once for all
  * platforms, or separately per platform, and a platform can be set
@@ -68,29 +75,20 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val settings = remember { ReelsSettings(context.applicationContext) }
-    val scope = rememberCoroutineScope()
     val child = state.selectedChild
+    // Self mode: no child profile, so the reels limit and tasks
+    // belong to the person using this phone themselves.
+    val subjectId = child?.id ?: ReelsSettings.SELF_ID
+    val subjectName = child?.name ?: stringResource(R.string.yourself_name)
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.reels), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            if (child == null) {
-                GlassCard {
-                    Text(stringResource(R.string.no_child_selected), style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.add_a_child_on_the_children_screen_first_reel),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
-            } else {
-                ReelsLimitCard(settings = settings, childId = child.id, childName = child.name)
-                Spacer(Modifier.height(12.dp))
-                ReelsTasksCard(settings = settings, childId = child.id)
-                Spacer(Modifier.height(12.dp))
-                ReelsFilterCard(settings = settings)
-            }
+            ReelsLimitCard(settings = settings, childId = subjectId, childName = subjectName)
+            Spacer(Modifier.height(12.dp))
+            ReelsTasksCard(settings = settings, childId = subjectId)
+            Spacer(Modifier.height(12.dp))
+            ReelsFilterCard(settings = settings)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -103,15 +101,17 @@ private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: 
     val limit by settings.limitFlow(childId).collectAsState(initial = 0)
     var limitText by remember { mutableStateOf("") }
     var secondsToday by remember { mutableStateOf(0) }
+    var scrollToday by remember { mutableStateOf(0) }
     var bonusToday by remember { mutableStateOf(0) }
     var savedNote by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(childId, limit) {
         if (limitText.isEmpty()) limitText = if (limit > 0) limit.toString() else ""
         secondsToday = settings.secondsToday(childId)
+        scrollToday = settings.scrollReelsToday(childId)
         bonusToday = settings.bonusToday(childId)
     }
-    val watched = ReelsGate.estimatedReelsWatched(secondsToday)
-    val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday)
+    val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
+    val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
     GlassCard {
         Text(stringResource(R.string.reels_limit_for_0, childName), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
@@ -135,6 +135,13 @@ private fun ReelsLimitCard(settings: ReelsSettings, childId: String, childName: 
             Text(
                 stringResource(R.string.bonus_reels_from_completed_tasks_today_0, bonusToday),
                 style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        if (childId == ReelsSettings.SELF_ID) {
+            Text(
+                stringResource(R.string.self_mode_task_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
             )
         }
         Spacer(Modifier.height(12.dp))

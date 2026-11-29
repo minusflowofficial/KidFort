@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kidfort.rarestudio.com.data.local.DistributionTrack
 import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.data.local.VisibilityPolicy
@@ -86,6 +89,20 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
+    // Re-read the real granted state every time Settings comes
+    // back to the foreground, for example after the parent grants
+    // a permission in Android settings and returns. Without this
+    // a granted permission kept showing "Not granted" until
+    // "Check again" was tapped.
+    val lifecycleOwner = LocalContext.current as? androidx.activity.ComponentActivity
+    DisposableEffect(lifecycleOwner) {
+        if (lifecycleOwner == null) return@DisposableEffect onDispose {}
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var displayName by remember { mutableStateOf("") }
     var consentGiven by remember { mutableStateOf(false) }
     var idStatus by remember { mutableStateOf(IdVerificationStatus.NOT_STARTED) }

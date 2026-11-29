@@ -13,6 +13,7 @@ import kidfort.rarestudio.com.data.local.InstallRequest
 import kidfort.rarestudio.com.data.local.KidFortDatabase
 import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.data.local.LocationPoint
+import kidfort.rarestudio.com.data.local.ReelsSettings
 import kidfort.rarestudio.com.data.local.SafeZone
 import kidfort.rarestudio.com.data.local.SyncQueueItem
 import kidfort.rarestudio.com.data.repository.InstallApprovalRepository
@@ -63,6 +64,11 @@ data class KidFortUiState(
     val syncStatus: String = "Local only mode",
     val children: List<ChildProfile> = emptyList(),
     val selectedChildId: String? = null,
+    /** Daily screen-time limit, in minutes, for the person using
+     * this phone themselves (self mode, no child). Stored in
+     * DataStore, loaded in init. The child's limit lives on the
+     * child row; this one makes Screen Time real for the parent. */
+    val selfDailyLimitMinutes: Int = 120,
     val usedMinutesToday: Int = 0,
     val topApps: List<AppUsageUi> = emptyList(),
     /** Real installed apps from PackageManager. Empty until loaded. */
@@ -115,8 +121,15 @@ data class KidFortUiState(
 ) {
     val selectedChild: ChildProfile? get() = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull()
     val remainingMinutes: Int get() {
-        val c = selectedChild ?: return 0
-        return ScreenTime.minutesRemaining(c.dailyLimitMinutes, usedMinutesToday, c.rewardMinutesToday)
+        val c = selectedChild
+        return if (c != null) {
+            ScreenTime.minutesRemaining(c.dailyLimitMinutes, usedMinutesToday, c.rewardMinutesToday)
+        } else {
+            // Self mode: the parent's own limit applies to the
+            // usage on this phone, so Home shows real time left
+            // for them too.
+            ScreenTime.minutesRemaining(selfDailyLimitMinutes, usedMinutesToday, 0)
+        }
     }
     val plan get() = Subscription.planById(planId)
     val canAddChildNow get() = Subscription.canAddChild(plan, children.size)
@@ -216,6 +229,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.parentEmail.collect { email ->
                 _state.update { it.copy(parentEmail = email) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.selfDailyLimitMinutes.collect { minutes ->
+                _state.update { it.copy(selfDailyLimitMinutes = minutes) }
             }
         }
         // Enforcement state is restored from DataStore so rules set
@@ -617,9 +635,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * Enforcement reads the limit from the stored child row, so
      * the old memory-only version never changed what the watch
      * service enforced. Values are clamped to 1 to 1440 minutes.
+     * With no child selected, the limit belongs to the person
+     * using this phone themselves and is saved to DataStore
+     * instead, so the parent's own Screen Time limit is real too.
      */
     fun setDailyLimit(minutes: Int) {
         val value = minutes.coerceIn(1, 1440)
+        if (_state.value.selectedChild == null) {
+            _state.update { it.copy(selfDailyLimitMinutes = value) }
+            viewModelScope.launch { prefs.setSelfDailyLimitMinutes(value) }
+            return
+        }
         _state.update { s ->
             val child = s.selectedChild ?: return@update s
             s.copy(children = s.children.map {
@@ -791,6 +817,27 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                     lastSeenMillis = System.currentTimeMillis()
                 )
             }
+            // Persist today's real usage as DailyUsage rows for the
+            // current subject, the selected child or "self" when no
+            // child exists, so the weekly report is built from real
+            // stored usage instead of staying empty forever. The
+            // row id is stable per subject, day and app, so the
+            // upsert replaces today's row instead of duplicating
+            // it on every load.
+            val subjectId = _state.value.selectedChild?.id ?: ReelsSettings.SELF_ID
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(java.util.Date())
+            val rows = usage.map {
+                DailyUsage("$subjectId-$today-${it.packageName}", subjectId, today, it.packageName, it.minutes)
+            }
+            _state.update { s ->
+                val kept = s.usageHistory.filterNot { it.childId == subjectId && it.date == today }
+                s.copy(usageHistory = kept + rows)
+            }
+            withContext(Dispatchers.IO) {
+                try { usageRepo.saveUsage(rows) } catch (e: Exception) { /* In-memory rows stay truthful. */ }
+            }
+            refreshWeeklyReport()
         }
     }
 
@@ -921,9 +968,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun refreshWeeklyReport() {
         val s = _state.value
-        val child = s.selectedChild ?: return
+        // The report belongs to the selected child, or to the
+        // person using this phone themselves when no child exists.
+        val subjectId = s.selectedChild?.id ?: ReelsSettings.SELF_ID
         val appNames = s.topApps.associate { it.packageName to it.appName }
-        val report = Reports.generateWeeklyReport(child.id, s.usageHistory, s.alerts, s.blockedAttempts, appNames)
+        val report = Reports.generateWeeklyReport(subjectId, s.usageHistory, s.alerts, s.blockedAttempts, appNames)
         _state.update { it.copy(weeklyReport = report) }
     }
 

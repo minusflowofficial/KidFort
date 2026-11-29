@@ -27,6 +27,48 @@ object AlertNotifier {
     const val CHANNEL_ID = "kidfort_alerts"
     private const val CHANNEL_NAME = "KidFort alerts"
 
+    /**
+     * Block-event notification flood guard (Run #46 feedback).
+     * The foreground watch polls every 3 seconds, so a blocked app
+     * used to post a fresh notification on every poll, and a fresh
+     * "blocked app opened" notification every minute while the app
+     * stayed blocked. One block event gets one notification: repeats
+     * of the same key are dropped for [BLOCK_NOTIFICATION_COOLDOWN_MILLIS],
+     * and a repeat replaces the old notification instead of stacking
+     * a new one, because the notification id is stable per key.
+     */
+    const val BLOCK_NOTIFICATION_COOLDOWN_MILLIS = 5 * 60 * 1000L
+    private val lastNotificationAt = mutableMapOf<String, Long>()
+
+    /** True when [key] was already notified inside the cooldown window. */
+    @Synchronized
+    fun recentlyNotified(key: String, cooldownMillis: Long = BLOCK_NOTIFICATION_COOLDOWN_MILLIS): Boolean {
+        val now = System.currentTimeMillis()
+        val last = lastNotificationAt[key] ?: 0L
+        if (now - last < cooldownMillis) return true
+        lastNotificationAt[key] = now
+        return false
+    }
+
+    /**
+     * Posts a notification at most once per [cooldownMillis] for the
+     * same [key]. Repeats inside the window are dropped, and a repeat
+     * after the window replaces the old notification (stable id),
+     * never stacking a second one. Returns false when dropped.
+     * Use this for block/limit events, never for SOS or tamper.
+     */
+    fun postDeduped(
+        context: Context,
+        key: String,
+        title: String,
+        message: String,
+        cooldownMillis: Long = BLOCK_NOTIFICATION_COOLDOWN_MILLIS
+    ): Boolean {
+        if (recentlyNotified(key, cooldownMillis)) return false
+        post(context, title, message, id = key.hashCode())
+        return true
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -63,6 +105,12 @@ object AlertNotifier {
     /**
      * Stores the alert in Room and posts the notification, on IO.
      * Used by SOS, tamper detection, geofence and block events.
+     * The Room row is always written (the Alerts feed keeps every
+     * event), but the notification is deduplicated: the same
+     * child + type within the cooldown window does not post again,
+     * so a blocked app left open cannot flood the phone with
+     * repeat notifications. SOS and tamper callers pass their own
+     * type, so their first notification is never suppressed.
      */
     fun postAlert(context: Context, childId: String, type: String, title: String, message: String) {
         val appContext = context.applicationContext
@@ -77,7 +125,15 @@ object AlertNotifier {
                 )
             } catch (e: Exception) { /* Room unavailable: notification below still fires. */ }
             try {
-                post(appContext, title, message)
+                // One notification per block event: a repeat of the
+                // same child + type inside the cooldown is dropped.
+                // The stable id also replaces the old notification
+                // instead of stacking a new one.
+                if (type == "BLOCKED_APP") {
+                    postDeduped(appContext, "alert:$childId:$type", title, message)
+                } else {
+                    post(appContext, title, message)
+                }
             } catch (e: Exception) { /* Notifications disabled: the Room row still exists. */ }
         }
     }

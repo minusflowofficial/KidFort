@@ -14,13 +14,17 @@ import kidfort.rarestudio.com.data.local.ReelsSettings
  * AccessibilityService watching the screen, which is not in this
  * build and carries Play policy risk for a parental control app.
  *
- * So the count is an estimate, labelled as such on screen: every
- * 30 seconds in a reels app counts as one reel watched. When the
- * estimated count reaches the parent-set limit plus any bonus from
- * completed tasks, the reels apps are blocked through
+ * So the count has two signals, and the enforced count is the
+ * larger of the two: every 30 seconds in a reels app counts as one
+ * reel watched, and the AccessibilityService also counts one reel
+ * per distinct scroll to the next reel inside TikTok, Facebook or
+ * YouTube. When the count reaches the parent-set limit plus any
+ * bonus from completed tasks, the reels apps are blocked through
  * EnforcementRules, the same path as any blocked app, and the block
  * screen says the reels limit is reached. A task grants reels only
- * when the parent marks it done, never when the child taps it.
+ * when the parent marks it done, never when the child taps it. In
+ * self mode the user is the parent, so they mark their own task
+ * done after completing it.
  *
  * Keyword filtering: keywordMatches is a pure function that checks
  * a caption against the stored blocked keywords, ready for a future
@@ -42,16 +46,25 @@ object ReelsGate {
     /** Estimated reels watched from foreground seconds. Integer division, never rounded up. */
     fun estimatedReelsWatched(secondsToday: Int): Int = (secondsToday.coerceAtLeast(0)) / SECONDS_PER_REEL
 
+    /**
+     * Reels watched today, from both signals, whichever is larger:
+     * the time estimate and the scroll count recorded by the
+     * AccessibilityService inside reels apps. Either signal alone
+     * can reach the limit.
+     */
+    fun effectiveReelsWatched(secondsToday: Int, scrollReelsToday: Int = 0): Int =
+        maxOf(estimatedReelsWatched(secondsToday), scrollReelsToday.coerceAtLeast(0))
+
     /** True when the estimated count, minus task bonus, reached the parent-set limit. */
-    fun isLimitReached(limit: Int, secondsToday: Int, bonusToday: Int): Boolean {
+    fun isLimitReached(limit: Int, secondsToday: Int, bonusToday: Int, scrollReelsToday: Int = 0): Boolean {
         if (limit <= 0) return false
-        return estimatedReelsWatched(secondsToday) >= limit + bonusToday.coerceAtLeast(0)
+        return effectiveReelsWatched(secondsToday, scrollReelsToday) >= limit + bonusToday.coerceAtLeast(0)
     }
 
     /** Reels left today, 0 when the limit is reached. -1 when no limit is set. */
-    fun reelsLeft(limit: Int, secondsToday: Int, bonusToday: Int): Int {
+    fun reelsLeft(limit: Int, secondsToday: Int, bonusToday: Int, scrollReelsToday: Int = 0): Int {
         if (limit <= 0) return -1
-        val left = limit + bonusToday.coerceAtLeast(0) - estimatedReelsWatched(secondsToday)
+        val left = limit + bonusToday.coerceAtLeast(0) - effectiveReelsWatched(secondsToday, scrollReelsToday)
         return if (left < 0) 0 else left
     }
 

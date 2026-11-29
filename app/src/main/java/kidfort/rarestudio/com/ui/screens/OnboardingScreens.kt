@@ -1,8 +1,5 @@
 package kidfort.rarestudio.com.ui.screens
 
-import android.content.Context
-import android.media.AudioManager
-import android.media.AudioTrack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,8 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +55,6 @@ import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
-import kidfort.rarestudio.com.util.IntroJingle
 import kidfort.rarestudio.com.ui.theme.CanvasDark
 import kidfort.rarestudio.com.ui.theme.GreyText
 import kidfort.rarestudio.com.ui.theme.KidFortRed
@@ -86,35 +79,15 @@ private fun fadeEnter(delay: Int) =
  * Splash, cloned from RareVid SplashScreen: black background, centred
  * KidFort shield icon only (the wide logo is not used here), app
  * name in headlineMedium below it, muted subtitle below that,
- * auto-navigates after about 2.6 seconds, once the intro melody has
- * played in full. The icon fades in and pops with a spring, then the
- * name, subtitle and tagline fade in one after another, all under
- * 300 ms each. A short warm intro jingle plays once, only when the
- * device is not silent, and stops when Splash leaves; the speaker
- * button mutes it. The jingle is generated in code
- * (util/IntroJingle, AudioTrack two-phrase C major melody), no audio
- * file, after Run 30 failed in :app:mergeDebugResources on the
- * res/raw audio file.
+ * auto-navigates after about 2.6 seconds. The icon fades in and pops
+ * with a spring, then the name, subtitle and tagline fade in one
+ * after another, all under 300 ms each. There is NO sound on app
+ * open: the intro jingle was removed entirely, and there is no mute
+ * toggle, because the app must open silently.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
-    var soundOn by remember { mutableStateOf(true) }
-    val context = LocalContext.current
-    val jingleTrack = remember { mutableStateOf<AudioTrack?>(null) }
-    DisposableEffect(Unit) {
-        onDispose { IntroJingle.stop(jingleTrack.value) }
-    }
-    LaunchedEffect(soundOn) {
-        if (!soundOn) {
-            IntroJingle.stop(jingleTrack.value)
-            jingleTrack.value = null
-            return@LaunchedEffect
-        }
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return@LaunchedEffect
-        jingleTrack.value = IntroJingle.play()
-    }
     val logoScale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.8f,
         animationSpec = spring(
@@ -133,20 +106,6 @@ fun SplashScreen(onFinished: () -> Unit) {
             .fillMaxSize()
             .background(CanvasDark)
     ) {
-        IconButton(
-            onClick = { soundOn = !soundOn },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(16.dp)
-                .size(48.dp)
-        ) {
-            Icon(
-                imageVector = if (soundOn) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
-                contentDescription = if (soundOn) stringResource(R.string.mute_intro_sound) else stringResource(R.string.play_intro_sound),
-                tint = GreyText,
-                modifier = Modifier.size(24.dp)
-            )
-        }
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,

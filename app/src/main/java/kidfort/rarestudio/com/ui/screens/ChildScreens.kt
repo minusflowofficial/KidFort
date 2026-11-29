@@ -1,12 +1,16 @@
 package kidfort.rarestudio.com.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -14,10 +18,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.ScreenMirror
 import kidfort.rarestudio.com.enforcement.ScreenMirrorService
@@ -25,15 +35,27 @@ import kidfort.rarestudio.com.enforcement.liveViewStatusText
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
-import kidfort.rarestudio.com.ui.components.KidFortTopBar
-import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
-import androidx.compose.ui.res.stringResource
-import kidfort.rarestudio.com.R
 
-/** Child Mode protected screen (PRD FR-02). Visible and transparent. */
+/**
+ * Child Mode home screen (PRD FR-02). Visible and transparent, and
+ * deliberately clean: a shield header, the time left, and read-only
+ * menu-type rows. No parent controls, no settings and no control
+ * buttons sit at the top, and nothing on this screen opens a parent
+ * screen. Parent Mode is not shown as a button here at all: the
+ * parent exit is hidden, five taps on the shield open the PIN or
+ * biometric unlock, so a child cannot see or reach parent controls
+ * from this screen. System back from here goes to the launcher
+ * home screen, never back to the setup screens where a parent
+ * entry sits.
+ *
+ * SOS stays: it is the child's emergency action, not a parent
+ * control. Screen sharing is offered only as a menu row, and only
+ * while the parent has asked for it; it is never a button at the
+ * top of the screen.
+ */
 @Composable
 fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) {
     val state by viewModel.state.collectAsState()
@@ -50,65 +72,111 @@ fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) 
             viewModel.setLiveViewStatus(LiveViewStatus.DECLINED)
         }
     }
-    Column(modifier = Modifier.fillMaxSize()) {
-        KidFortTopBar(title = stringResource(R.string.protected_on))
-        Column(
+    var shieldTaps by remember { mutableIntStateOf(0) }
+    // Back from Child Mode must never reveal the pairing or
+    // onboarding screens, where a parent entry sits. Go home.
+    BackHandler {
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+            addCategory(android.content.Intent.CATEGORY_HOME)
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        context.startActivity(home)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(32.dp))
+        // Shield header, no top bar and no controls above it. Five
+        // taps on the shield are the hidden parent exit.
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+            contentDescription = stringResource(R.string.app_name),
             modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(stringResource(R.string.this_phone_is_protected_ask_a_parent_if_you_n), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            Spacer(Modifier.height(24.dp))
-            ProgressRing(
-                fraction = ScreenTime.progressFraction(limit, state.usedMinutesToday, child?.rewardMinutesToday ?: 0),
-                centreText = ScreenTime.formatMinutes(state.remainingMinutes),
-                label = stringResource(R.string.time_remaining)
-            )
-            Spacer(Modifier.height(24.dp))
-            GlassCard {
-                Text(stringResource(R.string.live_view), style = MaterialTheme.typography.titleMedium)
-                Text(liveViewStatusText(state.liveViewStatus), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.if_your_parent_asks_to_see_your_screen_androi), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                Spacer(Modifier.height(12.dp))
-                if (state.liveViewStatus == LiveViewStatus.SHARING) {
-                    OutlineButton(text = stringResource(R.string.stop_screen_sharing), onClick = {
-                        ScreenMirrorService.stop(context)
-                        viewModel.setLiveViewStatus(LiveViewStatus.NOT_REQUESTED)
-                    })
-                } else {
-                    GradientButton(text = stringResource(R.string.start_screen_sharing), onClick = {
-                        captureLauncher.launch(ScreenMirror.captureIntent(context))
-                    })
+                .size(96.dp)
+                .clickable {
+                    shieldTaps++
+                    if (shieldTaps >= 5) {
+                        shieldTaps = 0
+                        onParentMode()
+                    }
                 }
-            }
-            Spacer(Modifier.height(24.dp))
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.this_phone_is_protected_ask_a_parent_if_you_n),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
+        Spacer(Modifier.height(24.dp))
+        ProgressRing(
+            fraction = ScreenTime.progressFraction(limit, state.usedMinutesToday, child?.rewardMinutesToday ?: 0),
+            centreText = ScreenTime.formatMinutes(state.remainingMinutes),
+            label = stringResource(R.string.time_remaining)
+        )
+        Spacer(Modifier.height(24.dp))
+        // Menu-type rows only: status, never controls.
+        ChildMenuRow(
+            title = stringResource(R.string.live_view),
+            subtitle = liveViewStatusText(state.liveViewStatus)
+        )
+        Spacer(Modifier.height(12.dp))
+        ChildMenuRow(
+            title = stringResource(R.string.blocked_apps),
+            subtitle = stringResource(R.string.if_an_app_is_blocked_you_will_see_a_screen_th)
+        )
+        // Screen sharing appears only as a menu row, and only while
+        // the parent has asked for it. It is never shown at the top.
+        if (state.liveViewStatus == LiveViewStatus.REQUESTED) {
+            Spacer(Modifier.height(12.dp))
             GlassCard {
-                Text(stringResource(R.string.blocked_apps), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.if_an_app_is_blocked_you_will_see_a_screen_th), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            }
-            Spacer(Modifier.height(24.dp))
-            GradientButton(text = stringResource(R.string.sos), onClick = { viewModel.addSosAlert() })
-            Spacer(Modifier.height(12.dp))
-            OutlineButton(text = stringResource(R.string.parent_mode), onClick = onParentMode)
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.parent_mode_opens_only_with_the_parent_pin_or), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.sos_alerts_the_parent_on_this_phone_with_a_no), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-            if (state.isLocked) {
-                Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.this_phone_is_locked_by_your_parent), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.share_screen_with_parent), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                GradientButton(text = stringResource(R.string.share_screen_with_parent), onClick = {
+                    captureLauncher.launch(ScreenMirror.captureIntent(context))
+                })
             }
         }
+        if (state.liveViewStatus == LiveViewStatus.SHARING) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard {
+                Text(stringResource(R.string.stop_sharing_my_screen), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                GradientButton(text = stringResource(R.string.stop_sharing_my_screen), onClick = {
+                    ScreenMirrorService.stop(context)
+                    viewModel.setLiveViewStatus(LiveViewStatus.NOT_REQUESTED)
+                })
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        GradientButton(text = stringResource(R.string.sos), onClick = { viewModel.addSosAlert() })
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.sos_alerts_the_parent_on_this_phone_with_a_no), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+        if (state.isLocked) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.this_phone_is_locked_by_your_parent), style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** A read-only menu row on the child home screen: title plus status text, no buttons. */
+@Composable
+private fun ChildMenuRow(title: String, subtitle: String) {
+    GlassCard {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
     }
 }
 
 /** Block screen shown when a blocked app is opened (PRD FR-16). */
 @Composable
-fun BlockScreenContent(appName: String, reasonText: String? = null, onBack: () -> Unit) {
+fun BlockScreenContent(appName: String, reasonText: String? = null, detail: String? = null, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        KidFortTopBar(title = stringResource(R.string.blocked))
         Column(modifier = Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(48.dp))
             Text(stringResource(R.string.blocked_app), style = MaterialTheme.typography.headlineMedium)
@@ -117,6 +185,10 @@ fun BlockScreenContent(appName: String, reasonText: String? = null, onBack: () -
             if (reasonText != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(reasonText, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            }
+            if (detail != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             }
             Spacer(Modifier.height(24.dp))
             GradientButton(text = stringResource(R.string.back), onClick = onBack)

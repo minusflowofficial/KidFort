@@ -37,16 +37,21 @@ object EnforcementActions {
     /**
      * Shows the block screen over the blocked app when overlay is
      * granted. Returns false when it could not be shown, in which
-     * case the caller must post a notification instead.
+     * case the caller must post one deduplicated notification
+     * instead, never one per poll. [detail] is the extra line the
+     * block screen shows, for example the reels left today or the
+     * minutes used against the daily limit, so the person opening
+     * the app sees why it is blocked and how much is left.
      */
-    fun showBlockScreen(context: Context, appName: String, reason: String): Boolean {
+    fun showBlockScreen(context: Context, appName: String, reason: String, detail: String? = null): Boolean {
         if (!canShowBlockScreen(context)) return false
         return try {
             val intent = Intent(context, BlockScreenActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra("app_name", appName)
                 putExtra("reason", reason)
                 putExtra("reason_text", reasonText(reason))
+                if (detail != null) putExtra("detail", detail)
             }
             context.startActivity(intent)
             true
@@ -56,15 +61,17 @@ object EnforcementActions {
     private val lastAttemptAt = mutableMapOf<String, Long>()
 
     /**
-     * Records a blocked attempt: an alert row in Room plus a system
-     * notification, throttled to one per package and reason per
-     * minute so a child hammering a blocked app does not spam the
-     * parent with hundreds of alerts.
+     * Records a blocked attempt: an alert row in Room plus at most
+     * one notification per package and reason per 5 minutes, so a
+     * blocked app left open does not spam the phone with repeat
+     * notifications. The Room row is still written every time the
+     * throttle allows it through; AlertNotifier deduplicates the
+     * notification itself as well.
      */
     fun recordBlockedAttempt(context: Context, childId: String, packageName: String, appName: String, reason: String) {
         val key = "$packageName:$reason"
         val now = System.currentTimeMillis()
-        if (now - (lastAttemptAt[key] ?: 0L) < 60_000L) return
+        if (now - (lastAttemptAt[key] ?: 0L) < AlertNotifier.BLOCK_NOTIFICATION_COOLDOWN_MILLIS) return
         lastAttemptAt[key] = now
         AlertNotifier.postAlert(
             context, childId, "BLOCKED_APP",

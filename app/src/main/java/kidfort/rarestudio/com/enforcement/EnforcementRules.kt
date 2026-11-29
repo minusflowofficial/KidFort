@@ -27,6 +27,11 @@ import java.util.Calendar
  */
 data class EnforcementSnapshot(
     val childId: String,
+    /** True when no child profile exists and the rules belong to the
+     * person using this phone themselves (self mode). Child-only
+     * rules (daily limit, bedtime, school, study, per-app limits)
+     * do not apply in self mode; the reels limit does. */
+    val isSelf: Boolean,
     val blockedPackages: Set<String>,
     val perAppLimits: Map<String, Int>,
     val usedMinutesByPackage: Map<String, Int>,
@@ -45,8 +50,36 @@ data class EnforcementSnapshot(
     /** Reels limit for the selected child, 0 means no limit. Seconds and bonus are today. */
     val reelsLimit: Int,
     val reelsSecondsToday: Int,
-    val reelsBonusToday: Int
+    val reelsBonusToday: Int,
+    /** Reels counted from scrolls inside reels apps, seen by the
+     * AccessibilityService. The watched count is the larger of the
+     * time estimate and this scroll count. */
+    val reelsScrollToday: Int
 ) {
+    /** Estimated reels watched today, from time and from scrolls, whichever is larger. */
+    val reelsWatched: Int
+        get() = ReelsGate.effectiveReelsWatched(reelsSecondsToday, reelsScrollToday)
+
+    /** Reels left today, 0 when the limit is reached, -1 when no limit is set. */
+    val reelsLeft: Int
+        get() = ReelsGate.reelsLeft(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday)
+
+    /**
+     * The extra line the block screen shows under the reason, so the
+     * person opening the app sees why it is blocked and how much is
+     * left. Plain numbers, built here from the snapshot.
+     */
+    fun blockDetail(reason: String, packageName: String): String? = when (reason) {
+        "REELS_LIMIT" -> "Reels watched today: $reelsWatched of ${reelsLimit + reelsBonusToday}. " +
+            "No more reels can be watched today. Complete a task to unlock more reels."
+        "APP_LIMIT" -> {
+            val limit = perAppLimits[packageName]
+            val used = usedMinutesByPackage[packageName] ?: 0
+            if (limit != null) "Used $used of $limit minutes today." else null
+        }
+        "DAILY_LIMIT" -> "Used $dailyUsedMinutes of $dailyLimitMinutes minutes today."
+        else -> null
+    }
     /** True when any rule exists that could block something. */
     fun hasAnyRule(): Boolean =
         blockedPackages.isNotEmpty() || perAppLimits.isNotEmpty() ||
@@ -65,10 +98,14 @@ data class EnforcementSnapshot(
         // Reels limit: when the estimated reels watched today reached
         // the parent-set limit, the reels apps are blocked like any
         // other blocked app. The count is an estimate from foreground
-        // time, see ReelsGate, and the block screen says so.
+        // time, see ReelsGate, and the block screen says so. This
+        // applies in self mode too, see load().
         if (ReelsGate.isReelsApp(packageName) &&
-            ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday)
+            ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday)
         ) return "REELS_LIMIT"
+        // The rules below need a child profile. In self mode there
+        // is none, so only the reels limit above applies.
+        if (isSelf) return null
         val limit = perAppLimits[packageName]
         if (Modes.isAppAtLimit(limit, usedMinutesByPackage[packageName] ?: 0)) return "APP_LIMIT"
         if (schoolEnabled && Modes.isSchoolTimeNow(nowMinutes, schoolStart, schoolEnd) &&
@@ -82,13 +119,21 @@ data class EnforcementSnapshot(
 }
 
 object EnforcementRules {
-    /** Loads the current rules, or null when there is no child to enforce for. */
+    /**
+     * Loads the current rules, or null only when there is nothing to
+     * enforce at all. When no child profile exists, the rules belong
+     * to the person using this phone themselves (self mode, subject
+     * id "self"): the reels limit they set for themselves is
+     * enforced for them, with the same task gate as a child. Child
+     * profiles, when one exists, keep working exactly as before.
+     */
     suspend fun load(context: Context): EnforcementSnapshot? {
         val db = KidFortDatabase.get(context.applicationContext)
         val child = try {
             db.childDao().observeChildren().first().firstOrNull()
-        } catch (e: Exception) { null } ?: return null
-        val rules = try {
+        } catch (e: Exception) { null }
+        val subjectId = child?.id ?: ReelsSettings.SELF_ID
+        val rules = if (child == null) emptyList() else try {
             db.appRuleDao().observeRules(child.id).first()
         } catch (e: Exception) { emptyList() }
         val prefs = KidFortPreferences(context.applicationContext)
@@ -96,31 +141,35 @@ object EnforcementRules {
             UsageStatsHelper(context.applicationContext).todayUsage()
         } catch (e: Exception) { emptyList() }
         val reels = ReelsSettings(context.applicationContext)
-        val reelsLimit = try { reels.limit(child.id) } catch (e: Exception) { 0 }
-        val reelsSecondsToday = try { reels.secondsToday(child.id) } catch (e: Exception) { 0 }
-        val reelsBonusToday = try { reels.bonusToday(child.id) } catch (e: Exception) { 0 }
+        val reelsLimit = try { reels.limit(subjectId) } catch (e: Exception) { 0 }
+        val reelsSecondsToday = try { reels.secondsToday(subjectId) } catch (e: Exception) { 0 }
+        val reelsBonusToday = try { reels.bonusToday(subjectId) } catch (e: Exception) { 0 }
+        val reelsScrollToday = try { reels.scrollReelsToday(subjectId) } catch (e: Exception) { 0 }
+        if (child == null && reelsLimit <= 0) return null
         return EnforcementSnapshot(
-            childId = child.id,
+            childId = subjectId,
+            isSelf = child == null,
             blockedPackages = rules.filter { it.blocked }.map { it.packageName }.toSet(),
             perAppLimits = rules.mapNotNull { rule ->
                 rule.dailyLimitMinutes?.let { rule.packageName to it }
             }.toMap(),
             usedMinutesByPackage = usage.associate { it.packageName to it.minutes },
-            dailyLimitMinutes = child.dailyLimitMinutes,
+            dailyLimitMinutes = child?.dailyLimitMinutes ?: 0,
             dailyUsedMinutes = usage.sumOf { it.minutes },
-            rewardMinutes = child.rewardMinutesToday,
-            bedtimeEnabled = prefs.bedtimeEnabled.first(),
-            bedtimeStart = child.bedtimeStart,
-            bedtimeEnd = child.bedtimeEnd,
-            schoolEnabled = prefs.schoolModeEnabled.first(),
-            schoolStart = child.schoolStart,
-            schoolEnd = child.schoolEnd,
-            studyEnabled = prefs.studyModeEnabled.first(),
+            rewardMinutes = child?.rewardMinutesToday ?: 0,
+            bedtimeEnabled = if (child == null) false else prefs.bedtimeEnabled.first(),
+            bedtimeStart = child?.bedtimeStart ?: "",
+            bedtimeEnd = child?.bedtimeEnd ?: "",
+            schoolEnabled = if (child == null) false else prefs.schoolModeEnabled.first(),
+            schoolStart = child?.schoolStart ?: "",
+            schoolEnd = child?.schoolEnd ?: "",
+            studyEnabled = if (child == null) false else prefs.studyModeEnabled.first(),
             allowedPackages = prefs.allowedLearningPackages.first(),
             studyPackages = prefs.studyPackages.first(),
             reelsLimit = reelsLimit,
             reelsSecondsToday = reelsSecondsToday,
-            reelsBonusToday = reelsBonusToday
+            reelsBonusToday = reelsBonusToday,
+            reelsScrollToday = reelsScrollToday
         )
     }
 

@@ -3,6 +3,7 @@ package kidfort.rarestudio.com.data.local
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,12 @@ class KidFortPreferences(private val context: Context) {
         val ALLOWED_LEARNING_PACKAGES = stringPreferencesKey("allowed_learning_packages")
         // Allowed packages for study mode, comma separated.
         val STUDY_PACKAGES = stringPreferencesKey("study_packages")
+        /** Daily screen-time limit, in minutes, for the person
+         * using this phone themselves (self mode, no child). The
+         * child's limit lives on the child row in Room; the
+         * parent's own limit lives here, so Screen Time shows
+         * real usage and a real limit for the parent too. */
+        val SELF_DAILY_LIMIT = intPreferencesKey("self_daily_limit_minutes")
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
@@ -72,6 +79,12 @@ class KidFortPreferences(private val context: Context) {
     }
     val studyPackages: Flow<Set<String>> = context.dataStore.data.map {
         it[STUDY_PACKAGES].orEmpty().split(",").filter { pkg -> pkg.isNotBlank() }.toSet()
+    }
+
+    /** Daily screen-time limit for self mode, in minutes. 120 by default, like a child. */
+    val selfDailyLimitMinutes: Flow<Int> = context.dataStore.data.map { it[SELF_DAILY_LIMIT] ?: 120 }
+    suspend fun setSelfDailyLimitMinutes(minutes: Int) {
+        context.dataStore.edit { it[SELF_DAILY_LIMIT] = minutes.coerceIn(1, 1440) }
     }
 
     /** Update source URL, empty until the owner sets it in Settings. */

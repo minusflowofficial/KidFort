@@ -84,6 +84,7 @@ import kidfort.rarestudio.com.util.LocaleHelper
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
 import kidfort.rarestudio.com.ui.theme.KidFortThemePreference
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -184,19 +185,25 @@ private fun KidFortBottomNav(
             for (item in BottomNavItem.entries) {
                 val selected = currentRoute == item.route
                 val contentColor = if (selected) {
-                    MaterialTheme.colorScheme.onSurface
+                    MaterialTheme.colorScheme.primary
                 } else {
                     LocalKidFortColors.current.textMuted
                 }
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                        .background(
+                            color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                            shape = CircleShape
+                        )
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = { onTabClick(item.route) }
-                        ),
+                        )
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -453,7 +460,12 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onThemePreferenceChange = { viewModel.setThemePreference(it) }
                 )
             }
-            composable(Screen.ScreenTime.route) { ScreenTimeScreen(viewModel) }
+            composable(Screen.ScreenTime.route) {
+                ScreenTimeScreen(
+                    viewModel,
+                    onWeeklyReportClick = { navController.navigate(Screen.WeeklyReport.route) }
+                )
+            }
             composable(Screen.Apps.route) { AppsScreen(viewModel) }
             composable(Screen.Location.route) { LocationScreen(viewModel) }
             composable(Screen.Alerts.route) { AlertsScreen(viewModel) }
@@ -481,6 +493,9 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
             }
             composable(Screen.Reels.route) {
                 ReelsScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
+            }
+            composable(Screen.WeeklyReport.route) {
+                WeeklyReportScreen(viewModel = viewModel, onBack = { navController.navigateUp() })
             }
             composable(Screen.PrivacyPolicy.route) {
                 PrivacyPolicyScreen(onBack = { navController.navigateUp() })
@@ -518,6 +533,12 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                     onChangePin = { navController.navigate(Screen.PinSetup.route) },
                     onOpenSettings = { navController.navigate(Screen.Settings.route) },
                     onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    onOpenChildren = { navController.navigate(Screen.Children.route) },
+                    onOpenScreenTime = { navController.navigate(Screen.ScreenTime.route) },
+                    onOpenAlerts = { navController.navigate(Screen.Alerts.route) },
+                    onOpenReels = { navController.navigate(Screen.Reels.route) },
+                    onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
+                    onOpenTerms = { navController.navigate(Screen.Terms.route) },
                     onSignedOut = {
                         navController.navigate(Screen.Onboarding.route) {
                             popUpTo(Screen.ParentHome.route) { inclusive = true }
