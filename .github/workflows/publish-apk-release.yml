@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46284527161'
+        default: '46298776322'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run52'
+        default: 'v1.0.0-run59'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #52 - Fix Run #51 compile: add missing WeeklyReportScreen import in MainActivity" --notes "Debug APK for KidFort Run #52 (Android CI run 46284527161). Fix Run #51 compile: add missing WeeklyReportScreen import in MainActivity."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #59 - Fix Run #58 compile errors: missing imports, ShieldIcon cornerDp, duplicate context; re-push Navigation/ViewModel/Preferences to heal stale remote copies" --notes "Debug APK for KidFort Run #59 (Android CI run 46298776322). Fix Run #58 compile errors: missing imports, ShieldIcon cornerDp, duplicate context; re-push Navigation/ViewModel/Preferences to heal stale remote copies."
