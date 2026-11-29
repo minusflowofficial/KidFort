@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Uzbek. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Bosh sahifa</string>
+    <string name="screen_time">Ekran vaqti</string>
+    <string name="apps">Ilovalar</string>
+    <string name="location">Joylashuv</string>
+    <string name="alerts">Ogohlantirishlar</string>
+    <string name="settings">Sozlamalar</string>
+    <string name="time_remaining">qolgan vaqt</string>
+    <string name="lock_now">Hozir qulflang</string>
+    <string name="pause_internet">Internetni to'xtatib turish</string>
+    <string name="resume_internet">Internetni davom ettirish</string>
+    <string name="sos">SOS: Menga yordam kerak</string>
+    <string name="local_only">Faqat mahalliy rejim</string>
+    <string name="local_only_detail">Backend hali ulanmagan. Juftlash, qoidalarni sinxronlash va ogohlantirishlar uchun backend kerak. U ishga tushguncha, bu telefon faqat mahalliy qoidalar bilan ishlaydi.</string>
+    <string name="protected_on">KidFort yoqilgan</string>
+    <string name="blocked_app">Bu ilova bloklangan</string>
+    <string name="no_alerts">Hozircha ogohlantirish yo'q.</string>
+    <string name="no_zones">Hozircha xavfsiz zona yo'q.</string>
+    <string name="children">Bolalar</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Maxfiylik siyosati</string>
+    <string name="terms">Shartlar</string>
+    <string name="language">Til</string>
+    <string name="choose_language">Tilingizni tanlang</string>
+    <string name="subscription">Obuna</string>
+    <string name="app_updates">Ilova yangilanishlari</string>
+    <string name="check_for_updates">Yangilanishlarni tekshirish</string>
+</resources>

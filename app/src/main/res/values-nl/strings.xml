@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Dutch. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Home</string>
+    <string name="screen_time">Schermtijd</string>
+    <string name="apps">Apps</string>
+    <string name="location">Locatie</string>
+    <string name="alerts">Meldingen</string>
+    <string name="settings">Instellingen</string>
+    <string name="time_remaining">resterende tijd</string>
+    <string name="lock_now">Nu vergrendelen</string>
+    <string name="pause_internet">Internet pauzeren</string>
+    <string name="resume_internet">Internet hervatten</string>
+    <string name="sos">SOS: ik heb hulp nodig</string>
+    <string name="local_only">Alleen lokale modus</string>
+    <string name="local_only_detail">De backend is nog niet verbonden. Koppelen, regelsynchronisatie en meldingen hebben de backend nodig. Totdat deze is geïmplementeerd, werkt deze telefoon alleen met lokale regels.</string>
+    <string name="protected_on">KidFort staat aan</string>
+    <string name="blocked_app">Deze app is geblokkeerd</string>
+    <string name="no_alerts">Nog geen meldingen.</string>
+    <string name="no_zones">Nog geen veilige zones.</string>
+    <string name="children">Kinderen</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Privacybeleid</string>
+    <string name="terms">Algemene voorwaarden</string>
+    <string name="language">Taal</string>
+    <string name="choose_language">Kies je taal</string>
+    <string name="subscription">Abonnement</string>
+    <string name="app_updates">App-updates</string>
+    <string name="check_for_updates">Controleren op updates</string>
+</resources>

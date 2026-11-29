@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Greek. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Αρχική</string>
+    <string name="screen_time">Χρόνος οθόνης</string>
+    <string name="apps">Εφαρμογές</string>
+    <string name="location">Τοποθεσία</string>
+    <string name="alerts">Ειδοποιήσεις</string>
+    <string name="settings">Ρυθμίσεις</string>
+    <string name="time_remaining">χρόνος που απομένει</string>
+    <string name="lock_now">Κλείδωμα τώρα</string>
+    <string name="pause_internet">Παύση διαδικτύου</string>
+    <string name="resume_internet">Συνέχιση διαδικτύου</string>
+    <string name="sos">SOS: Χρειάζομαι βοήθεια</string>
+    <string name="local_only">Μόνο τοπική λειτουργία</string>
+    <string name="local_only_detail">Το backend δεν είναι ακόμη συνδεδεμένο. Η σύζευξη, ο συγχρονισμός κανόνων και οι ειδοποιήσεις χρειάζονται το backend. Μέχρι να αναπτυχθεί, αυτό το τηλέφωνο λειτουργεί μόνο με τοπικούς κανόνες.</string>
+    <string name="protected_on">Το KidFort είναι ενεργό</string>
+    <string name="blocked_app">Αυτή η εφαρμογή είναι αποκλεισμένη</string>
+    <string name="no_alerts">Δεν υπάρχουν ακόμη ειδοποιήσεις.</string>
+    <string name="no_zones">Δεν υπάρχουν ακόμη ασφαλείς ζώνες.</string>
+    <string name="children">Παιδιά</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Πολιτική απορρήτου</string>
+    <string name="terms">Όροι και προϋποθέσεις</string>
+    <string name="language">Γλώσσα</string>
+    <string name="choose_language">Επιλέξτε τη γλώσσα σας</string>
+    <string name="subscription">Συνδρομή</string>
+    <string name="app_updates">Ενημερώσεις εφαρμογής</string>
+    <string name="check_for_updates">Έλεγχος ενημερώσεων</string>
+</resources>

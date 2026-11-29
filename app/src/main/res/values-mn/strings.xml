@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Mongolian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Нүүр</string>
+    <string name="screen_time">Дэлгэцийн цаг</string>
+    <string name="apps">Аппууд</string>
+    <string name="location">Байршил</string>
+    <string name="alerts">Сэрэмжлүүлэг</string>
+    <string name="settings">Тохиргоо</string>
+    <string name="time_remaining">үлдсэн хугацаа</string>
+    <string name="lock_now">Одоо түгжих</string>
+    <string name="pause_internet">Интернэтийг түр зогсоох</string>
+    <string name="resume_internet">Интернэтийг үргэлжлүүлэх</string>
+    <string name="sos">SOS: Надад тусламж хэрэгтэй</string>
+    <string name="local_only">Зөвхөн орон нутгийн горим</string>
+    <string name="local_only_detail">Backend хараахан холбогдоогүй байна. Хослол, дүрэм синхрончлол, сэрэмжлүүлэгт backend хэрэгтэй. Үүнийг нэвтрүүлэх хүртэл энэ утас зөвхөн орон нутгийн дүрмээр ажиллана.</string>
+    <string name="protected_on">KidFort асаалттай байна</string>
+    <string name="blocked_app">Энэ апп хаагдсан байна</string>
+    <string name="no_alerts">Одоогоор сэрэмжлүүлэг байхгүй.</string>
+    <string name="no_zones">Одоогоор аюулгүй бүс байхгүй.</string>
+    <string name="children">Хүүхдүүд</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Нууцлалын бодлого</string>
+    <string name="terms">Нөхцөл</string>
+    <string name="language">Хэл</string>
+    <string name="choose_language">Хэлээ сонгоно уу</string>
+    <string name="subscription">Захиалга</string>
+    <string name="app_updates">Апп шинэчлэлтүүд</string>
+    <string name="check_for_updates">Шинэчлэлт шалгах</string>
+</resources>

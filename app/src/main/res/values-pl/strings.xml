@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Polish. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Strona główna</string>
+    <string name="screen_time">Czas przed ekranem</string>
+    <string name="apps">Aplikacje</string>
+    <string name="location">Lokalizacja</string>
+    <string name="alerts">Alerty</string>
+    <string name="settings">Ustawienia</string>
+    <string name="time_remaining">pozostały czas</string>
+    <string name="lock_now">Zablokuj teraz</string>
+    <string name="pause_internet">Wstrzymaj internet</string>
+    <string name="resume_internet">Wznów internet</string>
+    <string name="sos">SOS: potrzebuję pomocy</string>
+    <string name="local_only">Tylko tryb lokalny</string>
+    <string name="local_only_detail">Backend nie jest jeszcze połączony. Parowanie, synchronizacja reguł i alerty wymagają backendu. Do czasu jego wdrożenia ten telefon działa tylko z regułami lokalnymi.</string>
+    <string name="protected_on">KidFort jest włączony</string>
+    <string name="blocked_app">Ta aplikacja jest zablokowana</string>
+    <string name="no_alerts">Brak alertów.</string>
+    <string name="no_zones">Brak bezpiecznych stref.</string>
+    <string name="children">Dzieci</string>
+    <string name="reels">Rolki</string>
+    <string name="privacy_policy">Polityka prywatności</string>
+    <string name="terms">Warunki korzystania</string>
+    <string name="language">Język</string>
+    <string name="choose_language">Wybierz swój język</string>
+    <string name="subscription">Subskrypcja</string>
+    <string name="app_updates">Aktualizacje aplikacji</string>
+    <string name="check_for_updates">Sprawdź aktualizacje</string>
+</resources>

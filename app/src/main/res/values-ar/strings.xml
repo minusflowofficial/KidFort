@@ -27,4 +27,5 @@
     <string name="subscription">الاشتراك</string>
     <string name="app_updates">تحديثات التطبيق</string>
     <string name="check_for_updates">التحقق من وجود تحديثات</string>
+    <string name="local_only_detail">الواجهة الخلفية غير متصلة بعد. الاقتران ومزامنة القواعد والتنبيهات تحتاج إلى الواجهة الخلفية. حتى يتم نشرها، يعمل هذا الهاتف بالقواعد المحلية فقط.</string>
 </resources>

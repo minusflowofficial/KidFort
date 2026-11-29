@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Tamil. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">முகப்பு</string>
+    <string name="screen_time">திரை நேரம்</string>
+    <string name="apps">பயன்பாடுகள்</string>
+    <string name="location">இடம்</string>
+    <string name="alerts">எச்சரிக்கைகள்</string>
+    <string name="settings">அமைப்புகள்</string>
+    <string name="time_remaining">மீதமுள்ள நேரம்</string>
+    <string name="lock_now">இப்போது பூட்டு</string>
+    <string name="pause_internet">இணையத்தை நிறுத்து</string>
+    <string name="resume_internet">இணையத்தைத் தொடர்</string>
+    <string name="sos">SOS: எனக்கு உதவி தேவை</string>
+    <string name="local_only">உள்ளூர் பயன்முறை மட்டும்</string>
+    <string name="local_only_detail">பின்தளம் இன்னும் இணைக்கப்படவில்லை. இணைத்தல், விதி ஒத்திசைவு மற்றும் எச்சரிக்கைகளுக்கு பின்தளம் தேவை. அது அமைக்கப்படும் வரை, இந்த தொலைபேசி உள்ளூர் விதிகளுடன் மட்டுமே செயல்படும்.</string>
+    <string name="protected_on">KidFort இயக்கத்தில் உள்ளது</string>
+    <string name="blocked_app">இந்த பயன்பாடு தடுக்கப்பட்டுள்ளது</string>
+    <string name="no_alerts">இன்னும் எச்சரிக்கைகள் இல்லை.</string>
+    <string name="no_zones">இன்னும் பாதுகாப்பு மண்டலங்கள் இல்லை.</string>
+    <string name="children">குழந்தைகள்</string>
+    <string name="reels">ரீல்ஸ்</string>
+    <string name="privacy_policy">தனியுரிமைக் கொள்கை</string>
+    <string name="terms">விதிமுறைகள் மற்றும் நிபந்தனைகள்</string>
+    <string name="language">மொழி</string>
+    <string name="choose_language">உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="subscription">சந்தா</string>
+    <string name="app_updates">பயன்பாட்டு புதுப்பிப்புகள்</string>
+    <string name="check_for_updates">புதுப்பிப்புகளைச் சரிபார்க்கவும்</string>
+</resources>

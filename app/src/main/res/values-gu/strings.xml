@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Gujarati. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">હોમ</string>
+    <string name="screen_time">સ્ક્રીન સમય</string>
+    <string name="apps">એપ્સ</string>
+    <string name="location">સ્થાન</string>
+    <string name="alerts">ચેતવણીઓ</string>
+    <string name="settings">સેટિંગ્સ</string>
+    <string name="time_remaining">બાકી સમય</string>
+    <string name="lock_now">હમણાં લોક કરો</string>
+    <string name="pause_internet">ઇન્ટરનેટ થોભાવો</string>
+    <string name="resume_internet">ઇન્ટરનેટ ચાલુ કરો</string>
+    <string name="sos">SOS: મને મદદ જોઈએ છે</string>
+    <string name="local_only">ફક્ત સ્થાનિક મોડ</string>
+    <string name="local_only_detail">બેકએન્ડ હજુ કનેક્ટ થયું નથી. પેરિંગ, નિયમ સિંક અને ચેતવણીઓ માટે બેકએન્ડ જરૂરી છે. તે લાગુ થાય ત્યાં સુધી, આ ફોન ફક્ત સ્થાનિક નિયમો સાથે કામ કરશે.</string>
+    <string name="protected_on">KidFort ચાલુ છે</string>
+    <string name="blocked_app">આ એપ બ્લોક છે</string>
+    <string name="no_alerts">હજુ કોઈ ચેતવણી નથી.</string>
+    <string name="no_zones">હજુ કોઈ સુરક્ષિત ઝોન નથી.</string>
+    <string name="children">બાળકો</string>
+    <string name="reels">રીલ્સ</string>
+    <string name="privacy_policy">ગોપનીયતા નીતિ</string>
+    <string name="terms">નિયમો અને શરતો</string>
+    <string name="language">ભાષા</string>
+    <string name="choose_language">તમારી ભાષા પસંદ કરો</string>
+    <string name="subscription">સબ્સ્ક્રિપ્શન</string>
+    <string name="app_updates">એપ અપડેટ્સ</string>
+    <string name="check_for_updates">અપડેટ્સ તપાસો</string>
+</resources>

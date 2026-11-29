@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Persian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">خانه</string>
+    <string name="screen_time">زمان استفاده از صفحه</string>
+    <string name="apps">برنامه‌ها</string>
+    <string name="location">مکان</string>
+    <string name="alerts">هشدارها</string>
+    <string name="settings">تنظیمات</string>
+    <string name="time_remaining">زمان باقی‌مانده</string>
+    <string name="lock_now">اکنون قفل کن</string>
+    <string name="pause_internet">توقف اینترنت</string>
+    <string name="resume_internet">ادامه اینترنت</string>
+    <string name="sos">SOS: به کمک نیاز دارم</string>
+    <string name="local_only">فقط حالت محلی</string>
+    <string name="local_only_detail">پشتیبان هنوز متصل نیست. جفت‌سازی، همگام‌سازی قوانین و هشدارها به پشتیبان نیاز دارند. تا زمانی که راه‌اندازی شود، این تلفن فقط با قوانین محلی کار می‌کند.</string>
+    <string name="protected_on">KidFort روشن است</string>
+    <string name="blocked_app">این برنامه مسدود شده است</string>
+    <string name="no_alerts">هنوز هشداری نیست.</string>
+    <string name="no_zones">هنوز منطقه امنی نیست.</string>
+    <string name="children">کودکان</string>
+    <string name="reels">ریلز</string>
+    <string name="privacy_policy">سیاست حفظ حریم خصوصی</string>
+    <string name="terms">شرایط و ضوابط</string>
+    <string name="language">زبان</string>
+    <string name="choose_language">زبان خود را انتخاب کنید</string>
+    <string name="subscription">اشتراک</string>
+    <string name="app_updates">به‌روزرسانی‌های برنامه</string>
+    <string name="check_for_updates">بررسی به‌روزرسانی‌ها</string>
+</resources>

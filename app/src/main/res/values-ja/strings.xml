@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Japanese. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">ホーム</string>
+    <string name="screen_time">画面時間</string>
+    <string name="apps">アプリ</string>
+    <string name="location">位置情報</string>
+    <string name="alerts">アラート</string>
+    <string name="settings">設定</string>
+    <string name="time_remaining">残り時間</string>
+    <string name="lock_now">今すぐロック</string>
+    <string name="pause_internet">インターネットを一時停止</string>
+    <string name="resume_internet">インターネットを再開</string>
+    <string name="sos">SOS: 助けが必要です</string>
+    <string name="local_only">ローカルモードのみ</string>
+    <string name="local_only_detail">バックエンドはまだ接続されていません。ペアリング、ルール同期、アラートにはバックエンドが必要です。導入されるまで、この端末はローカルルールのみで動作します。</string>
+    <string name="protected_on">KidFortはオンです</string>
+    <string name="blocked_app">このアプリはブロックされています</string>
+    <string name="no_alerts">まだアラートはありません。</string>
+    <string name="no_zones">まだ安全ゾーンはありません。</string>
+    <string name="children">子ども</string>
+    <string name="reels">リール</string>
+    <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="terms">利用規約</string>
+    <string name="language">言語</string>
+    <string name="choose_language">言語を選択してください</string>
+    <string name="subscription">サブスクリプション</string>
+    <string name="app_updates">アプリの更新</string>
+    <string name="check_for_updates">更新を確認</string>
+</resources>

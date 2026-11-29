@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Amharic. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">መነሻ</string>
+    <string name="screen_time">የማያ ጊዜ</string>
+    <string name="apps">መተግበሪያዎች</string>
+    <string name="location">አካባቢ</string>
+    <string name="alerts">ማንቂያዎች</string>
+    <string name="settings">ቅንብሮች</string>
+    <string name="time_remaining">የቀረ ጊዜ</string>
+    <string name="lock_now">አሁን ቆልፍ</string>
+    <string name="pause_internet">ኢንተርኔት አቁም</string>
+    <string name="resume_internet">ኢንተርኔት ቀጥል</string>
+    <string name="sos">SOS: እርዳታ እፈልጋለሁ</string>
+    <string name="local_only">የአካባቢ ሁነታ ብቻ</string>
+    <string name="local_only_detail">Backend እስካሁን አልተገናኘም። ማጣመር፣ የህግ ማመሳሰል እና ማንቂያዎች Backend ይፈልጋሉ። እስኪተገበር ድረስ፣ ይህ ስልክ በአካባቢ ህጎች ብቻ ይሰራል።</string>
+    <string name="protected_on">KidFort በርቷል</string>
+    <string name="blocked_app">ይህ መተግበሪያ ታግዷል</string>
+    <string name="no_alerts">እስካሁን ማንቂያ የለም.</string>
+    <string name="no_zones">እስካሁን ደህንነቱ የተጠበቀ ዞን የለም.</string>
+    <string name="children">ልጆች</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">የግላዊነት መመሪያ</string>
+    <string name="terms">ውሎች</string>
+    <string name="language">ቋንቋ</string>
+    <string name="choose_language">ቋንቋዎን ይምረጡ</string>
+    <string name="subscription">ምዝገባ</string>
+    <string name="app_updates">የመተግበሪያ ዝመናዎች</string>
+    <string name="check_for_updates">ዝመናዎችን ይፈትሹ</string>
+</resources>

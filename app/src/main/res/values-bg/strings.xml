@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Bulgarian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Начало</string>
+    <string name="screen_time">Време на екрана</string>
+    <string name="apps">Приложения</string>
+    <string name="location">Местоположение</string>
+    <string name="alerts">Сигнали</string>
+    <string name="settings">Настройки</string>
+    <string name="time_remaining">останало време</string>
+    <string name="lock_now">Заключи сега</string>
+    <string name="pause_internet">Спри интернета</string>
+    <string name="resume_internet">Продължи интернета</string>
+    <string name="sos">SOS: Имам нужда от помощ</string>
+    <string name="local_only">Само локален режим</string>
+    <string name="local_only_detail">Backend все още не е свързан. Сдвояването, синхронизирането на правилата и сигналите се нуждаят от backend. Докато не бъде внедрен, този телефон работи само с локални правила.</string>
+    <string name="protected_on">KidFort е включен</string>
+    <string name="blocked_app">Това приложение е блокирано</string>
+    <string name="no_alerts">Все още няма сигнали.</string>
+    <string name="no_zones">Все още няма безопасни зони.</string>
+    <string name="children">Деца</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Политика за поверителност</string>
+    <string name="terms">Условия</string>
+    <string name="language">Език</string>
+    <string name="choose_language">Изберете езика си</string>
+    <string name="subscription">Абонамент</string>
+    <string name="app_updates">Актуализации на приложението</string>
+    <string name="check_for_updates">Провери за актуализации</string>
+</resources>

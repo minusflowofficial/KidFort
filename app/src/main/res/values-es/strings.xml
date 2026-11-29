@@ -27,4 +27,5 @@
     <string name="subscription">Suscripción</string>
     <string name="app_updates">Actualizaciones de la aplicación</string>
     <string name="check_for_updates">Buscar actualizaciones</string>
+    <string name="local_only_detail">El backend aún no está conectado. El emparejamiento, la sincronización de reglas y las alertas necesitan el backend. Hasta que se implemente, este teléfono funciona solo con reglas locales.</string>
 </resources>

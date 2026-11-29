@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Hebrew. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">דף הבית</string>
+    <string name="screen_time">זמן מסך</string>
+    <string name="apps">אפליקציות</string>
+    <string name="location">מיקום</string>
+    <string name="alerts">התראות</string>
+    <string name="settings">הגדרות</string>
+    <string name="time_remaining">זמן שנותר</string>
+    <string name="lock_now">נעל עכשיו</string>
+    <string name="pause_internet">השהה אינטרנט</string>
+    <string name="resume_internet">המשך אינטרנט</string>
+    <string name="sos">SOS: אני צריך עזרה</string>
+    <string name="local_only">מצב מקומי בלבד</string>
+    <string name="local_only_detail">השרת עדיין לא מחובר. צימוד, סנכרון כללים והתראות דורשים את השרת. עד שהוא יופעל, הטלפון הזה עובד רק עם כללים מקומיים.</string>
+    <string name="protected_on">KidFort פעיל</string>
+    <string name="blocked_app">האפליקציה הזו חסומה</string>
+    <string name="no_alerts">אין התראות עדיין.</string>
+    <string name="no_zones">אין אזורים בטוחים עדיין.</string>
+    <string name="children">ילדים</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">מדיניות פרטיות</string>
+    <string name="terms">תנאים</string>
+    <string name="language">שפה</string>
+    <string name="choose_language">בחר את השפה שלך</string>
+    <string name="subscription">מנוי</string>
+    <string name="app_updates">עדכוני אפליקציה</string>
+    <string name="check_for_updates">בדוק עדכונים</string>
+</resources>

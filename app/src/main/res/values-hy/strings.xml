@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Armenian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Գլխավոր</string>
+    <string name="screen_time">Էկրանի ժամանակ</string>
+    <string name="apps">Հավելվածներ</string>
+    <string name="location">Գտնվելու վայր</string>
+    <string name="alerts">Զգուշացումներ</string>
+    <string name="settings">Կարգավորումներ</string>
+    <string name="time_remaining">մնացած ժամանակ</string>
+    <string name="lock_now">Կողպել հիմա</string>
+    <string name="pause_internet">Դադարեցնել ինտերնետը</string>
+    <string name="resume_internet">Շարունակել ինտերնետը</string>
+    <string name="sos">SOS: Ինձ օգնություն է պետք</string>
+    <string name="local_only">Միայն տեղական ռեժիմ</string>
+    <string name="local_only_detail">Backend-ը դեռ միացված չէ։ Զուգակցումը, կանոնների համաժամեցումը և զգուշացումները backend-ի կարիք ունեն։ Մինչև այն գործարկվի, այս հեռախոսը աշխատում է միայն տեղական կանոններով։</string>
+    <string name="protected_on">KidFort-ը միացված է</string>
+    <string name="blocked_app">Այս հավելվածը արգելափակված է</string>
+    <string name="no_alerts">Դեռ զգուշացումներ չկան.</string>
+    <string name="no_zones">Դեռ անվտանգ գոտիներ չկան.</string>
+    <string name="children">Երեխաներ</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Գաղտնիության քաղաքականություն</string>
+    <string name="terms">Պայմաններ</string>
+    <string name="language">Լեզու</string>
+    <string name="choose_language">Ընտրեք ձեր լեզուն</string>
+    <string name="subscription">Բաժանորդագրություն</string>
+    <string name="app_updates">Հավելվածի թարմացումներ</string>
+    <string name="check_for_updates">Ստուգել թարմացումները</string>
+</resources>

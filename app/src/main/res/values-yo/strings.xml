@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Yoruba. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Ile</string>
+    <string name="screen_time">Akoko iboju</string>
+    <string name="apps">Awọn ohun elo</string>
+    <string name="location">Ibi</string>
+    <string name="alerts">Awọn ikilọ</string>
+    <string name="settings">Eto</string>
+    <string name="time_remaining">akoko to ku</string>
+    <string name="lock_now">Tii ni bayi</string>
+    <string name="pause_internet">Da intanẹẹti duro</string>
+    <string name="resume_internet">Tẹsiwaju intanẹẹti</string>
+    <string name="sos">SOS: Mo nilo iranlọwọ</string>
+    <string name="local_only">Ipo agbegbe nikan</string>
+    <string name="local_only_detail">Backend ko ti sopọ sibẹ. Sisopọ, amuṣiṣẹpọ ofin ati awọn ikilọ nilo backend. Titi di igba ti a ba lo, foonu yii n ṣiṣẹ pẹlu awọn ofin agbegbe nikan.</string>
+    <string name="protected_on">KidFort wa ni titan</string>
+    <string name="blocked_app">Ohun elo yii ti dina</string>
+    <string name="no_alerts">Ko si ikilọ sibẹsibẹ.</string>
+    <string name="no_zones">Ko si agbegbe ailewu sibẹsibẹ.</string>
+    <string name="children">Awọn ọmọde</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Ilana ikọkọ</string>
+    <string name="terms">Awọn ofin</string>
+    <string name="language">Ede</string>
+    <string name="choose_language">Yan ede rẹ</string>
+    <string name="subscription">Ṣiṣe alabapin</string>
+    <string name="app_updates">Awọn imudojuiwọn app</string>
+    <string name="check_for_updates">Ṣayẹwo awọn imudojuiwọn</string>
+</resources>

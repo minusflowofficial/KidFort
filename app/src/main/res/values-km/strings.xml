@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Khmer. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">ទំព័រដើម</string>
+    <string name="screen_time">ពេលវេលាអេក្រង់</string>
+    <string name="apps">កម្មវិធី</string>
+    <string name="location">ទីតាំង</string>
+    <string name="alerts">ការជូនដំណឹង</string>
+    <string name="settings">ការកំណត់</string>
+    <string name="time_remaining">ពេលវេលាដែលនៅសល់</string>
+    <string name="lock_now">ចាក់សោឥឡូវនេះ</string>
+    <string name="pause_internet">ផ្អាកអ៊ីនធឺណិត</string>
+    <string name="resume_internet">បន្តអ៊ីនធឺណិត</string>
+    <string name="sos">SOS: ខ្ញុំត្រូវការជំនួយ</string>
+    <string name="local_only">របៀបក្នុងស្រុកតែប៉ុណ្ណោះ</string>
+    <string name="local_only_detail">Backend មិនទាន់បានភ្ជាប់ទេ។ ការផ្គូផ្គង ការធ្វើសមកាលកម្មច្បាប់ និងការជូនដំណឹងត្រូវការ Backend។ រហូតដល់វាត្រូវបានដាក់ឱ្យប្រើ ទូរស័ព្ទនេះដំណើរការតែជាមួយច្បាប់ក្នុងស្រុកប៉ុណ្ណោះ។</string>
+    <string name="protected_on">KidFort កំពុងបើក</string>
+    <string name="blocked_app">កម្មវិធីនេះត្រូវបានបិទ</string>
+    <string name="no_alerts">មិនទាន់មានការជូនដំណឹងទេ។</string>
+    <string name="no_zones">មិនទាន់មានតំបន់សុវត្ថិភាពទេ។</string>
+    <string name="children">កុមារ</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">គោលការណ៍ឯកជនភាព</string>
+    <string name="terms">លក្ខខណ្ឌ</string>
+    <string name="language">ភាសា</string>
+    <string name="choose_language">ជ្រើសរើសភាសារបស់អ្នក</string>
+    <string name="subscription">ការជាវ</string>
+    <string name="app_updates">ការអាប់ដេតកម្មវិធី</string>
+    <string name="check_for_updates">ពិនិត្យមើលការអាប់ដេត</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Hungarian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Kezdőlap</string>
+    <string name="screen_time">Képernyőidő</string>
+    <string name="apps">Alkalmazások</string>
+    <string name="location">Hely</string>
+    <string name="alerts">Riasztások</string>
+    <string name="settings">Beállítások</string>
+    <string name="time_remaining">hátralévő idő</string>
+    <string name="lock_now">Zárolás most</string>
+    <string name="pause_internet">Internet szüneteltetése</string>
+    <string name="resume_internet">Internet folytatása</string>
+    <string name="sos">SOS: Segítségre van szükségem</string>
+    <string name="local_only">Csak helyi mód</string>
+    <string name="local_only_detail">A backend még nincs csatlakoztatva. A párosításhoz, a szabályok szinkronizálásához és a riasztásokhoz backend szükséges. Amíg nem telepítik, ez a telefon csak helyi szabályokkal működik.</string>
+    <string name="protected_on">KidFort be van kapcsolva</string>
+    <string name="blocked_app">Ez az alkalmazás le van tiltva</string>
+    <string name="no_alerts">Még nincsenek riasztások.</string>
+    <string name="no_zones">Még nincsenek biztonságos zónák.</string>
+    <string name="children">Gyerekek</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Adatvédelmi irányelvek</string>
+    <string name="terms">Feltételek</string>
+    <string name="language">Nyelv</string>
+    <string name="choose_language">Válassza ki a nyelvét</string>
+    <string name="subscription">Előfizetés</string>
+    <string name="app_updates">Alkalmazásfrissítések</string>
+    <string name="check_for_updates">Frissítések ellenőrzése</string>
+</resources>

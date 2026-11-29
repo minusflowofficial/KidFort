@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Odia. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">ହୋମ</string>
+    <string name="screen_time">ସ୍କ୍ରିନ୍ ସମୟ</string>
+    <string name="apps">ଆପ୍ସ</string>
+    <string name="location">ସ୍ଥାନ</string>
+    <string name="alerts">ସତର୍କତା</string>
+    <string name="settings">ସେଟିଂସ୍</string>
+    <string name="time_remaining">ବାକି ସମୟ</string>
+    <string name="lock_now">ବର୍ତ୍ତମାନ ଲକ୍ କରନ୍ତୁ</string>
+    <string name="pause_internet">ଇଣ୍ଟରନେଟ୍ ବନ୍ଦ କରନ୍ତୁ</string>
+    <string name="resume_internet">ଇଣ୍ଟରନେଟ୍ ଚାଲୁ କରନ୍ତୁ</string>
+    <string name="sos">SOS: ମୋତେ ସାହାଯ୍ୟ ଦରକାର</string>
+    <string name="local_only">କେବଳ ସ୍ଥାନୀୟ ମୋଡ୍</string>
+    <string name="local_only_detail">ବ୍ୟାକଏଣ୍ଡ ଏପର୍ଯ୍ୟନ୍ତ ସଂଯୁକ୍ତ ହୋଇନାହିଁ। ପେୟାରିଂ, ନିୟମ ସିଙ୍କ୍ ଏବଂ ସତର୍କତା ପାଇଁ ବ୍ୟାକଏଣ୍ଡ ଦରକାର। ଏହା ଲାଗୁ ହେବା ପର୍ଯ୍ୟନ୍ତ, ଏହି ଫୋନ୍ କେବଳ ସ୍ଥାନୀୟ ନିୟମ ସହିତ କାମ କରିବ।</string>
+    <string name="protected_on">KidFort ଚାଲୁ ଅଛି</string>
+    <string name="blocked_app">ଏହି ଆପ୍ ବ୍ଲକ୍ ହୋଇଛି</string>
+    <string name="no_alerts">ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସତର୍କତା ନାହିଁ।</string>
+    <string name="no_zones">ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ନିରାପଦ ଅଞ୍ଚଳ ନାହିଁ।</string>
+    <string name="children">ପିଲାମାନେ</string>
+    <string name="reels">ରିଲ୍ସ</string>
+    <string name="privacy_policy">ଗୋପନୀୟତା ନୀତି</string>
+    <string name="terms">ନିୟମ ଏବଂ ସର୍ତ୍ତାବଳୀ</string>
+    <string name="language">ଭାଷା</string>
+    <string name="choose_language">ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ</string>
+    <string name="subscription">ସବସ୍କ୍ରିପସନ୍</string>
+    <string name="app_updates">ଆପ୍ ଅପଡେଟ୍</string>
+    <string name="check_for_updates">ଅପଡେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ</string>
+</resources>

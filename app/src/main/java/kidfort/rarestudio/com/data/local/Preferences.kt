@@ -24,7 +24,7 @@ class KidFortPreferences(private val context: Context) {
         val BIOMETRIC_UNLOCK_ENABLED = booleanPreferencesKey("biometric_unlock_enabled")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
-        val LANGUAGE = stringPreferencesKey("language") // en, ur, ar, es, fr or hi
+        val LANGUAGE = stringPreferencesKey("language") // one of the 64 codes in LocaleHelper.SUPPORTED
         val THEME = stringPreferencesKey("theme") // dark, light or system
         val MAINTENANCE_MODE = booleanPreferencesKey("maintenance_mode")
         val PARENT_NAME = stringPreferencesKey("parent_name")

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Slovak. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Domov</string>
+    <string name="screen_time">Čas na obrazovke</string>
+    <string name="apps">Aplikácie</string>
+    <string name="location">Poloha</string>
+    <string name="alerts">Upozornenia</string>
+    <string name="settings">Nastavenia</string>
+    <string name="time_remaining">zostávajúci čas</string>
+    <string name="lock_now">Zamknúť teraz</string>
+    <string name="pause_internet">Pozastaviť internet</string>
+    <string name="resume_internet">Pokračovať v internete</string>
+    <string name="sos">SOS: Potrebujem pomoc</string>
+    <string name="local_only">Len miestny režim</string>
+    <string name="local_only_detail">Backend zatiaľ nie je pripojený. Párovanie, synchronizácia pravidiel a upozornenia potrebujú backend. Kým nebude nasadený, tento telefón funguje len s miestnymi pravidlami.</string>
+    <string name="protected_on">KidFort je zapnutý</string>
+    <string name="blocked_app">Táto aplikácia je zablokovaná</string>
+    <string name="no_alerts">Zatiaľ žiadne upozornenia.</string>
+    <string name="no_zones">Zatiaľ žiadne bezpečné zóny.</string>
+    <string name="children">Deti</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Zásady ochrany osobných údajov</string>
+    <string name="terms">Podmienky</string>
+    <string name="language">Jazyk</string>
+    <string name="choose_language">Vyberte svoj jazyk</string>
+    <string name="subscription">Predplatné</string>
+    <string name="app_updates">Aktualizácie aplikácie</string>
+    <string name="check_for_updates">Skontrolovať aktualizácie</string>
+</resources>

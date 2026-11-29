@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Hausa. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Gida</string>
+    <string name="screen_time">Lokacin allo</string>
+    <string name="apps">Aikace-aikace</string>
+    <string name="location">Wuri</string>
+    <string name="alerts">Faɗakarwa</string>
+    <string name="settings">Saituna</string>
+    <string name="time_remaining">lokacin da ya rage</string>
+    <string name="lock_now">Kulna yanzu</string>
+    <string name="pause_internet">Dakatar da intanet</string>
+    <string name="resume_internet">Ci gaba da intanet</string>
+    <string name="sos">SOS: Ina buƙatar taimako</string>
+    <string name="local_only">Yanayin gida kawai</string>
+    <string name="local_only_detail">Backend bai haɗa ba tukuna. Haɗawa, daidaita dokoki da faɗakarwa suna buƙatar backend. Har sai an yi amfani da shi, wannan wayar tana aiki da dokokin gida kawai.</string>
+    <string name="protected_on">KidFort yana kunne</string>
+    <string name="blocked_app">Wannan app an toshe ta</string>
+    <string name="no_alerts">Babu faɗakarwa tukuna.</string>
+    <string name="no_zones">Babu yankunan aminci tukuna.</string>
+    <string name="children">Yara</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Manufar sirri</string>
+    <string name="terms">Sharuɗɗa</string>
+    <string name="language">Harshe</string>
+    <string name="choose_language">Zaɓi harshenku</string>
+    <string name="subscription">Biyan kuɗi</string>
+    <string name="app_updates">Sabuntawar app</string>
+    <string name="check_for_updates">Duba sabuntawa</string>
+</resources>

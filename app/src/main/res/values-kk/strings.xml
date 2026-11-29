@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Kazakh. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Басты бет</string>
+    <string name="screen_time">Экран уақыты</string>
+    <string name="apps">Қолданбалар</string>
+    <string name="location">Орналасқан жер</string>
+    <string name="alerts">Ескертулер</string>
+    <string name="settings">Параметрлер</string>
+    <string name="time_remaining">қалған уақыт</string>
+    <string name="lock_now">Қазір құлыптау</string>
+    <string name="pause_internet">Интернетті кідірту</string>
+    <string name="resume_internet">Интернетті жалғастыру</string>
+    <string name="sos">SOS: Маған көмек керек</string>
+    <string name="local_only">Тек жергілікті режим</string>
+    <string name="local_only_detail">Backend әлі қосылмаған. Жұптау, ережелерді синхрондау және ескертулер үшін backend қажет. Ол іске қосылғанға дейін бұл телефон тек жергілікті ережелермен жұмыс істейді.</string>
+    <string name="protected_on">KidFort қосулы</string>
+    <string name="blocked_app">Бұл қолданба бұғатталған</string>
+    <string name="no_alerts">Әзірге ескерту жоқ.</string>
+    <string name="no_zones">Әзірге қауіпсіз аймақ жоқ.</string>
+    <string name="children">Балалар</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Құпиялылық саясаты</string>
+    <string name="terms">Шарттар</string>
+    <string name="language">Тіл</string>
+    <string name="choose_language">Тіліңізді таңдаңыз</string>
+    <string name="subscription">Жазылым</string>
+    <string name="app_updates">Қолданба жаңартулары</string>
+    <string name="check_for_updates">Жаңартуларды тексеру</string>
+</resources>

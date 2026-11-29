@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Pashto. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">کور</string>
+    <string name="screen_time">د سکرین وخت</string>
+    <string name="apps">ایپس</string>
+    <string name="location">ځای</string>
+    <string name="alerts">خبرتیاوې</string>
+    <string name="settings">ترتیبات</string>
+    <string name="time_remaining">پاتې وخت</string>
+    <string name="lock_now">اوس قلف کړه</string>
+    <string name="pause_internet">انټرنېټ ودرول</string>
+    <string name="resume_internet">انټرنېټ بیا پیل کړه</string>
+    <string name="sos">SOS: زه مرستې ته اړتیا لرم</string>
+    <string name="local_only">یوازې ځايي حالت</string>
+    <string name="local_only_detail">بیک انډ لا نه دی نښلول شوی. جوړه کول، د قواعدو همغږي او خبرتیاوې بیک انډ ته اړتیا لري. تر هغه چې پیل شي، دا تلیفون یوازې له ځايي قواعدو سره کار کوي.</string>
+    <string name="protected_on">KidFort فعال دی</string>
+    <string name="blocked_app">دا ایپ بند دی</string>
+    <string name="no_alerts">تر اوسه هېڅ خبرتیا نشته.</string>
+    <string name="no_zones">تر اوسه هېڅ خوندي زون نشته.</string>
+    <string name="children">ماشومان</string>
+    <string name="reels">ریلز</string>
+    <string name="privacy_policy">د محرمیت تګلاره</string>
+    <string name="terms">شرایط او ضوابط</string>
+    <string name="language">ژبه</string>
+    <string name="choose_language">خپله ژبه وټاکئ</string>
+    <string name="subscription">ګډون</string>
+    <string name="app_updates">د ایپ تازه کول</string>
+    <string name="check_for_updates">تازه کول وګورئ</string>
+</resources>

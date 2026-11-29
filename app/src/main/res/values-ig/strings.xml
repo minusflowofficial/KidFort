@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Igbo. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Ụlọ</string>
+    <string name="screen_time">Oge ihuenyo</string>
+    <string name="apps">Ngwa</string>
+    <string name="location">Ebe</string>
+    <string name="alerts">Ịdọ aka ná ntị</string>
+    <string name="settings">Ntọala</string>
+    <string name="time_remaining">oge fọdụrụ</string>
+    <string name="lock_now">Kpọchie ugbu a</string>
+    <string name="pause_internet">Kwụsị ịntanetị</string>
+    <string name="resume_internet">Gaa n'ihu ịntanetị</string>
+    <string name="sos">SOS: Achọrọ m enyemaka</string>
+    <string name="local_only">Ọnọdụ mpaghara naanị</string>
+    <string name="local_only_detail">Ejikọtabeghị backend. Ijikọ, imekọrịta iwu na ịdọ aka ná ntị chọrọ backend. Ruo mgbe a ga-eji ya, ekwentị a na-arụ ọrụ naanị n'iwu mpaghara.</string>
+    <string name="protected_on">KidFort dị na</string>
+    <string name="blocked_app">Emechiela ngwa a</string>
+    <string name="no_alerts">Enweghị ịdọ aka ná ntị ugbu a.</string>
+    <string name="no_zones">Enweghị mpaghara nchekwa ugbu a.</string>
+    <string name="children">Ụmụaka</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Amụma nzuzo</string>
+    <string name="terms">Usoro</string>
+    <string name="language">Asụsụ</string>
+    <string name="choose_language">Họrọ asụsụ gị</string>
+    <string name="subscription">Ndebanye aha</string>
+    <string name="app_updates">Mmelite ngwa</string>
+    <string name="check_for_updates">Lelee mmelite</string>
+</resources>

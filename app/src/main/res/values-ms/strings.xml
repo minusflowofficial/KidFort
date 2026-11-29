@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Malay. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Utama</string>
+    <string name="screen_time">Masa Skrin</string>
+    <string name="apps">Aplikasi</string>
+    <string name="location">Lokasi</string>
+    <string name="alerts">Amaran</string>
+    <string name="settings">Tetapan</string>
+    <string name="time_remaining">masa berbaki</string>
+    <string name="lock_now">Kunci Sekarang</string>
+    <string name="pause_internet">Jeda internet</string>
+    <string name="resume_internet">Sambung internet</string>
+    <string name="sos">SOS: Saya perlukan bantuan</string>
+    <string name="local_only">Mod tempatan sahaja</string>
+    <string name="local_only_detail">Bahagian belakang belum disambungkan. Pemasangan, penyegerakan peraturan dan amaran memerlukan bahagian belakang. Sehingga ia digunakan, telefon ini hanya berfungsi dengan peraturan tempatan.</string>
+    <string name="protected_on">KidFort dihidupkan</string>
+    <string name="blocked_app">Aplikasi ini disekat</string>
+    <string name="no_alerts">Tiada amaran lagi.</string>
+    <string name="no_zones">Tiada zon selamat lagi.</string>
+    <string name="children">Kanak-kanak</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Dasar Privasi</string>
+    <string name="terms">Terma dan Syarat</string>
+    <string name="language">Bahasa</string>
+    <string name="choose_language">Pilih bahasa anda</string>
+    <string name="subscription">Langganan</string>
+    <string name="app_updates">Kemas kini aplikasi</string>
+    <string name="check_for_updates">Semak kemas kini</string>
+</resources>

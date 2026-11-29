@@ -27,4 +27,5 @@
     <string name="subscription">سبسکرپشن</string>
     <string name="app_updates">ایپ اپڈیٹس</string>
     <string name="check_for_updates">اپڈیٹس چیک کریں</string>
+    <string name="local_only_detail">بیک اینڈ ابھی تک منسلک نہیں ہوا ہے۔ پیئرنگ، رول سنک اور الرٹس کے لیے بیک اینڈ چاہیے۔ جب تک یہ لاگو نہیں ہوتا، یہ فون صرف مقامی قوانین سے چلے گا۔</string>
 </resources>

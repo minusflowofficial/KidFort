@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Ukrainian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Головна</string>
+    <string name="screen_time">Час екрана</string>
+    <string name="apps">Додатки</string>
+    <string name="location">Місцезнаходження</string>
+    <string name="alerts">Сповіщення</string>
+    <string name="settings">Налаштування</string>
+    <string name="time_remaining">час, що залишився</string>
+    <string name="lock_now">Заблокувати зараз</string>
+    <string name="pause_internet">Призупинити інтернет</string>
+    <string name="resume_internet">Відновити інтернет</string>
+    <string name="sos">SOS: Мені потрібна допомога</string>
+    <string name="local_only">Лише локальний режим</string>
+    <string name="local_only_detail">Бекенд ще не підключено. Для сполучення, синхронізації правил і сповіщень потрібен бекенд. Поки його не запущено, цей телефон працює лише з локальними правилами.</string>
+    <string name="protected_on">KidFort увімкнено</string>
+    <string name="blocked_app">Цей додаток заблоковано</string>
+    <string name="no_alerts">Поки немає сповіщень.</string>
+    <string name="no_zones">Поки немає безпечних зон.</string>
+    <string name="children">Діти</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Політика конфіденційності</string>
+    <string name="terms">Умови</string>
+    <string name="language">Мова</string>
+    <string name="choose_language">Виберіть мову</string>
+    <string name="subscription">Підписка</string>
+    <string name="app_updates">Оновлення додатка</string>
+    <string name="check_for_updates">Перевірити оновлення</string>
+</resources>

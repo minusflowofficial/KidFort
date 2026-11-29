@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Swahili. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Nyumbani</string>
+    <string name="screen_time">Muda wa Skrini</string>
+    <string name="apps">Programu</string>
+    <string name="location">Mahali</string>
+    <string name="alerts">Tahadhari</string>
+    <string name="settings">Mipangilio</string>
+    <string name="time_remaining">muda uliobaki</string>
+    <string name="lock_now">Funga Sasa</string>
+    <string name="pause_internet">Sitisha intaneti</string>
+    <string name="resume_internet">Endelea na intaneti</string>
+    <string name="sos">SOS: Ninahitaji msaada</string>
+    <string name="local_only">Hali ya ndani tu</string>
+    <string name="local_only_detail">Backend haijaunganishwa bado. Kuoanisha, kusawazisha sheria na tahadhari zinahitaji backend. Hadi itakapotumika, simu hii inafanya kazi kwa sheria za ndani tu.</string>
+    <string name="protected_on">KidFort imewashwa</string>
+    <string name="blocked_app">Programu hii imezuiwa</string>
+    <string name="no_alerts">Hakuna tahadhari bado.</string>
+    <string name="no_zones">Hakuna maeneo salama bado.</string>
+    <string name="children">Watoto</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Sera ya Faragha</string>
+    <string name="terms">Masharti</string>
+    <string name="language">Lugha</string>
+    <string name="choose_language">Chagua lugha yako</string>
+    <string name="subscription">Usajili</string>
+    <string name="app_updates">Masasisho ya programu</string>
+    <string name="check_for_updates">Angalia masasisho</string>
+</resources>

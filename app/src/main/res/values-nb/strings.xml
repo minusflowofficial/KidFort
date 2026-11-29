@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Norwegian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Hjem</string>
+    <string name="screen_time">Skjermtid</string>
+    <string name="apps">Apper</string>
+    <string name="location">Plassering</string>
+    <string name="alerts">Varsler</string>
+    <string name="settings">Innstillinger</string>
+    <string name="time_remaining">gjenstående tid</string>
+    <string name="lock_now">Lås nå</string>
+    <string name="pause_internet">Sett internett på pause</string>
+    <string name="resume_internet">Fortsett internett</string>
+    <string name="sos">SOS: Jeg trenger hjelp</string>
+    <string name="local_only">Bare lokal modus</string>
+    <string name="local_only_detail">Backend er ennå ikke tilkoblet. Paring, regelsynkronisering og varsler trenger backend. Til den er tatt i bruk, fungerer denne telefonen bare med lokale regler.</string>
+    <string name="protected_on">KidFort er på</string>
+    <string name="blocked_app">Denne appen er blokkert</string>
+    <string name="no_alerts">Ingen varsler ennå.</string>
+    <string name="no_zones">Ingen trygge soner ennå.</string>
+    <string name="children">Barn</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Personvernregler</string>
+    <string name="terms">Vilkår</string>
+    <string name="language">Språk</string>
+    <string name="choose_language">Velg språket ditt</string>
+    <string name="subscription">Abonnement</string>
+    <string name="app_updates">Appoppdateringer</string>
+    <string name="check_for_updates">Se etter oppdateringer</string>
+</resources>

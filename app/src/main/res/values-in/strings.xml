@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Indonesian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Beranda</string>
+    <string name="screen_time">Waktu Layar</string>
+    <string name="apps">Aplikasi</string>
+    <string name="location">Lokasi</string>
+    <string name="alerts">Peringatan</string>
+    <string name="settings">Pengaturan</string>
+    <string name="time_remaining">sisa waktu</string>
+    <string name="lock_now">Kunci Sekarang</string>
+    <string name="pause_internet">Jeda internet</string>
+    <string name="resume_internet">Lanjutkan internet</string>
+    <string name="sos">SOS: Saya butuh bantuan</string>
+    <string name="local_only">Mode lokal saja</string>
+    <string name="local_only_detail">Backend belum terhubung. Pemasangan, sinkronisasi aturan, dan peringatan memerlukan backend. Sampai diterapkan, ponsel ini hanya berfungsi dengan aturan lokal.</string>
+    <string name="protected_on">KidFort aktif</string>
+    <string name="blocked_app">Aplikasi ini diblokir</string>
+    <string name="no_alerts">Belum ada peringatan.</string>
+    <string name="no_zones">Belum ada zona aman.</string>
+    <string name="children">Anak-anak</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Kebijakan Privasi</string>
+    <string name="terms">Syarat dan Ketentuan</string>
+    <string name="language">Bahasa</string>
+    <string name="choose_language">Pilih bahasa Anda</string>
+    <string name="subscription">Langganan</string>
+    <string name="app_updates">Pembaruan aplikasi</string>
+    <string name="check_for_updates">Periksa pembaruan</string>
+</resources>

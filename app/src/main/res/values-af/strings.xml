@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Afrikaans. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Tuis</string>
+    <string name="screen_time">Skermtyd</string>
+    <string name="apps">Toepassings</string>
+    <string name="location">Ligging</string>
+    <string name="alerts">Waarskuwings</string>
+    <string name="settings">Instellings</string>
+    <string name="time_remaining">oorblywende tyd</string>
+    <string name="lock_now">Sluit nou</string>
+    <string name="pause_internet">Pouseer internet</string>
+    <string name="resume_internet">Hervat internet</string>
+    <string name="sos">SOS: Ek het hulp nodig</string>
+    <string name="local_only">Slegs plaaslike modus</string>
+    <string name="local_only_detail">Die backend is nog nie gekoppel nie. Koppeling, reëlsinkronisering en waarskuwings benodig die backend. Totdat dit ontplooi is, werk hierdie foon slegs met plaaslike reëls.</string>
+    <string name="protected_on">KidFort is aan</string>
+    <string name="blocked_app">Hierdie toepassing is geblokkeer</string>
+    <string name="no_alerts">Nog geen waarskuwings nie.</string>
+    <string name="no_zones">Nog geen veilige sones nie.</string>
+    <string name="children">Kinders</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Privaatheidsbeleid</string>
+    <string name="terms">Voorwaardes</string>
+    <string name="language">Taal</string>
+    <string name="choose_language">Kies jou taal</string>
+    <string name="subscription">Intekening</string>
+    <string name="app_updates">Toepassingopdaterings</string>
+    <string name="check_for_updates">Kyk vir opdaterings</string>
+</resources>

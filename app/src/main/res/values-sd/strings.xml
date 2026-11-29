@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Sindhi. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">گھر</string>
+    <string name="screen_time">اسڪرين وقت</string>
+    <string name="apps">ايپس</string>
+    <string name="location">جڳھ</string>
+    <string name="alerts">خبرداريون</string>
+    <string name="settings">سيٽنگون</string>
+    <string name="time_remaining">بچيل وقت</string>
+    <string name="lock_now">ھاڻي لاڪ ڪريو</string>
+    <string name="pause_internet">انٽرنيٽ روڪيو</string>
+    <string name="resume_internet">انٽرنيٽ جاري ڪريو</string>
+    <string name="sos">SOS: مون کي مدد گھرجي</string>
+    <string name="local_only">صرف مقامي موڊ</string>
+    <string name="local_only_detail">بیک اینڈ اڃا ڳنڍيل ناھي. جوڙڻ، قاعدن جي هم وقت سازي ۽ خبردارين لاءِ بیک اینڈ گھرجي ٿو. جيستائين اھو لڳايو نه وڃي، ھي فون صرف مقامي قاعدن سان ڪم ڪندو.</string>
+    <string name="protected_on">KidFort ھلندڙ آھي</string>
+    <string name="blocked_app">ھي ايپ بلاڪ آھي</string>
+    <string name="no_alerts">ھاڻي ڪا خبرداري ناھي.</string>
+    <string name="no_zones">ھاڻي ڪو محفوظ زون ناھي.</string>
+    <string name="children">ٻار</string>
+    <string name="reels">ريلز</string>
+    <string name="privacy_policy">رازداري پاليسي</string>
+    <string name="terms">شرط ۽ ضابطا</string>
+    <string name="language">ٻولي</string>
+    <string name="choose_language">پنھنجي ٻولي چونڊيو</string>
+    <string name="subscription">رڪنيت</string>
+    <string name="app_updates">ايپ اپڊيٽس</string>
+    <string name="check_for_updates">اپڊيٽس چيڪ ڪريو</string>
+</resources>

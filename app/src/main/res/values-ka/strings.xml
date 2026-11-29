@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Georgian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">მთავარი</string>
+    <string name="screen_time">ეკრანის დრო</string>
+    <string name="apps">აპები</string>
+    <string name="location">მდებარეობა</string>
+    <string name="alerts">გაფრთხილებები</string>
+    <string name="settings">პარამეტრები</string>
+    <string name="time_remaining">დარჩენილი დრო</string>
+    <string name="lock_now">ახლავე დაბლოკე</string>
+    <string name="pause_internet">ინტერნეტის შეჩერება</string>
+    <string name="resume_internet">ინტერნეტის გაგრძელება</string>
+    <string name="sos">SOS: დახმარება მჭირდება</string>
+    <string name="local_only">მხოლოდ ადგილობრივი რეჟიმი</string>
+    <string name="local_only_detail">Backend ჯერ არ არის დაკავშირებული. დაწყვილება, წესების სინქრონიზაცია და გაფრთხილებები backend-ს საჭიროებს. სანამ ის ამოქმედდება, ეს ტელეფონი მხოლოდ ადგილობრივი წესებით იმუშავებს.</string>
+    <string name="protected_on">KidFort ჩართულია</string>
+    <string name="blocked_app">ეს აპი დაბლოკილია</string>
+    <string name="no_alerts">ჯერჯერობით გაფრთხილება არ არის.</string>
+    <string name="no_zones">ჯერჯერობით უსაფრთხო ზონა არ არის.</string>
+    <string name="children">ბავშვები</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">კონფიდენციალურობის პოლიტიკა</string>
+    <string name="terms">პირობები</string>
+    <string name="language">ენა</string>
+    <string name="choose_language">აირჩიეთ თქვენი ენა</string>
+    <string name="subscription">გამოწერა</string>
+    <string name="app_updates">აპის განახლებები</string>
+    <string name="check_for_updates">განახლებების შემოწმება</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Romanian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Acasă</string>
+    <string name="screen_time">Timp de ecran</string>
+    <string name="apps">Aplicații</string>
+    <string name="location">Locație</string>
+    <string name="alerts">Alerte</string>
+    <string name="settings">Setări</string>
+    <string name="time_remaining">timp rămas</string>
+    <string name="lock_now">Blochează acum</string>
+    <string name="pause_internet">Întrerupe internetul</string>
+    <string name="resume_internet">Reia internetul</string>
+    <string name="sos">SOS: Am nevoie de ajutor</string>
+    <string name="local_only">Doar modul local</string>
+    <string name="local_only_detail">Backendul nu este încă conectat. Asocierea, sincronizarea regulilor și alertele au nevoie de backend. Până la implementare, acest telefon funcționează doar cu reguli locale.</string>
+    <string name="protected_on">KidFort este pornit</string>
+    <string name="blocked_app">Această aplicație este blocată</string>
+    <string name="no_alerts">Încă nu există alerte.</string>
+    <string name="no_zones">Încă nu există zone sigure.</string>
+    <string name="children">Copii</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Politica de confidențialitate</string>
+    <string name="terms">Termeni și condiții</string>
+    <string name="language">Limbă</string>
+    <string name="choose_language">Alege limba</string>
+    <string name="subscription">Abonament</string>
+    <string name="app_updates">Actualizări ale aplicației</string>
+    <string name="check_for_updates">Verifică actualizările</string>
+</resources>

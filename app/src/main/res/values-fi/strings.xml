@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Finnish. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Koti</string>
+    <string name="screen_time">Ruutuaika</string>
+    <string name="apps">Sovellukset</string>
+    <string name="location">Sijainti</string>
+    <string name="alerts">Hälytykset</string>
+    <string name="settings">Asetukset</string>
+    <string name="time_remaining">jäljellä oleva aika</string>
+    <string name="lock_now">Lukitse nyt</string>
+    <string name="pause_internet">Keskeytä internet</string>
+    <string name="resume_internet">Jatka internetiä</string>
+    <string name="sos">SOS: Tarvitsen apua</string>
+    <string name="local_only">Vain paikallinen tila</string>
+    <string name="local_only_detail">Taustajärjestelmää ei ole vielä yhdistetty. Pariliitos, sääntöjen synkronointi ja hälytykset tarvitsevat taustajärjestelmää. Kunnes se otetaan käyttöön, tämä puhelin toimii vain paikallisilla säännöillä.</string>
+    <string name="protected_on">KidFort on päällä</string>
+    <string name="blocked_app">Tämä sovellus on estetty</string>
+    <string name="no_alerts">Ei hälytyksiä vielä.</string>
+    <string name="no_zones">Ei turvallisia alueita vielä.</string>
+    <string name="children">Lapset</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Tietosuojakäytäntö</string>
+    <string name="terms">Ehdot</string>
+    <string name="language">Kieli</string>
+    <string name="choose_language">Valitse kielesi</string>
+    <string name="subscription">Tilaus</string>
+    <string name="app_updates">Sovelluspäivitykset</string>
+    <string name="check_for_updates">Tarkista päivitykset</string>
+</resources>

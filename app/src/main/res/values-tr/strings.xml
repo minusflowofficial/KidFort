@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Turkish. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Ana Sayfa</string>
+    <string name="screen_time">Ekran Süresi</string>
+    <string name="apps">Uygulamalar</string>
+    <string name="location">Konum</string>
+    <string name="alerts">Uyarılar</string>
+    <string name="settings">Ayarlar</string>
+    <string name="time_remaining">kalan süre</string>
+    <string name="lock_now">Şimdi Kilitle</string>
+    <string name="pause_internet">İnterneti Duraklat</string>
+    <string name="resume_internet">İnterneti Sürdür</string>
+    <string name="sos">SOS: Yardıma ihtiyacım var</string>
+    <string name="local_only">Yalnızca yerel mod</string>
+    <string name="local_only_detail">Arka uç henüz bağlı değil. Eşleştirme, kural eşitleme ve uyarılar için arka uç gereklidir. Dağıtılana kadar bu telefon yalnızca yerel kurallarla çalışır.</string>
+    <string name="protected_on">KidFort açık</string>
+    <string name="blocked_app">Bu uygulama engellendi</string>
+    <string name="no_alerts">Henüz uyarı yok.</string>
+    <string name="no_zones">Henüz güvenli bölge yok.</string>
+    <string name="children">Çocuklar</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Gizlilik Politikası</string>
+    <string name="terms">Şartlar ve Koşullar</string>
+    <string name="language">Dil</string>
+    <string name="choose_language">Dilinizi seçin</string>
+    <string name="subscription">Abonelik</string>
+    <string name="app_updates">Uygulama güncellemeleri</string>
+    <string name="check_for_updates">Güncellemeleri denetle</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Korean. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">홈</string>
+    <string name="screen_time">화면 시간</string>
+    <string name="apps">앱</string>
+    <string name="location">위치</string>
+    <string name="alerts">알림</string>
+    <string name="settings">설정</string>
+    <string name="time_remaining">남은 시간</string>
+    <string name="lock_now">지금 잠금</string>
+    <string name="pause_internet">인터넷 일시 중지</string>
+    <string name="resume_internet">인터넷 다시 시작</string>
+    <string name="sos">SOS: 도움이 필요합니다</string>
+    <string name="local_only">로컬 모드만</string>
+    <string name="local_only_detail">백엔드가 아직 연결되지 않았습니다. 페어링, 규칙 동기화 및 알림에는 백엔드가 필요합니다. 백엔드가 배포될 때까지 이 전화기는 로컬 규칙으로만 작동합니다.</string>
+    <string name="protected_on">KidFort가 켜져 있습니다</string>
+    <string name="blocked_app">이 앱은 차단되었습니다</string>
+    <string name="no_alerts">아직 알림이 없습니다.</string>
+    <string name="no_zones">아직 안전 구역이 없습니다.</string>
+    <string name="children">자녀</string>
+    <string name="reels">릴스</string>
+    <string name="privacy_policy">개인정보처리방침</string>
+    <string name="terms">이용약관</string>
+    <string name="language">언어</string>
+    <string name="choose_language">언어를 선택하세요</string>
+    <string name="subscription">구독</string>
+    <string name="app_updates">앱 업데이트</string>
+    <string name="check_for_updates">업데이트 확인</string>
+</resources>

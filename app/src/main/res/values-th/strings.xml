@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Thai. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">หน้าแรก</string>
+    <string name="screen_time">เวลาหน้าจอ</string>
+    <string name="apps">แอป</string>
+    <string name="location">ตำแหน่ง</string>
+    <string name="alerts">การแจ้งเตือน</string>
+    <string name="settings">การตั้งค่า</string>
+    <string name="time_remaining">เวลาที่เหลือ</string>
+    <string name="lock_now">ล็อกทันที</string>
+    <string name="pause_internet">หยุดอินเทอร์เน็ตชั่วคราว</string>
+    <string name="resume_internet">ใช้อินเทอร์เน็ตต่อ</string>
+    <string name="sos">SOS: ฉันต้องการความช่วยเหลือ</string>
+    <string name="local_only">โหมดออฟไลน์เท่านั้น</string>
+    <string name="local_only_detail">แบ็กเอนด์ยังไม่ได้เชื่อมต่อ การจับคู่ การซิงก์กฎ และการแจ้งเตือนต้องใช้แบ็กเอนด์ จนกว่าจะพร้อมใช้งาน โทรศัพท์นี้จะทำงานด้วยกฎในเครื่องเท่านั้น</string>
+    <string name="protected_on">KidFort เปิดอยู่</string>
+    <string name="blocked_app">แอปนี้ถูกบล็อก</string>
+    <string name="no_alerts">ยังไม่มีการแจ้งเตือน</string>
+    <string name="no_zones">ยังไม่มีโซนปลอดภัย</string>
+    <string name="children">เด็ก</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">นโยบายความเป็นส่วนตัว</string>
+    <string name="terms">ข้อกำหนดและเงื่อนไข</string>
+    <string name="language">ภาษา</string>
+    <string name="choose_language">เลือกภาษาของคุณ</string>
+    <string name="subscription">การสมัครสมาชิก</string>
+    <string name="app_updates">การอัปเดตแอป</string>
+    <string name="check_for_updates">ตรวจสอบการอัปเดต</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Zulu. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Ikhaya</string>
+    <string name="screen_time">Isikhathi sesikrini</string>
+    <string name="apps">Izinhlelo zokusebenza</string>
+    <string name="location">Indawo</string>
+    <string name="alerts">Izexwayiso</string>
+    <string name="settings">Izimiselelo</string>
+    <string name="time_remaining">isikhathi esisele</string>
+    <string name="lock_now">Khiya manje</string>
+    <string name="pause_internet">Misa i-inthanethi</string>
+    <string name="resume_internet">Qhubeka ne-inthanethi</string>
+    <string name="sos">SOS: Ngidinga usizo</string>
+    <string name="local_only">Imodi yendawo kuphela</string>
+    <string name="local_only_detail">I-backend ayikaxhunyiwe okwamanje. Ukuxhumanisa, ukuvumelanisa imithetho nezexwayiso kudinga i-backend. Kuze isetshenziswe, le foni isebenza ngemithetho yendawo kuphela.</string>
+    <string name="protected_on">KidFort ivuliwe</string>
+    <string name="blocked_app">Lolu hlelo lokusebenza luvinjiwe</string>
+    <string name="no_alerts">Azikho izexwayiso okwamanje.</string>
+    <string name="no_zones">Azikho izindawo eziphephile okwamanje.</string>
+    <string name="children">Izingane</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Inqubomgomo yobumfihlo</string>
+    <string name="terms">Imigomo</string>
+    <string name="language">Ulimi</string>
+    <string name="choose_language">Khetha ulimi lwakho</string>
+    <string name="subscription">Ukubhalisa</string>
+    <string name="app_updates">Izibuyekezo zohlelo</string>
+    <string name="check_for_updates">Hlola izibuyekezo</string>
+</resources>

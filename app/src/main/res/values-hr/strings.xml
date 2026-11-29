@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Croatian. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">Početna</string>
+    <string name="screen_time">Vrijeme na zaslonu</string>
+    <string name="apps">Aplikacije</string>
+    <string name="location">Lokacija</string>
+    <string name="alerts">Upozorenja</string>
+    <string name="settings">Postavke</string>
+    <string name="time_remaining">preostalo vrijeme</string>
+    <string name="lock_now">Zaključaj sada</string>
+    <string name="pause_internet">Pauziraj internet</string>
+    <string name="resume_internet">Nastavi internet</string>
+    <string name="sos">SOS: Trebam pomoć</string>
+    <string name="local_only">Samo lokalni način</string>
+    <string name="local_only_detail">Backend još nije povezan. Uparivanje, sinkronizacija pravila i upozorenja trebaju backend. Dok se ne uvede, ovaj telefon radi samo s lokalnim pravilima.</string>
+    <string name="protected_on">KidFort je uključen</string>
+    <string name="blocked_app">Ova aplikacija je blokirana</string>
+    <string name="no_alerts">Još nema upozorenja.</string>
+    <string name="no_zones">Još nema sigurnih zona.</string>
+    <string name="children">Djeca</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">Pravila privatnosti</string>
+    <string name="terms">Uvjeti</string>
+    <string name="language">Jezik</string>
+    <string name="choose_language">Odaberite svoj jezik</string>
+    <string name="subscription">Pretplata</string>
+    <string name="app_updates">Ažuriranja aplikacije</string>
+    <string name="check_for_updates">Provjeri ažuriranja</string>
+</resources>

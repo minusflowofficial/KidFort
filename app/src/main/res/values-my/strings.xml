@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KidFort strings, Burmese. No emojis. -->
+<resources>
+    <string name="app_name">KidFort</string>
+    <string name="home">ပင်မ</string>
+    <string name="screen_time">မျက်နှာပြင်အချိန်</string>
+    <string name="apps">အက်ပ်များ</string>
+    <string name="location">တည်နေရာ</string>
+    <string name="alerts">သတိပေးချက်များ</string>
+    <string name="settings">ဆက်တင်များ</string>
+    <string name="time_remaining">ကျန်အချိန်</string>
+    <string name="lock_now">ယခုလော့ခ်ချပါ</string>
+    <string name="pause_internet">အင်တာနက်ရပ်ပါ</string>
+    <string name="resume_internet">အင်တာနက်ဆက်သုံးပါ</string>
+    <string name="sos">SOS: အကူအညီလိုအပ်ပါတယ်</string>
+    <string name="local_only">ဒေသတွင်းမုဒ်သာ</string>
+    <string name="local_only_detail">နောက်ခံစနစ်ကို မချိတ်ဆက်ရသေးပါ။ တွဲဖက်ခြင်း၊ စည်းမျဉ်းထပ်တူပြုခြင်းနှင့် သတိပေးချက်များအတွက် နောက်ခံစနစ်လိုအပ်သည်။ အသုံးမပြုမီအထိ ဤဖုန်းသည် ဒေသတွင်းစည်းမျဉ်းများဖြင့်သာ အလုပ်လုပ်ပါမည်။</string>
+    <string name="protected_on">KidFort ဖွင့်ထားသည်</string>
+    <string name="blocked_app">ဤအက်ပ်ကို ပိတ်ထားသည်</string>
+    <string name="no_alerts">သတိပေးချက်မရှိသေးပါ။</string>
+    <string name="no_zones">လုံခြုံသောဇုန်မရှိသေးပါ။</string>
+    <string name="children">ကလေးများ</string>
+    <string name="reels">Reels</string>
+    <string name="privacy_policy">ကိုယ်ရေးအချက်အလက်မူဝါဒ</string>
+    <string name="terms">စည်းကမ်းများနှင့် သတ်မှတ်ချက်များ</string>
+    <string name="language">ဘာသာစကား</string>
+    <string name="choose_language">သင့်ဘာသာစကားကို ရွေးချယ်ပါ</string>
+    <string name="subscription">စာရင်းသွင်းခြင်း</string>
+    <string name="app_updates">အက်ပ်အပ်ဒိတ်များ</string>
+    <string name="check_for_updates">အပ်ဒိတ်စစ်ဆေးပါ</string>
+</resources>

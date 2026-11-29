@@ -27,4 +27,5 @@
     <string name="subscription">सदस्यता</string>
     <string name="app_updates">ऐप अपडेट</string>
     <string name="check_for_updates">अपडेट देखें</string>
+    <string name="local_only_detail">बैकएंड अभी तक कनेक्ट नहीं हुआ है। पेयरिंग, नियम सिंक और अलर्ट के लिए बैकएंड चाहिए। जब तक यह लागू नहीं होता, यह फोन सिर्फ स्थानीय नियमों से चलेगा।</string>
 </resources>
