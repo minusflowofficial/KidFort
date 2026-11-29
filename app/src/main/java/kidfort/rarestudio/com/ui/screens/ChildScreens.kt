@@ -113,7 +113,7 @@ fun BlockScreenContent(appName: String, reasonText: String? = null, onBack: () -
             Spacer(Modifier.height(48.dp))
             Text(stringResource(R.string.blocked_app), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.0_is_blocked_by_your_parent_please_ask_a_pare, appName), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            Text(stringResource(R.string.app_blocked_by_parent, appName), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
             if (reasonText != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(reasonText, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)

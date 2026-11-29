@@ -171,7 +171,7 @@ fun ProfileScreen(
                     }
                     for (child in state.children) {
                         Text(
-                            stringResource(R.string.0_age_1, child.name, child.age),
+                            stringResource(R.string.child_name_age, child.name, child.age),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

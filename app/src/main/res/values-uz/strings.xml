@@ -33,7 +33,7 @@
     <string name="weekly_report">Haftalik hisobot</string>
     <string name="back">Orqaga</string>
     <string name="cancel">Bekor qilish</string>
-    <string name="continue">Davom etish</string>
+    <string name="continue_action">Davom etish</string>
     <string name="delete">O\'chirish</string>
     <string name="save_profile">Profilni saqlash</string>
     <string name="add_child">Bola qo\'shish</string>

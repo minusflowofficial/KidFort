@@ -41,7 +41,7 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
             if (!shown) {
                 AlertNotifier.post(
                     context, context.getString(R.string.blocked_app_opened),
-                    context.getString(R.string.0_was_opened_1_the_block_screen_needs_display, appName, EnforcementActions.reasonText(reason))
+                    context.getString(R.string.app_opened_block_screen_note, appName, EnforcementActions.reasonText(reason))
                 )
             }
             EnforcementActions.recordBlockedAttempt(context, rules.childId, foreground, appName, reason)

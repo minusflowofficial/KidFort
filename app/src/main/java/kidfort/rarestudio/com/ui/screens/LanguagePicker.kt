@@ -68,7 +68,7 @@ fun LanguagePicker() {
         Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.64_languages_are_offered_the_main_screens_are),
+            stringResource(R.string.languages_offered_note),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )

@@ -33,7 +33,7 @@
     <string name="weekly_report">వారపు నివేదిక</string>
     <string name="back">వెనుకకు</string>
     <string name="cancel">రద్దు</string>
-    <string name="continue">కొనసాగించు</string>
+    <string name="continue_action">కొనసాగించు</string>
     <string name="delete">తొలగించు</string>
     <string name="save_profile">ప్రొఫైల్‌ను సేవ్ చేయి</string>
     <string name="add_child">పిల్లలను జోడించు</string>

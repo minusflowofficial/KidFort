@@ -461,7 +461,7 @@ fun PinSetupScreen(
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     value = pin, onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
-                    label = { Text(stringResource(R.string.4_digit_pin)) },
+                    label = { Text(stringResource(R.string.four_digit_pin)) },
                     leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),

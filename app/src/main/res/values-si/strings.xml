@@ -33,7 +33,7 @@
     <string name="weekly_report">සතිපතා වාර්තාව</string>
     <string name="back">ආපසු</string>
     <string name="cancel">අවලංගු කරන්න</string>
-    <string name="continue">දිගටම කරගෙන යන්න</string>
+    <string name="continue_action">දිගටම කරගෙන යන්න</string>
     <string name="delete">මකන්න</string>
     <string name="save_profile">පැතිකඩ සුරකින්න</string>
     <string name="add_child">ළමයා එකතු කරන්න</string>

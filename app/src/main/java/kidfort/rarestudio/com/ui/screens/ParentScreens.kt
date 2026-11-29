@@ -715,7 +715,7 @@ fun AppsScreen(viewModel: KidFortViewModel) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (state.installedApps.isEmpty()) stringResource(R.string.loading_installed_apps) else stringResource(R.string.0_installed_apps_on_this_phone, state.installedApps.size),
+                    if (state.installedApps.isEmpty()) stringResource(R.string.loading_installed_apps) else stringResource(R.string.installed_apps_count, state.installedApps.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )
@@ -894,7 +894,7 @@ fun LocationScreen(viewModel: KidFortViewModel) {
                 }
                 for (zone in state.zones) {
                     Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.0_1_m, zone.name, zone.radiusMeters.toInt()), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.geofence_zone_radius, zone.name, zone.radiusMeters.toInt()), style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlineButton(text = stringResource(R.string.edit_300m), onClick = { viewModel.editZone(zone.id, zone.name, 300f, zone.latitude, zone.longitude) }, modifier = Modifier.fillMaxWidth(0.45f))
                             OutlineButton(text = stringResource(R.string.delete), onClick = { viewModel.deleteZone(zone.id) }, modifier = Modifier.fillMaxWidth(0.45f))

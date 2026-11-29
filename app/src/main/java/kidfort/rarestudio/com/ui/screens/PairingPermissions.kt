@@ -65,7 +65,7 @@ fun PairingScreen(onPaired: () -> Unit) {
             OutlinedTextField(
                 value = code,
                 onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) code = it },
-                label = { Text(stringResource(R.string.6_digit_code)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                label = { Text(stringResource(R.string.six_digit_code)) }, singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
             )
             if (error != null) { Spacer(Modifier.height(8.dp)); Text(error!!, color = MaterialTheme.colorScheme.error) }
             if (notice != null) { Spacer(Modifier.height(8.dp)); Text(notice!!, style = MaterialTheme.typography.bodyMedium) }
@@ -161,7 +161,7 @@ fun PermissionChecklistScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            GradientButton(text = stringResource(R.string.continue), onClick = onContinue)
+            GradientButton(text = stringResource(R.string.continue_action), onClick = onContinue)
             Spacer(Modifier.height(12.dp))
             OutlineButton(text = stringResource(R.string.skip_for_now), onClick = onSkip)
             Spacer(Modifier.height(8.dp))

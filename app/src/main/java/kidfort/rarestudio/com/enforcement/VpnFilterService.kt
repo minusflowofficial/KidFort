@@ -254,7 +254,7 @@ class KidFortVpnService : VpnService() {
         blockedAlertAt[host] = now
         AlertNotifier.post(
             this, getString(R.string.blocked_website_attempt),
-            getString(R.string.0_was_blocked_by_the_web_filter, host)
+            getString(R.string.site_blocked_by_web_filter, host)
         )
     }
 
