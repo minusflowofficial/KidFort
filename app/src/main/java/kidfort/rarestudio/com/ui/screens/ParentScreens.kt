@@ -990,7 +990,7 @@ fun HomeScreen(
             Spacer(Modifier.height(10.dp))
             HomeBigActionRow(
                 leftLabel = stringResource(R.string.children), leftSubtitle = stringResource(R.string.home_children_subtitle), leftIcon = Icons.Filled.People, leftOnClick = onChildrenClick,
-                rightLabel = stringResource(R.string.reports), rightSubtitle = stringResource(R.string.home_reports_subtitle), rightIcon = Icons.Filled.Assessment, rightOnClick = onOpenReports
+                rightLabel = stringResource(R.string.reports), rightSubtitle = stringResource(R.string.home_reports_subtitle), rightIcon = Icons.Filled.BarChart, rightOnClick = onOpenReports
             )
             Spacer(Modifier.height(10.dp))
             HomeBigActionRow(
@@ -999,7 +999,7 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(10.dp))
             HomeBigActionRow(
-                leftLabel = stringResource(R.string.web_filter), leftSubtitle = stringResource(R.string.home_web_filter_subtitle), leftIcon = Icons.Filled.Security, leftOnClick = onControlsClick,
+                leftLabel = stringResource(R.string.web_filter), leftSubtitle = stringResource(R.string.home_web_filter_subtitle), leftIcon = Icons.Filled.Shield, leftOnClick = onControlsClick,
                 rightLabel = stringResource(R.string.live_view), rightSubtitle = stringResource(R.string.home_live_view_subtitle), rightIcon = Icons.Filled.Videocam, rightOnClick = onLiveClick
             )
             Spacer(Modifier.height(10.dp))
@@ -1009,8 +1009,8 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(10.dp))
             HomeBigActionRow(
-                leftLabel = stringResource(R.string.study_mode), leftSubtitle = stringResource(R.string.home_study_subtitle), leftIcon = Icons.Filled.School, leftOnClick = onControlsClick,
-                rightLabel = stringResource(R.string.my_plan), rightSubtitle = stringResource(R.string.home_my_plan_subtitle), rightIcon = Icons.Filled.Star, rightOnClick = onOpenSubscription
+                leftLabel = stringResource(R.string.study_mode), leftSubtitle = stringResource(R.string.home_study_subtitle), leftIcon = Icons.Filled.Edit, leftOnClick = onControlsClick,
+                rightLabel = stringResource(R.string.my_plan), rightSubtitle = stringResource(R.string.home_my_plan_subtitle), rightIcon = Icons.Filled.CreditCard, rightOnClick = onOpenSubscription
             )
             Spacer(Modifier.height(12.dp))
             // Round 9 item 52, new reference: the Protection card
