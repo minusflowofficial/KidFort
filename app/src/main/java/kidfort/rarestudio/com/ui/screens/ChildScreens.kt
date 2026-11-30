@@ -222,7 +222,6 @@ private fun ChildMenuRow(title: String, subtitle: String) {
  * blocked app, daily limit, per-app limit, reels quota, bedtime
  * and study time all use this one layout. Back never returns to
  * the blocked app. */
-@Composable
 /**
  * Round 9 item 57: when [parentUnlock] is true, this is a
  * Bedtime or Study Time lock. There is no Go Home button and back

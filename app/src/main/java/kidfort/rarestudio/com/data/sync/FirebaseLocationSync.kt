@@ -207,7 +207,8 @@ object FirebaseLocationSync {
      * rules refuse. A claimed record is deleted, so a code works
      * once, like the PRD pairing rule.
      */
-    suspend fun claimPairing(code: String): PairingClaim? = try {
+    suspend fun claimPairing(code: String): PairingClaim? {
+        return try {
         val doc = db()?.collection("pairings")?.document(code)?.get()?.await()
             ?: return null
         if (!doc.exists()) return null
@@ -221,6 +222,7 @@ object FirebaseLocationSync {
         } catch (e: Exception) { /* Claimed anyway: the link is what matters. */ }
         PairingClaim(parentUid, childId, childName)
     } catch (e: Exception) { null }
+    }
 
     /** Live stream of the latest point for one child, null until the first point arrives. */
     fun observeLocation(parentUid: String, childId: String): Flow<SyncedLocation?> = callbackFlow {
