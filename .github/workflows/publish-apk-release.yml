@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46495355435'
+        default: '46516625759'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run85'
+        default: 'v1.0.0-run114'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #85 - Fix Run #84 compile errors: claimPairing block body, remove duplicate @Composable" --notes "Debug APK for KidFort Run #85 (Android CI run 46495355435). Fix Run #84 compile errors: claimPairing block body, remove duplicate @Composable. Commit 3311a88b8e067d90ffa5d80147d6d9b48358b0bf."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #114 - KidFort fix round 11b: replace unresolved All features grid icons Assessment, Security, School, Star with BarChart, Shield, Edit, CreditCard" --notes "Debug APK for KidFort Run #114 (Android CI run 46516625759). KidFort fix round 11b: replace unresolved All features grid icons Assessment, Security, School, Star with BarChart, Shield, Edit, CreditCard. Commit 4bf642338a27f8cd36ee48030c9cdc5365dc2f77."
