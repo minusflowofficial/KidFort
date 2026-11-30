@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46467384501'
+        default: '46475032150'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run71'
+        default: 'v1.0.0-run75'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #71 - KidFort fix round 7 (items 43-45): enforcement actually works in self mode, watch service restarts, reels counted before any limit is set" --notes "Debug APK for KidFort Run #71 (Android CI run 46467384501). KidFort fix round 7 (items 43-45): enforcement actually works in self mode, watch service restarts, reels counted before any limit is set."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #75 - Fix Run #74 compile errors: missing R import in EnforcementActions.kt" --notes "Debug APK for KidFort Run #75 (Android CI run 46475032150). Fix Run #74 compile errors: missing R import in EnforcementActions.kt. Commit dc804463fb5de210adfcf2f481960526ff229005."
