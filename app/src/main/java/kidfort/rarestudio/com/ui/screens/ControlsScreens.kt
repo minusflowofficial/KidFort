@@ -21,6 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.LiveFrameStore
@@ -246,6 +250,12 @@ fun ControlsScreen(
  * different phones needs a backend to carry the frames, and
  * that is not in this build. Nothing here pretends to stream
  * to another phone.
+ *
+ * Item 60: this is a proper scene, not a placeholder. It has a
+ * LIVE badge with the child name over the live frame, Start and
+ * Stop screen sharing, a waiting state while the first frame is
+ * on its way, and a proper empty state with an icon, a title and
+ * the Start button when nothing is sharing yet.
  */
 @Composable
 fun LiveScreen(
@@ -350,17 +360,31 @@ fun LiveScreen(
             // screenshot.
             if (frame != null) {
                 KidFortCard {
+                    // Item 60: a clear LIVE badge plus the child
+                    // name, so the parent always knows whose live
+                    // screen this is.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(10.dp)
-                                .background(color = Color(0xFF7A0E1E), shape = CircleShape)
-                        )
+                                .background(
+                                    color = Color(0xFF7A0E1E),
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                stringResource(R.string.live_view_live),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            stringResource(R.string.live_view_live),
+                            if (child != null) stringResource(R.string.live_now_0, child.name)
+                            else stringResource(R.string.live_now),
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFF7A0E1E)
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(Modifier.height(12.dp))
@@ -382,12 +406,50 @@ fun LiveScreen(
                     )
                 }
             } else {
+                // Item 60: a proper empty state, not a bare line of
+                // text. Big screen icon, title, what to do, and the
+                // Start button right here, so the parent can begin
+                // sharing without hunting for it.
                 KidFortCard {
-                    Text(
-                        stringResource(R.string.live_view_no_frame_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .background(
+                                    color = Color(0xFFF9E9EB),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Filled.Cast,
+                                contentDescription = null,
+                                tint = Color(0xFF7A0E1E),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.live_view_empty_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.live_view_empty_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        KidFortSecondaryButton(
+                            text = stringResource(R.string.start_screen_sharing),
+                            onClick = { captureLauncher.launch(ScreenMirror.captureIntent(context)) }
+                        )
+                    }
                 }
             }
             KidFortCard {

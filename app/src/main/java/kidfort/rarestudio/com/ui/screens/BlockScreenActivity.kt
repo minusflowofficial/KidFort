@@ -33,6 +33,7 @@ class BlockScreenActivity : FragmentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         val appName = intent.getStringExtra("app_name") ?: getString(R.string.this_app)
+        val appPackage = intent.getStringExtra("app_package")
         val headline = intent.getStringExtra("headline")
         val reasonText = intent.getStringExtra("reason_text")
         val detail = intent.getStringExtra("detail")
@@ -65,6 +66,7 @@ class BlockScreenActivity : FragmentActivity() {
                     reasonText = reasonText,
                     detail = detail,
                     onBack = { goHome() },
+                    appPackage = appPackage,
                     parentUnlock = parentUnlock,
                     pinSet = pinSetState.value,
                     onUnlockPin = { pin, onResult -> tryUnlockWithPin(pin, onResult) },

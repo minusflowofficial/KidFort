@@ -28,10 +28,14 @@ import kidfort.rarestudio.com.R
  * shown straight from the watch service has no such restriction,
  * so the block message appears even when the Activity launch is
  * refused. It is the fallback when showBlockScreen cannot start
- * its Activity, and it shows the same KidFort message: the shield,
- * the per-reason headline, the app name and the reason, with a
- * red Go Home button that sends the user to the launcher and
- * removes the overlay. It never shows without the overlay
+ * its Activity, and it shows the same KidFort message.
+ *
+ * Round 9 item 59: the overlay uses the same reference design as
+ * the block screen Activity: maroon top with the KidFort shield
+ * and name, the blocked app name in big white text, the blocked
+ * app real icon in a circle overlapping the maroon area, the
+ * KidFort shield, a white card with the per-reason message and a
+ * big maroon Go Home button. It never shows without the overlay
  * permission, and it never takes focus, so it cannot trap the
  * user: the Go Home button is always visible.
  */
@@ -51,12 +55,13 @@ object BlockOverlayView {
         appName: String,
         headline: String,
         detail: String?,
-        parentUnlock: Boolean = false
+        parentUnlock: Boolean = false,
+        appPackage: String? = null
     ): Boolean {
         val appContext = context.applicationContext
         if (!EnforcementActions.canShowBlockScreen(appContext)) return false
         mainHandler.post {
-            try { showOnMainThread(appContext, appName, headline, detail, parentUnlock) } catch (e: Exception) { /* No overlay, no crash. */ }
+            try { showOnMainThread(appContext, appName, headline, detail, parentUnlock, appPackage) } catch (e: Exception) { /* No overlay, no crash. */ }
         }
         return true
     }
@@ -66,46 +71,191 @@ object BlockOverlayView {
         appName: String,
         headline: String,
         detail: String?,
-        parentUnlock: Boolean = false
+        parentUnlock: Boolean = false,
+        appPackage: String? = null
     ) {
         hide()
         val manager = (appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also {
             windowManager = it
         }
+        // Item 59: the same reference layout as the block screen
+        // Activity. Maroon header, app name, real app icon in a
+        // circle overlapping the header, KidFort shield, white
+        // message card, big maroon Go Home button.
         val root = LinearLayout(appContext).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(Color.WHITE)
-            setPadding(dp(appContext, 24f), dp(appContext, 64f), dp(appContext, 24f), dp(appContext, 32f))
         }
-        val shield = ImageView(appContext).apply {
+        val header = LinearLayout(appContext).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(Color.parseColor("#7A0E1E"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(appContext, 280f)
+            )
+        }
+        val topRow = LinearLayout(appContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val pad = dp(appContext, 20f)
+            setPadding(pad, pad, pad, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val shieldBox = android.widget.FrameLayout(appContext).apply {
+            val size = dp(appContext, 40f)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(appContext, 10f).toFloat()
+                setColor(Color.WHITE)
+            }
+            clipToOutline = true
+        }
+        val shieldTop = ImageView(appContext).apply {
             setImageDrawable(
                 ContextCompat.getDrawable(appContext, R.drawable.ic_launcher_foreground)
             )
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleX = 1.66f
+            scaleY = 1.66f
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        shieldBox.addView(shieldTop)
+        val nameView = TextView(appContext).apply {
+            text = "KidFort"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            typeface = Typeface.DEFAULT_BOLD
+            val left = dp(appContext, 10f)
+            setPadding(left, 0, 0, 0)
+        }
+        val warningView = ImageView(appContext).apply {
+            setImageDrawable(
+                ContextCompat.getDrawable(appContext, android.R.drawable.ic_dialog_alert)
+            )
+            setColorFilter(Color.WHITE)
+            val size = dp(appContext, 24f)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                weight = 0f
+            }
+        }
+        topRow.addView(shieldBox)
+        topRow.addView(nameView)
+        // Push the warning icon to the right end of the row.
+        val spacer = android.view.View(appContext).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+        }
+        topRow.addView(spacer)
+        topRow.addView(warningView)
+        val appNameView = TextView(appContext).apply {
+            text = appName
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            val top = dp(appContext, 48f)
+            setPadding(0, top, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        header.addView(topRow)
+        header.addView(appNameView)
+        root.addView(header)
+        // The blocked app real icon, half out of the maroon area.
+        val appIcon = ImageView(appContext).apply {
+            val icon = if (appPackage != null) {
+                try { appContext.packageManager.getApplicationIcon(appPackage) } catch (e: Exception) { null }
+            } else null
+            if (icon != null) {
+                setImageDrawable(icon)
+            } else {
+                setImageDrawable(
+                    ContextCompat.getDrawable(appContext, R.drawable.ic_launcher_foreground)
+                )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                scaleX = 1.66f
+                scaleY = 1.66f
+            }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.WHITE)
+            }
             val size = dp(appContext, 96f)
-            layoutParams = LinearLayout.LayoutParams(size, size)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                topMargin = -dp(appContext, 48f)
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            clipToOutline = true
+        }
+        root.addView(appIcon)
+        val shieldBoxBig = android.widget.FrameLayout(appContext).apply {
+            val size = dp(appContext, 72f)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                topMargin = dp(appContext, 20f)
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(appContext, 20f).toFloat()
+                setColor(Color.WHITE)
+            }
+            clipToOutline = true
+        }
+        val shieldBig = ImageView(appContext).apply {
+            setImageDrawable(
+                ContextCompat.getDrawable(appContext, R.drawable.ic_launcher_foreground)
+            )
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleX = 1.66f
+            scaleY = 1.66f
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        shieldBoxBig.addView(shieldBig)
+        root.addView(shieldBoxBig)
+        // White message card with the per-reason headline and detail.
+        val card = LinearLayout(appContext).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(appContext, 24f).toFloat()
+                setColor(Color.WHITE)
+            }
+            elevation = dp(appContext, 8f).toFloat()
+            val horizontal = dp(appContext, 24f)
+            val top = dp(appContext, 20f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                leftMargin = horizontal
+                rightMargin = horizontal
+                topMargin = top
+            }
+            setPadding(horizontal, dp(appContext, 28f), horizontal, dp(appContext, 28f))
         }
         val headlineView = TextView(appContext).apply {
             text = headline
             setTextColor(Color.BLACK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            val top = dp(appContext, 24f)
-            setPadding(0, top, 0, 0)
         }
-        val appView = TextView(appContext).apply {
-            text = appName
-            setTextColor(Color.parseColor("#7A0E1E"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            val top = dp(appContext, 12f)
-            setPadding(0, top, 0, 0)
-        }
-        root.addView(shield)
-        root.addView(headlineView)
-        root.addView(appView)
+        card.addView(headlineView)
         if (!detail.isNullOrBlank()) {
             val detailView = TextView(appContext).apply {
                 text = detail
@@ -115,8 +265,9 @@ object BlockOverlayView {
                 val top = dp(appContext, 12f)
                 setPadding(0, top, 0, 0)
             }
-            root.addView(detailView)
+            card.addView(detailView)
         }
+        root.addView(card)
         val button = Button(appContext).apply {
             // Round 9 item 57: a parent-only lock has no Go Home
             // escape on the overlay. Its button opens the parent
@@ -125,7 +276,7 @@ object BlockOverlayView {
             text = if (parentUnlock) appContext.getString(R.string.lock_unlock_with_parent_pin)
             else appContext.getString(R.string.block_go_home)
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             typeface = Typeface.DEFAULT_BOLD
             val background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
@@ -133,15 +284,18 @@ object BlockOverlayView {
                 setColor(Color.parseColor("#7A0E1E"))
             }
             this.background = background
-            val top = dp(appContext, 32f)
-            val horizontal = dp(appContext, 32f)
-            setPadding(horizontal, dp(appContext, 14f), horizontal, dp(appContext, 14f))
+            val horizontal = dp(appContext, 24f)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { this.topMargin = top; gravity = Gravity.CENTER_HORIZONTAL }
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(appContext, 56f)
+            ).apply {
+                leftMargin = horizontal
+                rightMargin = horizontal
+                topMargin = dp(appContext, 24f)
+                bottomMargin = dp(appContext, 32f)
+            }
             setOnClickListener {
-                if (parentUnlock) openParentUnlock(appContext, appName, headline, detail)
+                if (parentUnlock) openParentUnlock(appContext, appName, headline, detail, appPackage)
                 else goHome(appContext)
             }
         }
@@ -177,7 +331,7 @@ object BlockOverlayView {
     }
 
     /** Round 9 item 57: opens the parent unlock screen from the overlay button. */
-    private fun openParentUnlock(appContext: Context, appName: String, headline: String, detail: String?) {
+    private fun openParentUnlock(appContext: Context, appName: String, headline: String, detail: String?, appPackage: String? = null) {
         hide()
         try {
             val intent = Intent(
@@ -188,6 +342,7 @@ object BlockOverlayView {
                 putExtra("app_name", appName)
                 putExtra("headline", headline)
                 putExtra("parent_unlock", true)
+                if (appPackage != null) putExtra("app_package", appPackage)
                 if (detail != null) putExtra("detail", detail)
             }
             appContext.startActivity(intent)

@@ -61,7 +61,7 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
                 ).toString()
             } catch (e: PackageManager.NameNotFoundException) { foreground }
             val shown = EnforcementActions.showBlockScreen(
-                context, appName, reason, rules.blockDetail(reason, foreground)
+                context, appName, reason, rules.blockDetail(reason, foreground), false, foreground
             )
             if (!shown) {
                 // Overlay not granted: one notification per block

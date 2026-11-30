@@ -281,7 +281,7 @@ class ForegroundWatchService : Service() {
             ).toString()
         } catch (e: PackageManager.NameNotFoundException) { foreground }
         val shown = EnforcementActions.showBlockScreen(
-            this, appName, reason, rules.blockDetail(reason, foreground), parentUnlock
+            this, appName, reason, rules.blockDetail(reason, foreground), parentUnlock, foreground
         )
         if (!shown) {
             // Overlay not granted: one notification per block event,

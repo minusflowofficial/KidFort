@@ -3,17 +3,31 @@ package kidfort.rarestudio.com.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +53,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
@@ -189,11 +211,17 @@ private fun ChildMenuRow(title: String, subtitle: String) {
 
 /** Block screen shown when a blocked app is opened (PRD FR-16).
  * Round 8 item 49: a proper KidFort message, not a silent close.
- * The red shield on top, then one big headline per reason, for
- * example "You are not allowed to use this app" or "You have
- * completed your daily view quota", then the app name in red and
- * the reason detail, with a red Go Home button. Back never
- * returns to the blocked app. */
+ *
+ * Round 9 item 59: the design is the same for EVERY reason, like
+ * the reference image. Maroon top with the white KidFort shield
+ * and name, the blocked app name in big white text, the blocked
+ * app real icon in a circle overlapping the curved bottom edge of
+ * the maroon area, the KidFort shield below it, then a white card
+ * with the per-reason message and a big maroon Go Home pill. Only
+ * the app name, the app icon and the message in the card change:
+ * blocked app, daily limit, per-app limit, reels quota, bedtime
+ * and study time all use this one layout. Back never returns to
+ * the blocked app. */
 @Composable
 /**
  * Round 9 item 57: when [parentUnlock] is true, this is a
@@ -202,6 +230,8 @@ private fun ChildMenuRow(title: String, subtitle: String) {
  * latch, through [onUnlockPin] and [onUnlockBiometric]. The PIN is
  * checked against the stored salted hash by the caller, never
  * here, and the entered digits are cleared after every attempt.
+ * The PIN section sits inside the same white card, under the
+ * lock message, so the lock screen keeps the reference design.
  */
 @Composable
 fun BlockScreenContent(
@@ -210,6 +240,7 @@ fun BlockScreenContent(
     reasonText: String? = null,
     detail: String? = null,
     onBack: () -> Unit,
+    appPackage: String? = null,
     parentUnlock: Boolean = false,
     pinSet: Boolean = false,
     onUnlockPin: ((String, (Boolean, String?) -> Unit) -> Unit)? = null,
@@ -217,38 +248,158 @@ fun BlockScreenContent(
 ) {
     var pin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(64.dp))
-            ShieldIcon(sizeDp = 96)
-            Spacer(Modifier.height(24.dp))
+    val context = LocalContext.current
+    // Item 59: the blocked app real icon, loaded from the package
+    // manager. Falls back to the app initial when the package is
+    // unknown or has no icon.
+    val appIcon = remember(appPackage) {
+        if (appPackage == null) null else try {
+            context.packageManager.getApplicationIcon(appPackage).toBitmap(144, 144).asImageBitmap()
+        } catch (e: Exception) { null }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF2F2F2))
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Maroon top, like the reference: shield and KidFort name
+        // at the top, the blocked app name in big white text, and
+        // the app icon overlapping the curved bottom edge. The
+        // icon lives in the outer Box, not inside the clipped
+        // maroon Box, or the clip would cut the half that sticks
+        // out below the maroon area.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(348.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .clip(RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF7A0E1E), Color(0xFF9E2438))
+                        )
+                    )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ShieldIcon(sizeDp = 40)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "KidFort",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        Icons.Filled.WarningAmber,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Icon(
+                        Icons.Filled.Notifications,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Text(
+                    appName,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp
+                    ),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = 56.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                if (appIcon != null) {
+                    Image(
+                        bitmap = appIcon,
+                        contentDescription = appName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(96.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Text(
+                        appName.firstOrNull()?.toString() ?: "K",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = KidFortRed
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        ShieldIcon(sizeDp = 72)
+        Spacer(Modifier.height(20.dp))
+        // White message card, like the reference: the per-reason
+        // headline in bold, then the reason and the detail lines.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .shadow(8.dp, RoundedCornerShape(24.dp))
+                .background(Color.White, RoundedCornerShape(24.dp))
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 headline ?: stringResource(R.string.block_headline_blocked_app),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                appName,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = KidFortRed,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                ),
+                color = Color.Black,
                 textAlign = TextAlign.Center
             )
             if (reasonText != null) {
                 Spacer(Modifier.height(12.dp))
-                Text(reasonText, style = MaterialTheme.typography.bodyLarge, color = LocalKidFortColors.current.textMuted, textAlign = TextAlign.Center)
+                Text(
+                    reasonText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(0xFF333333),
+                    textAlign = TextAlign.Center
+                )
             }
             if (detail != null) {
                 Spacer(Modifier.height(8.dp))
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted, textAlign = TextAlign.Center)
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF666666),
+                    textAlign = TextAlign.Center
+                )
             }
-            Spacer(Modifier.height(32.dp))
             if (parentUnlock) {
+                Spacer(Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.lock_parent_unlock_text),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = LocalKidFortColors.current.textMuted,
+                    color = Color(0xFF333333),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
@@ -273,8 +424,7 @@ fun BlockScreenContent(
                         )
                     }
                     Spacer(Modifier.height(16.dp))
-                    GradientButton(
-                        text = stringResource(R.string.lock_unlock),
+                    Button(
                         onClick = {
                             onUnlockPin?.invoke(pin) { ok, message ->
                                 if (ok) pin = ""
@@ -283,8 +433,20 @@ fun BlockScreenContent(
                                     pin = ""
                                 }
                             }
-                        }
-                    )
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = KidFortRed),
+                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.lock_unlock),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                     OutlineButton(
                         text = stringResource(R.string.lock_unlock_with_biometric),
@@ -294,13 +456,31 @@ fun BlockScreenContent(
                     Text(
                         stringResource(R.string.lock_no_pin_set),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted,
+                        color = Color(0xFF666666),
                         textAlign = TextAlign.Center
                     )
                 }
-            } else {
-                GradientButton(text = stringResource(R.string.block_go_home), onClick = onBack)
             }
         }
+        if (!parentUnlock) {
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(containerColor = KidFortRed),
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .height(56.dp)
+            ) {
+                Text(
+                    stringResource(R.string.block_go_home),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            }
+        }
+        Spacer(Modifier.height(32.dp))
     }
 }

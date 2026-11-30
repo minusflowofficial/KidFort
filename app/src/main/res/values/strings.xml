@@ -506,6 +506,8 @@
     <string name="live_now_description">See what your child is doing right now, and watch their screen live on this phone.</string>
     <string name="live_view_local_note">Live view shows the child screen on this phone, after the child accepts the screen-share prompt. Watching from a different phone needs a backend connection and is not in this build.</string>
     <string name="live_view_no_frame_yet">No screen is showing yet. Tap Start screen sharing on this phone and accept the system prompt, or ask the child to accept the screen-share prompt.</string>
+    <string name="live_view_empty_title">No live screen yet</string>
+    <string name="live_view_empty_text">Start screen sharing on this phone, or ask the child to accept the screen-share prompt, to see the child screen live here.</string>
     <string name="live_view_live">LIVE</string>
     <string name="counter_status">Counter status</string>
     <string name="counter_shows_while_reels_open">The small rounded counter floats at the top of the screen while a reels app is open, and shows reels watched and reels left.</string>

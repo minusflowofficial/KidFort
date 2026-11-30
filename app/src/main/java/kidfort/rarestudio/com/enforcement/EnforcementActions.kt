@@ -87,6 +87,8 @@ object EnforcementActions {
      * block screen shows, for example the reels left today or the
      * minutes used against the daily limit, so the person opening
      * the app sees why it is blocked and how much is left.
+     * [appPackage] is the blocked app package name, so the block
+     * screen can show the app real icon (item 59).
      *
      * Round 8 item 46: Android 13 blocks background activity
      * starts from a service, so the Activity launch can be
@@ -102,7 +104,8 @@ object EnforcementActions {
         appName: String,
         reason: String,
         detail: String? = null,
-        parentUnlock: Boolean = false
+        parentUnlock: Boolean = false,
+        appPackage: String? = null
     ): Boolean {
         if (!canShowBlockScreen(context)) return false
         val headline = blockHeadline(context, reason)
@@ -114,6 +117,7 @@ object EnforcementActions {
                 putExtra("headline", headline)
                 putExtra("reason_text", reasonText(reason))
                 putExtra("parent_unlock", parentUnlock)
+                if (appPackage != null) putExtra("app_package", appPackage)
                 if (detail != null) putExtra("detail", detail)
             }
             context.startActivity(intent)
@@ -121,7 +125,7 @@ object EnforcementActions {
         } catch (e: Exception) { false }
         if (activityShown) return true
         return BlockOverlayView.show(
-            context, appName, headline, detail ?: reasonText(reason), parentUnlock
+            context, appName, headline, detail ?: reasonText(reason), parentUnlock, appPackage
         )
     }
 
@@ -131,11 +135,12 @@ object EnforcementActions {
         appName: String,
         reason: String,
         detail: String? = null,
-        parentUnlock: Boolean = false
+        parentUnlock: Boolean = false,
+        appPackage: String? = null
     ): Boolean {
         if (!canShowBlockScreen(context)) return false
         return BlockOverlayView.show(
-            context, appName, blockHeadline(context, reason), detail ?: reasonText(reason), parentUnlock
+            context, appName, blockHeadline(context, reason), detail ?: reasonText(reason), parentUnlock, appPackage
         )
     }
 
