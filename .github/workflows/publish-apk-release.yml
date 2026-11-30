@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46466303818'
+        default: '46467384501'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run70'
+        default: 'v1.0.0-run71'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #70 - KidFort fix round 6: real app icons, sticky Continue on Language screen" --notes "Debug APK for KidFort Run #70 (Android CI run 46466303818). KidFort fix round 6: real app icons, sticky Continue on Language screen."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #71 - KidFort fix round 7 (items 43-45): enforcement actually works in self mode, watch service restarts, reels counted before any limit is set" --notes "Debug APK for KidFort Run #71 (Android CI run 46467384501). KidFort fix round 7 (items 43-45): enforcement actually works in self mode, watch service restarts, reels counted before any limit is set."
