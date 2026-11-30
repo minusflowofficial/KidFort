@@ -28,11 +28,17 @@ jobs:
         # initialize HVF: Invalid argument" (QEMU main loop exits abnormally
         # with code 1), so adb never saw emulator-5554. Hypervisor.framework
         # hardware acceleration is unavailable on GitHub-hosted macOS runners.
-        # -accel off disables HVF and falls back to software (TCG) emulation.
-        # API 30 (instead of 33) and -gpu swiftshader_indirect keep that
-        # software-emulated boot as light as possible; the app's minSdk is 26,
-        # so API 30 can run it. This matches the API 30 / swiftshader setup
+        # -accel off disables HVF, but Run #9 (job 141523712602) then failed
+        # with the emulator's own error: "Software CPU emulation (-accel off)
+        # is not supported. A hardware CPU accelerator is required (or set
+        # ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation)."
+        # So ANDROID_I_WANT_MY_TCG=yes is set below to force TCG software
+        # emulation. API 30 (instead of 33) and -gpu swiftshader_indirect keep
+        # that software-emulated boot as light as possible; the app's minSdk is
+        # 26, so API 30 can run it. This matches the API 30 / swiftshader setup
         # already used by the Linux emulator-test workflow.
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 30
