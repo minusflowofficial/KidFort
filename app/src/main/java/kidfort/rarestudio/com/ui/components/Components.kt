@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.padding
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.KidFortRedDark
+import kidfort.rarestudio.com.ui.theme.KidFortRedLight
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
@@ -145,6 +148,67 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     KidFortCard(modifier = modifier, content = content)
+}
+
+/**
+ * Round 11 item 85: a faux-3D icon chip. Compose has no real 3D,
+ * so the depth comes from layers: a soft drop shadow under the
+ * chip, a vertical maroon gradient (light at the top, deep maroon
+ * at the bottom), a white gloss strip across the top, and the white
+ * icon drawn twice, once offset down in dark maroon as its own
+ * shadow. The result reads as a raised glossy 3D button instead
+ * of a flat tint square. Used by the Home tiles, the Alerts rows
+ * and the Set up protection rows.
+ */
+@Composable
+fun ThreeDIconChip(
+    icon: ImageVector,
+    sizeDp: Int = 52,
+    iconSizeDp: Int = 28,
+    cornerDp: Int = 16
+) {
+    val shape = RoundedCornerShape(cornerDp.dp)
+    Box(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .shadow(elevation = 6.dp, shape = shape, clip = false)
+            .clip(shape)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(KidFortRedLight, KidFortRed, KidFortRedDark)
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        // Gloss: a soft white highlight across the top half.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((sizeDp * 0.45f).dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.35f),
+                            Color.White.copy(alpha = 0.0f)
+                        )
+                    )
+                )
+        )
+        // Icon shadow, offset down, then the white icon on top.
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = KidFortRedDark.copy(alpha = 0.55f),
+            modifier = Modifier.size(iconSizeDp.dp).offset(y = 1.5.dp)
+        )
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(iconSizeDp.dp)
+        )
+    }
 }
 
 /**

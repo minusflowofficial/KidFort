@@ -315,7 +315,7 @@ fun ProfileScreen(
             }
         )
     }
-
+}
 
 /** One icon row in the Profile list: icon, label, optional subtitle, chevron, hairline divider. */
 @Composable

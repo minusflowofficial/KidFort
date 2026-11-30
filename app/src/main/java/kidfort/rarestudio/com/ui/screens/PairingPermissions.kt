@@ -60,11 +60,11 @@ import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.KidFortCard
-import kidfort.rarestudio.com.ui.components.onboardingGradientBrush
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ShieldIcon
+import kidfort.rarestudio.com.ui.components.ThreeDIconChip
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.PairingCode
@@ -190,11 +190,11 @@ fun PermissionChecklistScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // Item 14: the tinted gradient canvas, not flat white,
-            // so the cards never sit on a weird white patch. The
-            // rows below are opaque KidFortCards (item 14), not
-            // translucent GlassCards.
-            .background(onboardingGradientBrush())
+            // Round 11 item 3: clean white background, not the
+            // tinted pink gradient canvas, so the cards never sit
+            // on a weird pink patch. The rows below are opaque
+            // KidFortCards, not translucent GlassCards.
+            .background(Color.White)
             .verticalScroll(rememberScrollState())
     ) {
         KidFortTopBar(title = stringResource(R.string.set_up_protection), onBackClick = onBack)
@@ -220,12 +220,14 @@ fun PermissionChecklistScreen(
                 // "Check again" tap and every return to this screen.
                 // Never a stored flag.
                 val granted = remember(key, refreshTick) { PermissionActions.isGranted(context, key) }
-                // Item 24 (showcase): one row per permission, red
-                // icon in a light red square on the left, title and
-                // reason in the middle, a red filled check circle
-                // when granted and an empty circle when not. The
-                // whole row opens the Android settings screen for
-                // that permission; there is no separate button.
+                // Item 24 (showcase): one row per permission, a
+                // solid 3D maroon icon chip on the left (round 11
+                // item 85, never a light pink tint square), title
+                // and reason in the middle, a red filled check
+                // circle when granted and an empty circle when
+                // not. The whole row opens the Android settings
+                // screen for that permission; there is no separate
+                // button.
                 KidFortCard(
                     modifier = Modifier.padding(bottom = 12.dp),
                     onClick = {
@@ -262,22 +264,7 @@ fun PermissionChecklistScreen(
                     }
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(
-                                    KidFortRed.copy(alpha = 0.12f),
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = permissionIcon(key),
-                                contentDescription = null,
-                                tint = KidFortRed,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                        ThreeDIconChip(icon = permissionIcon(key), sizeDp = 48, iconSizeDp = 24, cornerDp = 12)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(key.title, style = MaterialTheme.typography.titleMedium)

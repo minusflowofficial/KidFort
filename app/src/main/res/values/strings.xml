@@ -648,6 +648,19 @@
     <string name="home_reels_video_subtitle">Content filtering</string>
     <string name="home_live_location">Live Location</string>
     <string name="home_live_location_subtitle">Real-time tracking</string>
+    <!-- Round 11, item 4: All features grid on Home. -->
+    <string name="all_features">All features</string>
+    <string name="home_children_subtitle">Profiles, pairing and rules</string>
+    <string name="home_reports_subtitle">Weekly usage and reels</string>
+    <string name="home_alerts_subtitle">SOS, blocked and battery</string>
+    <string name="home_settings_subtitle">Language, permissions, updates</string>
+    <string name="home_web_filter_subtitle">Block adult and wrong sites</string>
+    <string name="home_live_view_subtitle">See the child screen live</string>
+    <string name="sos_title">SOS</string>
+    <string name="home_sos_subtitle">Emergency alerts</string>
+    <string name="home_bedtime_subtitle">Bedtime schedule</string>
+    <string name="home_study_subtitle">Study apps only</string>
+    <string name="home_my_plan_subtitle">Plan and subscription</string>
     <string name="protection_active">Protection Active</string>
     <string name="drawer_parental_control_suite">Parental Control Suite</string>
     <string name="drawer_parent_account">Parent Account</string>

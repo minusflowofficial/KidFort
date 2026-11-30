@@ -89,6 +89,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -118,6 +120,7 @@ import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
+import kidfort.rarestudio.com.ui.components.ThreeDIconChip
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
@@ -169,25 +172,9 @@ private fun HomeBigCard(
             modifier = Modifier.fillMaxSize().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(KidFortRed.copy(alpha = 0.12f))
-                    .border(
-                        width = 1.dp,
-                        color = KidFortRed.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(16.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = KidFortRed,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            // Round 11 item 85: the tile icon is a faux-3D chip,
+            // gradient plus gloss plus shadow, not a flat tint.
+            ThreeDIconChip(icon = icon, sizeDp = 52, iconSizeDp = 28)
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -227,6 +214,42 @@ private fun HomeBigCardRow(
             subtitle = rightSubtitle,
             icon = rightIcon,
             onClick = { onNavigate(rightRoute) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/**
+ * Round 11 item 4: the same big tile row, but with plain click
+ * actions instead of routes. The All features grid needs actions
+ * that are already wired as callbacks on HomeScreen (tabs use
+ * navigateToTab, detail screens use navigate), so a route alone
+ * would open some of them the wrong way.
+ */
+@Composable
+private fun HomeBigActionRow(
+    leftLabel: String,
+    leftSubtitle: String,
+    leftIcon: ImageVector,
+    leftOnClick: () -> Unit,
+    rightLabel: String,
+    rightSubtitle: String,
+    rightIcon: ImageVector,
+    rightOnClick: () -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        HomeBigCard(
+            label = leftLabel,
+            subtitle = leftSubtitle,
+            icon = leftIcon,
+            onClick = leftOnClick,
+            modifier = Modifier.weight(1f)
+        )
+        HomeBigCard(
+            label = rightLabel,
+            subtitle = rightSubtitle,
+            icon = rightIcon,
+            onClick = rightOnClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -754,8 +777,13 @@ fun HomeScreen(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
+                                .shadow(elevation = 6.dp, shape = RoundedCornerShape(12.dp), clip = false)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White),
+                                .background(
+                                    brush = Brush.verticalGradient(
+                                        colors = listOf(Color.White, Color(0xFFE8E8EC))
+                                    )
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             ShieldIcon(sizeDp = 28)
@@ -946,6 +974,43 @@ fun HomeScreen(
                 leftLabel = stringResource(R.string.home_reels_video), leftSubtitle = stringResource(R.string.home_reels_video_subtitle), leftIcon = Icons.Filled.PlayCircle, leftRoute = Screen.Reels.route,
                 rightLabel = stringResource(R.string.home_live_location), rightSubtitle = stringResource(R.string.home_live_location_subtitle), rightIcon = Icons.Filled.LocationOn, rightRoute = Screen.Location.route,
                 onNavigate = onNavigate
+            )
+            Spacer(Modifier.height(16.dp))
+            // Round 11 item 4: every main feature on the front
+            // line, not only the 4 tiles above. Each tile opens
+            // its real screen; none is dead. SOS opens Alerts,
+            // where SOS alerts live. Bedtime opens Screen Time,
+            // where the Bedtime row lives. Study Time and Web
+            // Filter open Controls, where they live.
+            Text(
+                text = stringResource(R.string.all_features),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeBigActionRow(
+                leftLabel = stringResource(R.string.children), leftSubtitle = stringResource(R.string.home_children_subtitle), leftIcon = Icons.Filled.People, leftOnClick = onChildrenClick,
+                rightLabel = stringResource(R.string.reports), rightSubtitle = stringResource(R.string.home_reports_subtitle), rightIcon = Icons.Filled.Assessment, rightOnClick = onOpenReports
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeBigActionRow(
+                leftLabel = stringResource(R.string.alerts), leftSubtitle = stringResource(R.string.home_alerts_subtitle), leftIcon = Icons.Filled.Notifications, leftOnClick = onAlertsClick,
+                rightLabel = stringResource(R.string.settings), rightSubtitle = stringResource(R.string.home_settings_subtitle), rightIcon = Icons.Filled.Settings, rightOnClick = onSettingsClick
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeBigActionRow(
+                leftLabel = stringResource(R.string.web_filter), leftSubtitle = stringResource(R.string.home_web_filter_subtitle), leftIcon = Icons.Filled.Security, leftOnClick = onControlsClick,
+                rightLabel = stringResource(R.string.live_view), rightSubtitle = stringResource(R.string.home_live_view_subtitle), rightIcon = Icons.Filled.Videocam, rightOnClick = onLiveClick
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeBigActionRow(
+                leftLabel = stringResource(R.string.sos_title), leftSubtitle = stringResource(R.string.home_sos_subtitle), leftIcon = Icons.Filled.Sos, leftOnClick = onAlertsClick,
+                rightLabel = stringResource(R.string.bedtime_mode), rightSubtitle = stringResource(R.string.home_bedtime_subtitle), rightIcon = Icons.Filled.Bedtime, rightOnClick = onOpenScreenTime
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeBigActionRow(
+                leftLabel = stringResource(R.string.study_mode), leftSubtitle = stringResource(R.string.home_study_subtitle), leftIcon = Icons.Filled.School, leftOnClick = onControlsClick,
+                rightLabel = stringResource(R.string.my_plan), rightSubtitle = stringResource(R.string.home_my_plan_subtitle), rightIcon = Icons.Filled.Star, rightOnClick = onOpenSubscription
             )
             Spacer(Modifier.height(12.dp))
             // Round 9 item 52, new reference: the Protection card
@@ -1621,7 +1686,7 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                 }
             )
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 KidFortTopBar(title = stringResource(R.string.apps), onBackClick = onBack)
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -2133,7 +2198,13 @@ fun AlertsScreen(
     val blockedCount = state.alerts.count { it.type == "BLOCKED_WEB" }
     val batteryCount = state.alerts.count { it.type == "LOW_BATTERY" }
     val shownAlerts = if (filter == null) state.alerts else state.alerts.filter { it.type == filter }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    // Round 11 items 2 and 85: clean white background, no light
+    // grey canvas, so the rows read on white like the reference.
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
         item {
             KidFortTopBar(title = stringResource(R.string.alerts), onBackClick = onBack)
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -2201,11 +2272,21 @@ fun AlertsScreen(
         if (shownAlerts.isEmpty()) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    KidFortCard {
+                    // Round 11 item 2: the empty state is a solid
+                    // maroon pill with white text, not a grey card.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(KidFortRed)
+                            .padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             if (filter == null) stringResource(R.string.no_alerts)
                             else stringResource(R.string.no_alerts_of_this_type),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White
                         )
                     }
                 }
@@ -2245,22 +2326,9 @@ private fun AlertGroupRow(
         selected = selected
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        KidFortRed.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(12.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = KidFortRed,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            // Round 11 items 2 and 85: solid 3D maroon chip with a
+            // white icon, never a light pink tint square.
+            ThreeDIconChip(icon = icon, sizeDp = 48, iconSizeDp = 24, cornerDp = 12)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
