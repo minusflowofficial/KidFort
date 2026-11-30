@@ -16,6 +16,13 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Update check: fetches the owner-published update.json file. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Round 9 item 61: same-network mirroring discovery and the
+         local MJPEG stream. NSD discovery and the local socket
+         need network state and multicast; no new dangerous
+         permission, all three are normal permissions. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Real installed-apps list for App Control. Manifest queries fallback
          is kept so the feature degrades instead of failing review. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />

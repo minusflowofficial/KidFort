@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Item 63: clean launcher shield, drawn as a vector so no PNG is
+  needed. The old foreground PNG (ic_launcher_foreground.png)
+  has a solid black rounded square baked in, about 17 to 19
+  percent of its pixels are near-black, and the item 21 inset
+  only shrank it into the safe zone: the black square still
+  showed in the app drawer, with a small squashed shield inside
+  it. This vector replaces it: a white tile with a thin maroon
+  border, a deep maroon fortress shield with battlements, a white
+  inner shield line and a white padlock, matching the KidFort
+  logo. It is drawn for the adaptive-icon safe zone: the shield
+  stays inside the central 66dp circle, so no launcher mask
+  clips it, and the tile edges bleed to the viewport edge, as an
+  adaptive-icon foreground should. The legacy mipmap PNGs still
+  carry the black square and must be replaced by a browser
+  upload with the clean PNG (see the round 9 report), but on
+  minSdk 26 every device uses this adaptive icon.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- White tile with a thin maroon border. -->
+    <path
+        android:pathData="M28,6 H80 A22,22 0 0,1 102,28 V80 A22,22 0 0,1 80,102 H28 A22,22 0 0,1 6,80 V28 A22,22 0 0,1 28,6 Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#7A0E1E"
+        android:strokeWidth="2" />
+    <!-- Fortress shield with battlements, maroon gradient. -->
+    <path
+        android:pathData="M27,32 L27,54 C27,71 40,81 54,86 C68,81 81,71 81,54 L81,32 L77,32 L77,25 L69,25 L69,32 L58,32 L58,24 L50,24 L50,32 L39,32 L39,25 L31,25 L31,32 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startColor="#9E2438"
+                android:endColor="#5A0A16"
+                android:angle="270"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+    <!-- White inner shield line, like the logo. -->
+    <path
+        android:pathData="M32,37 L32,53 C32,68 42,79 54,84 C66,79 76,68 76,53 L76,37 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.4"
+        android:strokeWidth="1.5" />
+    <!-- White padlock: shackle, body and keyhole. -->
+    <path
+        android:pathData="M48,60 L48,57 A6,6 0 0,1 60,57 L60,60"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M48,60 H60 A3,3 0 0,1 63,63 V70 A3,3 0 0,1 60,73 H48 A3,3 0 0,1 45,70 V63 A3,3 0 0,1 48,60 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,65.5 m-2.2,0 a2.2,2.2 0 1,1 4.4,0 a2.2,2.2 0 1,1 -4.4,0 Z"
+        android:fillColor="#7A0E1E" />
+    <path
+        android:pathData="M52.9,67.5 L55.1,67.5 L55.8,71.5 L52.2,71.5 Z"
+        android:fillColor="#7A0E1E" />
+</vector>

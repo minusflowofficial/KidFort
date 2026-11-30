@@ -75,7 +75,7 @@ import kidfort.rarestudio.com.R
 
 /** Child pairing: 6 digit code, verified by the backend in production. */
 @Composable
-fun PairingScreen(onPaired: () -> Unit) {
+fun PairingScreen(onPaired: () -> Unit, viewModel: KidFortViewModel? = null) {
     val context = LocalContext.current
     var code by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -98,8 +98,24 @@ fun PairingScreen(onPaired: () -> Unit) {
                     PairingCode.Validation.WrongLength -> error = context.getString(R.string.enter_all_6_digits)
                     PairingCode.Validation.NotNumeric -> error = context.getString(R.string.use_digits_only)
                     PairingCode.Validation.ValidFormat -> {
-                        notice = context.getString(R.string.local_only_mode_the_backend_is_not_connected)
-                        error = null
+                        // Round 9 item 61: the code is now claimed
+                        // against Firestore. A real code links this
+                        // phone to its parent; a wrong or expired
+                        // code says so instead of pairing anyway.
+                        if (viewModel != null) {
+                            notice = context.getString(R.string.pairing_verifying)
+                            error = null
+                            viewModel.claimPairingCode(code) { ok ->
+                                if (ok) onPaired()
+                                else {
+                                    notice = null
+                                    error = context.getString(R.string.pairing_code_not_found)
+                                }
+                            }
+                        } else {
+                            notice = context.getString(R.string.local_only_mode_the_backend_is_not_connected)
+                            error = null
+                        }
                     }
                 }
             })

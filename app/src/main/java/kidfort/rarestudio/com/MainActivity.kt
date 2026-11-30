@@ -431,7 +431,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                 )
             }
             composable(Screen.Pairing.route) {
-                PairingScreen(onPaired = { navController.navigate(Screen.ChildHome.route) })
+                PairingScreen(
+                    onPaired = { navController.navigate(Screen.ChildHome.route) },
+                    viewModel = viewModel
+                )
             }
             composable(Screen.PairingCode.route) {
                 PairingCodeScreen(

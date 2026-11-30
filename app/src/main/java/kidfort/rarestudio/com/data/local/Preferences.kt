@@ -68,6 +68,15 @@ class KidFortPreferences(private val context: Context) {
         val LOCK_LATCH_REASON = stringPreferencesKey("lock_latch_reason")
         /** Round 9 item 52: Settings push notifications toggle. */
         val PUSH_NOTIFICATIONS_ENABLED = booleanPreferencesKey("push_notifications_enabled")
+        /**
+         * Round 9 item 61: the pairing link. When the child phone
+         * claims a pairing code, the parentUid and the parent
+         * childId from the Firestore pairing record are stored
+         * here, so the child phone knows which parent account to
+         * sync its location to. Empty until a code is claimed.
+         */
+        val LINKED_PARENT_UID = stringPreferencesKey("linked_parent_uid")
+        val LINKED_CHILD_ID = stringPreferencesKey("linked_child_id")
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
@@ -170,5 +179,21 @@ class KidFortPreferences(private val context: Context) {
         context.dataStore.data.map { it[PUSH_NOTIFICATIONS_ENABLED] ?: true }
     suspend fun setPushNotificationsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[PUSH_NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    /** Round 9 item 61: the pairing link from a claimed pairing code. */
+    val linkedParentUid: Flow<String?> = context.dataStore.data.map { it[LINKED_PARENT_UID] }
+    val linkedChildId: Flow<String?> = context.dataStore.data.map { it[LINKED_CHILD_ID] }
+    suspend fun setPairingLink(parentUid: String, childId: String) {
+        context.dataStore.edit {
+            it[LINKED_PARENT_UID] = parentUid
+            it[LINKED_CHILD_ID] = childId
+        }
+    }
+    suspend fun clearPairingLink() {
+        context.dataStore.edit {
+            it.remove(LINKED_PARENT_UID)
+            it.remove(LINKED_CHILD_ID)
+        }
     }
 }

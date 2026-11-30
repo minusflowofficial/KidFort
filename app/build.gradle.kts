@@ -76,6 +76,9 @@ dependencies {
     // only Firebase product in this build. No Analytics.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth.ktx)
+    // Round 9 item 61: Firestore for the $0 backend step.
+    // Location sync, safe zones and the pairing link live here.
+    implementation(libs.firebase.firestore.ktx)
     // Google sign in: Credential Manager plus the Play services
     // Google ID provider. No Analytics.
     implementation(libs.androidx.credentials)

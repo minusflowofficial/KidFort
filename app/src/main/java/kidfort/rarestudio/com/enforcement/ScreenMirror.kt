@@ -226,6 +226,12 @@ class ScreenMirrorService : Service() {
             null,
             null
         )
+        // Round 9 item 61: while this phone shares its screen, it
+        // also serves the same frames on the local WiFi, so the
+        // parent phone on the same network can mirror them with
+        // no TURN server and no cost. The server stops with the
+        // capture below.
+        LocalMirrorServer.start(this)
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
                 stopCapture()
@@ -235,6 +241,9 @@ class ScreenMirrorService : Service() {
     }
 
     private fun stopCapture() {
+        // Round 9 item 61: the local mirror server stops with the
+        // capture, so no frames leave this phone after sharing ends.
+        LocalMirrorServer.stop()
         virtualDisplay?.release()
         virtualDisplay = null
         imageReader?.close()

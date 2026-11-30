@@ -20,6 +20,9 @@ import kidfort.rarestudio.com.data.repository.InstallApprovalRepository
 import kidfort.rarestudio.com.data.repository.LocationHistoryRepository
 import kidfort.rarestudio.com.data.repository.SyncQueueRepository
 import kidfort.rarestudio.com.data.repository.UsageRepository
+import kidfort.rarestudio.com.data.sync.FirebaseLocationSync
+import kidfort.rarestudio.com.data.sync.SyncedLocation
+import kidfort.rarestudio.com.data.sync.SyncedZone
 import kidfort.rarestudio.com.enforcement.AlertNotifier
 import kidfort.rarestudio.com.enforcement.KidFortDeviceAdminReceiver
 import kidfort.rarestudio.com.enforcement.KidFortVpnService
@@ -37,6 +40,7 @@ import kidfort.rarestudio.com.util.ScreenTime
 import kidfort.rarestudio.com.util.Subscription
 import kidfort.rarestudio.com.util.WeeklyReport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -116,6 +120,15 @@ data class KidFortUiState(
     val weeklyReport: WeeklyReport? = null,
     val blockedAttempts: Int = 0,
     val locationHistory: List<LocationPoint> = emptyList(),
+    /** Round 9 item 61: latest point synced from the child phone
+     * through Firebase, null when nothing synced yet. The
+     * Location screen shows this pin first, local Room points
+     * are the fallback. */
+    val syncedLocation: SyncedLocation? = null,
+    /** Safe zones synced from Firebase, merged into zones. */
+    val syncedZones: List<SyncedZone> = emptyList(),
+    /** True while the parent phone is listening to Firebase for this child. */
+    val firebaseSyncActive: Boolean = false,
     val installRequests: List<InstallRequest> = emptyList(),
     val planId: String = "basic",
     val lowBatteryAlerted: Boolean = false,
@@ -1043,7 +1056,44 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun generatePairingCode(): String {
         val code = (100000..999999).random().toString()
         _state.update { it.copy(pairingCode = code, pairingCreatedMillis = System.currentTimeMillis()) }
+        // Round 9 item 61: publish the pairing to Firestore, so
+        // the child phone can claim it by code and learn the
+        // parentUid and childId. No signed-in parent means
+        // local-only pairing, as before.
+        viewModelScope.launch {
+            try {
+                val parentUid = FirebaseLocationSync.currentUid() ?: return@launch
+                val child = _state.value.selectedChild ?: return@launch
+                FirebaseLocationSync.publishPairing(
+                    code, parentUid, child.id, child.name,
+                    PairingCode.expiresAt(System.currentTimeMillis())
+                )
+            } catch (e: Exception) { /* Local-only pairing still works. */ }
+        }
         return code
+    }
+
+    /**
+     * Round 9 item 61: claims a pairing code on the child phone.
+     * On success the pairing link is stored in DataStore, so this
+     * phone syncs its location to that parent. Calls [onResult]
+     * with true when the code was real, false when it was not
+     * found or expired.
+     */
+    fun claimPairingCode(code: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val claim = FirebaseLocationSync.claimPairing(code)
+                if (claim == null) {
+                    onResult(false)
+                    return@launch
+                }
+                KidFortPreferences(getApplication()).setPairingLink(claim.parentUid, claim.childId)
+                onResult(true)
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
     }
 
     /** Seconds left before the current pairing code expires, 0 or less when expired. */
@@ -1081,6 +1131,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val child = _state.value.selectedChild ?: return@launch
                 db.zoneDao().upsert(SafeZone(zone.id, child.id, name, latitude, longitude, radiusMeters))
+                // Round 9 item 61: the zone also syncs to Firebase,
+                // so the child phone and the parent phone agree.
+                val parentUid = FirebaseLocationSync.currentUid() ?: return@launch
+                FirebaseLocationSync.pushZone(
+                    parentUid, child.id, zone.id, name, radiusMeters, latitude, longitude
+                )
             } catch (e: Exception) { }
         }
     }
@@ -1095,11 +1151,25 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val child = _state.value.selectedChild ?: return@launch
                 db.zoneDao().upsert(SafeZone(id, child.id, name, latitude, longitude, radiusMeters))
+                val parentUid = FirebaseLocationSync.currentUid() ?: return@launch
+                FirebaseLocationSync.pushZone(
+                    parentUid, child.id, id, name, radiusMeters, latitude, longitude
+                )
             } catch (e: Exception) { }
         }
     }
 
-    fun deleteZone(id: String) = _state.update { it.copy(zones = it.zones.filterNot { z -> z.id == id }) }
+    /** Round 9 item 61: deleting a zone also deletes it from Firebase. */
+    fun deleteZone(id: String) {
+        _state.update { it.copy(zones = it.zones.filterNot { z -> z.id == id }) }
+        viewModelScope.launch {
+            try {
+                val child = _state.value.selectedChild ?: return@launch
+                val parentUid = FirebaseLocationSync.currentUid() ?: return@launch
+                FirebaseLocationSync.deleteZone(parentUid, child.id, id)
+            } catch (e: Exception) { }
+        }
+    }
 
     /** Check a location against all zones. Enter/leave creates a real alert in state and Room. */
     fun checkGeofence(latitude: Double, longitude: Double, wasInsideByZone: Map<String, Boolean>) {
@@ -1292,6 +1362,72 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                     locationHistory = points,
                     lastSeenMillis = points.lastOrNull()?.timestampMillis ?: it.lastSeenMillis
                 )
+            }
+        }
+    }
+
+    private var locationSyncJob: Job? = null
+
+    /**
+     * Round 9 item 61: starts listening to the child live
+     * location, safe zones and trail on Firebase for the selected
+     * child. No signed-in parent means no sync: the screen keeps
+     * showing the local Room points. Safe to call repeatedly: the
+     * old listeners are cancelled first. The synced trail only
+     * replaces the local trail when it is non-empty, so an empty
+     * Firestore history never wipes points already stored on
+     * this phone.
+     */
+    fun startLocationSync() {
+        locationSyncJob?.cancel()
+        val child = _state.value.selectedChild ?: return
+        val parentUid = FirebaseLocationSync.currentUid() ?: return
+        _state.update { it.copy(firebaseSyncActive = true) }
+        locationSyncJob = viewModelScope.launch {
+            launch {
+                try {
+                    FirebaseLocationSync.observeLocation(parentUid, child.id).collect { point ->
+                        _state.update { it.copy(syncedLocation = point) }
+                    }
+                } catch (e: Exception) { /* Listener died: local points stay. */ }
+            }
+            launch {
+                try {
+                    FirebaseLocationSync.observeZones(parentUid, child.id).collect { synced ->
+                        _state.update { state ->
+                            val merged = (state.zones + synced.map {
+                                ZoneUi(it.id, it.name, it.radiusMeters, it.latitude, it.longitude)
+                            }).distinctBy { it.id }
+                            state.copy(zones = merged, syncedZones = synced)
+                        }
+                    }
+                } catch (e: Exception) { /* Ignore. */ }
+            }
+            launch {
+                try {
+                    FirebaseLocationSync.observeHistory(parentUid, child.id).collect { points ->
+                        if (points.isEmpty()) return@collect
+                        val mapped = points.map {
+                            LocationPoint(
+                                id = "sync-" + it.timestampMillis,
+                                childId = child.id,
+                                date = java.time.LocalDate.ofInstant(
+                                    java.time.Instant.ofEpochMilli(it.timestampMillis),
+                                    java.time.ZoneId.systemDefault()
+                                ).toString(),
+                                latitude = it.latitude,
+                                longitude = it.longitude,
+                                timestampMillis = it.timestampMillis
+                            )
+                        }.sortedBy { it.timestampMillis }
+                        _state.update {
+                            it.copy(
+                                locationHistory = mapped,
+                                lastSeenMillis = mapped.lastOrNull()?.timestampMillis ?: it.lastSeenMillis
+                            )
+                        }
+                    }
+                } catch (e: Exception) { /* Ignore. */ }
             }
         }
     }

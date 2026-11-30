@@ -17,20 +17,27 @@ import kidfort.rarestudio.com.R
 /**
  * Floating reels counter chip (item 29, premium redesign, round 8 item 48).
  *
- * While a reels app is in the foreground, a big premium red pill
- * floats at the top of the screen over the app: a white circular
- * badge with a red play icon, then bold white text showing how
- * many reels have been watched today and how many are left
- * ("12 watched, 8 left"). It updates on every watch-service
- * poll (3 seconds) as the count changes. When no count limit is
- * set it shows the time form instead ("18 min of 30 min" with a
- * time limit, or "12 watched" with no limit at all), so the
- * counter is never blank while reels are open. When the limit is
- * reached the pill turns a deeper red and says no more reels can
- * be watched, then the block screen takes over.
+ * While a reels app is in the foreground, a big premium maroon
+ * pill floats at the top of the screen over the app: a white
+ * circular badge with a maroon play icon, then bold white text
+ * showing how many reels have been watched today and how many
+ * are left ("12 watched, 8 left"). It updates on every
+ * watch-service poll (3 seconds) as the count changes. When no
+ * count limit is set it shows the time form instead ("18 min of
+ * 30 min" with a time limit, or "12 watched" with no limit at
+ * all), so the counter is never blank while reels are open. When
+ * the limit is reached the pill turns a deeper maroon and says no
+ * more reels can be watched, then the block screen takes over.
  *
  * Round 9 item 56: the pill is the reference deep maroon, not
  * bright red, like every other KidFort accent now.
+ *
+ * Round 9 item 62: the pill is BIG and solid, not a tiny bubble.
+ * Minimum width 320dp and minimum height 64dp, 20sp bold white
+ * text, a 48dp white badge, 20dp side padding and 16dp vertical
+ * padding, solid maroon with no transparency at all, so it reads
+ * at a glance on top of any reels app. It never hides inside a
+ * small transparent bubble.
  *
  * Round 9 item 53: show() is now robust when the system removed
  * the pill behind our back. The old code kept the old view
@@ -82,9 +89,12 @@ object ReelsCounterOverlay {
             val pill = LinearLayout(appContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                // Round 8 item 48: big solid KidFort red pill with
-                // a white border, white badge and bold white text.
-                // The old near-black background is gone.
+                // Round 9 item 62: BIG and solid, never a tiny
+                // transparent bubble. Minimum 320dp wide and 64dp
+                // tall, solid maroon, 20sp bold white text, a
+                // 48dp white badge. The pill is opaque, and its
+                // size is a floor, not a wish: short text still
+                // shows a big pill.
                 val background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = dp(appContext, 32f).toFloat()
@@ -92,11 +102,13 @@ object ReelsCounterOverlay {
                         if (limitReached) Color.parseColor("#5A0A16")
                         else Color.parseColor("#7A0E1E")
                     )
-                    setStroke(dp(appContext, 2f), Color.WHITE)
+                    setStroke(dp(appContext, 3f), Color.WHITE)
                 }
                 this.background = background
-                val horizontal = dp(appContext, 18f)
-                val vertical = dp(appContext, 12f)
+                minimumWidth = dp(appContext, 320f)
+                minimumHeight = dp(appContext, 64f)
+                val horizontal = dp(appContext, 20f)
+                val vertical = dp(appContext, 16f)
                 setPadding(horizontal, vertical, horizontal, vertical)
             }
             val badge = ImageView(appContext).apply {
@@ -111,17 +123,17 @@ object ReelsCounterOverlay {
                     setColor(Color.WHITE)
                 }
                 background = badgeBackground
-                val badgeSize = dp(appContext, 36f)
+                val badgeSize = dp(appContext, 48f)
                 layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize)
-                val iconPadding = dp(appContext, 8f)
+                val iconPadding = dp(appContext, 10f)
                 setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             }
             val label = TextView(appContext).apply {
                 this.text = displayText
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                val left = dp(appContext, 10f)
+                val left = dp(appContext, 12f)
                 setPadding(left, 0, 0, 0)
             }
             pill.addView(badge)
@@ -155,7 +167,7 @@ object ReelsCounterOverlay {
                 if (limitReached) Color.parseColor("#5A0A16")
                 else Color.parseColor("#7A0E1E")
             )
-            background?.setStroke(dp(appContext, 2f), Color.WHITE)
+            background?.setStroke(dp(appContext, 3f), Color.WHITE)
         }
     }
 

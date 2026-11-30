@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import kidfort.rarestudio.com.data.local.KidFortDatabase
+import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.data.local.LocationPoint
 import kidfort.rarestudio.com.util.GeofenceLogic
 import kotlinx.coroutines.CoroutineScope
@@ -39,16 +40,34 @@ import kidfort.rarestudio.com.R
  * transition. The last known location is also read at once on
  * start, so the screen is not empty before the first fix.
  *
- * Honest limits: this reports location on this phone only.
- * Cross-device live location still needs the backend, which does
- * not exist yet, so a parent on another phone cannot see these
- * points. Background location is not requested: it needs its own
- * Play declaration and is out of scope here.
+ * Honest limits: this reports location on this phone only, and
+ * the parent phone reads it from Firestore (round 9 item 61).
+ * Background location is not requested: it needs its own Play
+ * declaration and is out of scope here.
+ *
+ * Round 9 item 61: Firebase location sync. Every point is
+ * stored in Room as before, and it is also pushed to Firestore
+ * under the parent account, throttled to one push a minute or a
+ * 100 metre move so GPS jitter does not burn the free Spark
+ * quota, plus one trail point every 10 minutes. The parentUid
+ * and childId come from the pairing link when the child phone
+ * was paired, otherwise from the signed-in parent account and
+ * the first local child. No link and no signed-in user means no
+ * sync, never a crash: the points still land in Room.
  */
 class LocationTrackingService : Service() {
     private var locationManager: LocationManager? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val insideZones = mutableMapOf<String, Boolean>()
+    // Round 9 item 61: Firestore push throttle. One current
+    // point a minute or after a 100 metre move, one trail point
+    // every 10 minutes, so the free tier is never burned by GPS
+    // jitter. The child profile is pushed once per service run.
+    private var lastPushMillis = 0L
+    private var lastPushedLatitude = 0.0
+    private var lastPushedLongitude = 0.0
+    private var lastHistoryPushMillis = 0L
+    private var profilePushed = false
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -137,8 +156,59 @@ class LocationTrackingService : Service() {
                     )
                 )
                 checkGeofences(db, child.id, location.latitude, location.longitude)
+                pushToFirebase(child.id, child.name, child.age, location)
             } catch (e: Exception) { /* One bad point must not stop tracking. */ }
         }
+    }
+
+    /**
+     * Round 9 item 61: pushes this point to Firestore under the
+     * parent account, throttled as described above. The link from
+     * a claimed pairing code wins; without it, the signed-in
+     * parent account and the local child id are used. Every
+     * failure is swallowed: Room already has the point.
+     */
+    private suspend fun pushToFirebase(childId: String, childName: String, childAge: Int, location: Location) {
+        try {
+            val prefs = KidFortPreferences(applicationContext)
+            val linkedParentUid = try { prefs.linkedParentUid.first() } catch (e: Exception) { null }
+            val linkedChildId = try { prefs.linkedChildId.first() } catch (e: Exception) { null }
+            val parentUid = linkedParentUid
+                ?: kidfort.rarestudio.com.data.sync.FirebaseLocationSync.currentUid()
+                ?: return
+            val syncChildId = linkedChildId ?: childId
+            if (!profilePushed) {
+                kidfort.rarestudio.com.data.sync.FirebaseLocationSync.pushChildProfile(
+                    parentUid, syncChildId, childName, childAge
+                )
+                profilePushed = true
+            }
+            val now = System.currentTimeMillis()
+            val moved = FloatArray(1)
+            Location.distanceBetween(
+                lastPushedLatitude, lastPushedLongitude,
+                location.latitude, location.longitude, moved
+            )
+            val due = now - lastPushMillis >= 60_000L || moved[0] >= 100f
+            if (due) {
+                val pushed = kidfort.rarestudio.com.data.sync.FirebaseLocationSync.pushLocation(
+                    parentUid, syncChildId, childName,
+                    location.latitude, location.longitude, location.accuracy
+                )
+                if (pushed) {
+                    lastPushMillis = now
+                    lastPushedLatitude = location.latitude
+                    lastPushedLongitude = location.longitude
+                }
+            }
+            if (now - lastHistoryPushMillis >= 600_000L) {
+                val pushed = kidfort.rarestudio.com.data.sync.FirebaseLocationSync.pushHistoryPoint(
+                    parentUid, syncChildId,
+                    location.latitude, location.longitude, now
+                )
+                if (pushed) lastHistoryPushMillis = now
+            }
+        } catch (e: Exception) { /* No sync, no crash. Room already has the point. */ }
     }
 
     private suspend fun checkGeofences(db: KidFortDatabase, childId: String, latitude: Double, longitude: Double) {

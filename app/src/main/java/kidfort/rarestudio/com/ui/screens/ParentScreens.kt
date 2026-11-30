@@ -1618,8 +1618,22 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
     var showHistory by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         viewModel.loadLocationHistory()
+        // Round 9 item 61: also listen to Firebase, so the parent
+        // sees the child live location from far away, not only
+        // the points stored on this phone.
+        viewModel.startLocationSync()
     }
-    val lastPoint = state.locationHistory.lastOrNull()
+    // Round 9 item 61: a point synced from the child phone
+    // through Firebase wins over the local trail, so the pin and
+    // the updated time are live even from far away.
+    val syncedPoint = state.syncedLocation?.let {
+        kidfort.rarestudio.com.data.local.LocationPoint(
+            id = "synced", childId = child?.id ?: "",
+            date = "", latitude = it.latitude, longitude = it.longitude,
+            timestampMillis = it.updatedAtMillis
+        )
+    }
+    val lastPoint = syncedPoint ?: state.locationHistory.lastOrNull()
     val locationGranted = PermissionActions.isGranted(context, PermissionKey.LOCATION)
     // Live Location switch: on means the background tracking
     // service runs (only when the permission is granted). Off stops
@@ -1715,6 +1729,17 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                     Text(
                                         updatedText,
                                         style = MaterialTheme.typography.bodyMedium,
+                                        color = LocalKidFortColors.current.textMuted
+                                    )
+                                }
+                                // Round 9 item 61: says plainly when
+                                // this point came from the child phone
+                                // through Firebase, from far away.
+                                if (state.syncedLocation != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        stringResource(R.string.location_synced_from_firebase),
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = LocalKidFortColors.current.textMuted
                                     )
                                 }

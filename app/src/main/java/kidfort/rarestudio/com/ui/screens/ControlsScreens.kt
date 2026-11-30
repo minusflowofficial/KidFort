@@ -28,8 +28,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.LiveFrameStore
+import kidfort.rarestudio.com.enforcement.LocalMirrorClient
+import kidfort.rarestudio.com.enforcement.LocalMirrorDiscovery
+import kidfort.rarestudio.com.enforcement.MirrorDevice
 import kidfort.rarestudio.com.enforcement.ScreenMirror
 import kidfort.rarestudio.com.enforcement.ScreenMirrorService
 import kidfort.rarestudio.com.enforcement.PermissionActions
@@ -256,6 +264,12 @@ fun ControlsScreen(
  * Stop screen sharing, a waiting state while the first frame is
  * on its way, and a proper empty state with an icon, a title and
  * the Start button when nothing is sharing yet.
+ *
+ * Item 61: same-network mirroring lives here too. When both
+ * phones are on the same WiFi, the child phone serves its live
+ * frames on the local network and this screen discovers it and
+ * shows them, with no TURN server and no cost. Internet
+ * mirroring still needs a TURN server and is not built.
  */
 @Composable
 fun LiveScreen(
@@ -263,9 +277,21 @@ fun LiveScreen(
     onBack: (() -> Unit)? = null
 ) {
     val state by viewModel.state.collectAsState()
-    val frame by LiveFrameStore.latest.collectAsState()
+    val liveFrame by LiveFrameStore.latest.collectAsState()
+    // Item 61: the frame shown is the same-network mirror frame
+    // when connected, else the on-phone captured frame.
+    val mirrorFrame by LocalMirrorClient.frame.collectAsState()
+    val frame = mirrorFrame ?: liveFrame
     val child = state.selectedChild
     val context = LocalContext.current
+    // Item 61: same-network discovery runs while this screen is
+    // open. Found child phones appear below with a Connect button.
+    var mirrorDevices by remember { mutableStateOf<List<MirrorDevice>>(emptyList()) }
+    var mirrorConnected by remember { mutableStateOf<MirrorDevice?>(null) }
+    val mirrorScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        LocalMirrorDiscovery.discover(context).collect { mirrorDevices = it }
+    }
     // Item 31: the capture launcher lives on this screen, so the
     // parent can start sharing on this phone without switching
     // to Child Mode first.
@@ -353,6 +379,84 @@ fun LiveScreen(
                         )
                     }
                 }
+            }
+            // Item 61: same-network mirroring. Both phones on
+            // the same WiFi: the child phone serves its live
+            // frames on the local network, this phone finds it
+            // here and shows them in the frame card above. No
+            // TURN server, no internet mirroring, no cost.
+            KidFortCard {
+                Text(
+                    stringResource(R.string.mirror_same_network),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.mirror_same_network_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.height(12.dp))
+                val connected = mirrorConnected
+                if (connected != null) {
+                    Text(
+                        stringResource(R.string.mirror_connected_to_0, connected.name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    KidFortSecondaryButton(
+                        text = stringResource(R.string.mirror_disconnect),
+                        onClick = {
+                            LocalMirrorClient.disconnect()
+                            mirrorConnected = null
+                            viewModel.setLiveViewStatus(LiveViewStatus.NOT_REQUESTED)
+                        }
+                    )
+                } else if (mirrorDevices.isEmpty()) {
+                    Text(
+                        stringResource(R.string.mirror_no_device_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                } else {
+                    for (device in mirrorDevices) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    device.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    device.host.hostAddress ?: "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                            KidFortSecondaryButton(
+                                text = stringResource(R.string.mirror_connect),
+                                onClick = {
+                                    LocalMirrorClient.connect(mirrorScope, device)
+                                    mirrorConnected = device
+                                    viewModel.setLiveViewStatus(LiveViewStatus.SHARING)
+                                }
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.mirror_local_only_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalKidFortColors.current.textMuted
+                )
             }
             // The captured frame, when the child is sharing. Before
             // sharing starts, or when no frame has arrived yet, the

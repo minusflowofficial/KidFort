@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Item 21: adaptive-icon safe zone. The launcher foreground
-     artwork (ic_launcher_foreground.png, 432x432) has a black
-     square baked in that spans about 16% to 84% of the canvas
-     (68% wide). The adaptive-icon safe zone is only the central
-     66dp of 108dp (about 61%), so launchers clipped the square's
-     corners and the icon looked cut off. This layer-list shrinks
-     the artwork by 13dp on every side (108 - 2 x 13 = 82dp), so
-     the whole black square sits inside the safe zone and no icon
-     is ever cut. Text XML only: no PNG is changed. -->
+<!-- Item 63: adaptive-icon safe foreground. This used to shrink
+     the old foreground PNG (ic_launcher_foreground.png) by 13dp
+     on every side, which only kept its baked-in black square
+     inside the safe zone: the black square still showed in the
+     app drawer, with a small squashed shield inside it. It now
+     points at the clean vector shield (ic_shield_clean.xml),
+     drawn for the safe zone with no black background at all, so
+     the launcher icon is a clean white tile with a maroon
+     fortress shield and padlock. The old PNG is retired from the
+     launcher path; it still exists as a file and still feeds the
+     in-app ShieldIcon zoom, and the legacy mipmap PNGs still
+     carry the black square (replace them by browser upload, see
+     the round 9 report). Text XML only: no PNG is changed. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:drawable="@drawable/ic_launcher_foreground"
-        android:top="13dp"
-        android:bottom="13dp"
-        android:left="13dp"
-        android:right="13dp" />
+    <item android:drawable="@drawable/ic_shield_clean" />
 </layer-list>
