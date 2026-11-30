@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46461271205'
+        default: '46466303818'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run68'
+        default: 'v1.0.0-run70'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #68 - Fix Run #67 compile errors: reboot needs non-null ComponentName, missing fillMaxHeight import" --notes "Debug APK for KidFort Run #68 (Android CI run 46461271205). Fix Run #67 compile errors: reboot needs non-null ComponentName, missing fillMaxHeight import."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #70 - KidFort fix round 6: real app icons, sticky Continue on Language screen" --notes "Debug APK for KidFort Run #70 (Android CI run 46466303818). KidFort fix round 6: real app icons, sticky Continue on Language screen."
