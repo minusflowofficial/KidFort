@@ -16,6 +16,10 @@ class ScreenTimeTest {
     @Test fun rewardMinutesAddToDay() {
         assertEquals(65, ScreenTime.minutesRemaining(120, 85, 30))
     }
+    @Test fun noLimitIsNeverReached() {
+        assertFalse(ScreenTime.isAtLimit(0, 0))
+        assertFalse(ScreenTime.isAtLimit(0, 500))
+    }
     @Test fun atLimitWhenUsedReachesLimit() {
         assertTrue(ScreenTime.isAtLimit(120, 120))
         assertFalse(ScreenTime.isAtLimit(120, 119))

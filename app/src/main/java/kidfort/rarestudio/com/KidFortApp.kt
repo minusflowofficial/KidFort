@@ -5,6 +5,7 @@ import android.net.VpnService
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import kidfort.rarestudio.com.data.local.KidFortPreferences
+import kidfort.rarestudio.com.enforcement.ForegroundWatchService
 import kidfort.rarestudio.com.enforcement.KidFortVpnService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,20 @@ class KidFortApp : Application(), Configuration.Provider {
                 request
             )
         } catch (e: Exception) { /* Worker enqueue failed: BootReceiver retries on the next boot. */ }
+        // Round 7 item 43: restart the foreground watch here, not
+        // only when MainActivity opens. The old code only enqueued
+        // the 15 minute worker at app start, so after the process
+        // died enforcement was at best a check every 15 minutes
+        // until the parent opened KidFort again. The watch only
+        // starts when protection is on; the service itself reads
+        // the same flag and enforces nothing when it is off.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                if (KidFortPreferences(applicationContext).protectionEnabled.first()) {
+                    ForegroundWatchService.start(applicationContext)
+                }
+            } catch (e: Exception) { /* Watch starts from MainActivity on the next launch. */ }
+        }
         // Restore a persisted internet pause. The VPN service dies
         // with the app process, but the paused flag survives in
         // DataStore. Without this, reopening the app showed

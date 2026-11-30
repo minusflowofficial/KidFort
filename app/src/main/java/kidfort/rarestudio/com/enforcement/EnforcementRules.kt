@@ -92,9 +92,15 @@ data class EnforcementSnapshot(
         "DAILY_LIMIT" -> "Used $dailyUsedMinutes of $dailyLimitMinutes minutes today."
         else -> null
     }
-    /** True when any rule exists that could block something. */
+    /** True when any rule exists that could block something. Round
+     * 7 item 44: the daily limit counts too. The old version left
+     * it out, so with only a daily limit set (no blocked app, no
+     * per-app limit, no reels limit) the watch service and the
+     * worker both returned early before blockReason was ever
+     * called, and the daily limit was never enforced. */
     fun hasAnyRule(): Boolean =
         blockedPackages.isNotEmpty() || perAppLimits.isNotEmpty() ||
+            dailyLimitMinutes > 0 ||
             bedtimeEnabled || schoolEnabled || studyEnabled || reelsLimit > 0 ||
             !reelsAllowed || reelsTimeLimitMinutes > 0
 
@@ -120,17 +126,25 @@ data class EnforcementSnapshot(
                 ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday) ||
                 ReelsGate.isTimeLimitReached(reelsTimeLimitMinutes, reelsSecondsToday))
         ) return "REELS_LIMIT"
-        // The rules below need a child profile. In self mode there
-        // is none, so only the reels limit above applies.
-        if (isSelf) return null
+        // Round 7 items 43 and 44: blocked apps, per-app limits
+        // and the daily limit apply in self mode too. The old code
+        // returned null here for self mode, so on a phone with no
+        // child profile (the phone Azhar Bhai tests on) a blocked
+        // app opened freely and a set time limit was never
+        // enforced, even though the UI showed both as set. Only
+        // bedtime, school and study stay child-only below, because
+        // their windows live on the child profile.
         val limit = perAppLimits[packageName]
         if (Modes.isAppAtLimit(limit, usedMinutesByPackage[packageName] ?: 0)) return "APP_LIMIT"
+        if (ScreenTime.isAtLimit(dailyLimitMinutes, dailyUsedMinutes, rewardMinutes)) return "DAILY_LIMIT"
+        // The rules below need a child profile. In self mode there
+        // is none, so only the rules above apply.
+        if (isSelf) return null
         if (schoolEnabled && Modes.isSchoolTimeNow(nowMinutes, schoolStart, schoolEnd) &&
             !Modes.mayOpenDuringSchool(packageName, allowedPackages)
         ) return "SCHOOL"
         if (studyEnabled && !Modes.mayOpenDuringStudy(packageName, studyPackages)) return "STUDY"
         if (bedtimeEnabled && Modes.isBedtimeNow(nowMinutes, bedtimeStart, bedtimeEnd)) return "BEDTIME"
-        if (ScreenTime.isAtLimit(dailyLimitMinutes, dailyUsedMinutes, rewardMinutes)) return "DAILY_LIMIT"
         return null
     }
 }
@@ -156,12 +170,26 @@ object EnforcementRules {
             db.childDao().observeChildren().first().firstOrNull()
         } catch (e: Exception) { null }
         val subjectId = child?.id ?: ReelsSettings.SELF_ID
-        val rules = if (child == null) emptyList() else try {
-            db.appRuleDao().observeRules(child.id).first()
+        // Round 7 items 43 and 44: app rules are loaded for the
+        // subject, the first child or "self" when no child profile
+        // exists. The old code only read rules when a child
+        // existed, so a block or per-app limit set on a phone with
+        // no child was never loaded by the enforcer at all. App
+        // rules are keyed by package name, so one rule row per app
+        // is shared by the subject that set it.
+        val rules = try {
+            db.appRuleDao().observeRules(subjectId).first()
         } catch (e: Exception) { emptyList() }
         val usage = try {
             UsageStatsHelper(context.applicationContext).todayUsage()
         } catch (e: Exception) { emptyList() }
+        // KidFort itself and the system UI do not count towards
+        // the daily screen-time total: counting them let the
+        // parent's own time inside KidFort eat the child's limit.
+        val countedUsage = usage.filterNot {
+            it.packageName.startsWith("kidfort.rarestudio.com") ||
+                it.packageName == "com.android.systemui"
+        }
         val reels = ReelsSettings(context.applicationContext)
         val reelsLimit = try { reels.limit(subjectId) } catch (e: Exception) { 0 }
         val reelsSecondsToday = try { reels.secondsToday(subjectId) } catch (e: Exception) { 0 }
@@ -170,11 +198,17 @@ object EnforcementRules {
         val reelsAllowed = try { reels.allowed(subjectId) } catch (e: Exception) { true }
         val reelsTimeLimitMinutes = try { reels.timeLimit(subjectId) } catch (e: Exception) { 0 }
         // In self mode there is no child profile, so return null
-        // only when nothing reels-related is set either: no count
-        // limit, no time limit, and reels allowed. A time-only
-        // limit or Allow Reels off still needs a snapshot, or the
-        // watch service would have no rules and enforce nothing.
-        if (child == null && reelsLimit <= 0 && reelsTimeLimitMinutes <= 0 && reelsAllowed) return null
+        // only when nothing is set at all: no blocked app, no
+        // per-app limit, no daily limit, no reels limit or time
+        // limit, and reels allowed. A set daily limit or a blocked
+        // app still needs a snapshot, or the watch service would
+        // have no rules and enforce nothing.
+        val selfDailyLimitMinutes = if (child == null) {
+            try { prefs.selfDailyLimitMinutes.first() } catch (e: Exception) { 0 }
+        } else 0
+        if (child == null && rules.isEmpty() && reelsLimit <= 0 && reelsTimeLimitMinutes <= 0 &&
+            reelsAllowed && selfDailyLimitMinutes <= 0
+        ) return null
         return EnforcementSnapshot(
             childId = subjectId,
             isSelf = child == null,
@@ -182,9 +216,14 @@ object EnforcementRules {
             perAppLimits = rules.mapNotNull { rule ->
                 rule.dailyLimitMinutes?.let { rule.packageName to it }
             }.toMap(),
-            usedMinutesByPackage = usage.associate { it.packageName to it.minutes },
-            dailyLimitMinutes = child?.dailyLimitMinutes ?: 0,
-            dailyUsedMinutes = usage.sumOf { it.minutes },
+            usedMinutesByPackage = countedUsage.associate { it.packageName to it.minutes },
+            // Round 7 item 44: in self mode the daily limit is the
+            // one the parent set in DataStore. The old code used
+            // child?.dailyLimitMinutes ?: 0 here and never read the
+            // stored self limit, so a set daily limit was stored
+            // and then ignored by enforcement.
+            dailyLimitMinutes = child?.dailyLimitMinutes ?: selfDailyLimitMinutes,
+            dailyUsedMinutes = countedUsage.sumOf { it.minutes },
             rewardMinutes = child?.rewardMinutesToday ?: 0,
             bedtimeEnabled = if (child == null) false else prefs.bedtimeEnabled.first(),
             bedtimeStart = child?.bedtimeStart ?: "",

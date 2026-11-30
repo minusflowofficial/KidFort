@@ -88,8 +88,13 @@ class KidFortPreferences(private val context: Context) {
         it[STUDY_PACKAGES].orEmpty().split(",").filter { pkg -> pkg.isNotBlank() }.toSet()
     }
 
-    /** Daily screen-time limit for self mode, in minutes. 120 by default, like a child. */
-    val selfDailyLimitMinutes: Flow<Int> = context.dataStore.data.map { it[SELF_DAILY_LIMIT] ?: 120 }
+    /** Daily screen-time limit for self mode, in minutes. 0 means
+     * no limit was ever set, so nothing is enforced until the
+     * parent actually sets one. Round 7 item 44: the old default
+     * of 120 meant a limit the parent never chose, and
+     * EnforcementRules never even read this value, so a limit the
+     * parent DID set was stored and then ignored. */
+    val selfDailyLimitMinutes: Flow<Int> = context.dataStore.data.map { it[SELF_DAILY_LIMIT] ?: 0 }
     suspend fun setSelfDailyLimitMinutes(minutes: Int) {
         context.dataStore.edit { it[SELF_DAILY_LIMIT] = minutes.coerceIn(1, 1440) }
     }

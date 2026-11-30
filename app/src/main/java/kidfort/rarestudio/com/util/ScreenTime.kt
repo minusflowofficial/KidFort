@@ -11,9 +11,14 @@ object ScreenTime {
     fun minutesRemaining(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Int =
         (limitMinutes + rewardMinutes - usedMinutes).coerceAtLeast(0)
 
-    /** True when the child has reached the daily limit. */
+    /** True when the child has reached the daily limit. A limit of
+     * 0 means no limit was ever set, so it is never reached: without
+     * this guard, used >= 0 is always true and a phone with no
+     * limit set would be blocked from the first minute of the day.
+     * Round 7 item 44: the self-mode daily limit defaults to 0
+     * (unset) and only enforces once the parent actually sets it. */
     fun isAtLimit(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Boolean =
-        usedMinutes >= limitMinutes + rewardMinutes
+        limitMinutes > 0 && usedMinutes >= limitMinutes + rewardMinutes
 
     /** Progress 0.0 to 1.0 for the dashboard ring. Matches the numbers exactly. */
     fun progressFraction(limitMinutes: Int, usedMinutes: Int, rewardMinutes: Int = 0): Float {

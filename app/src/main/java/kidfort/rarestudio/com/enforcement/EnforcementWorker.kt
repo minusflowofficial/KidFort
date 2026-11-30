@@ -24,6 +24,12 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         return try {
             val context = applicationContext
+            // Round 7 item 43: the worker is the backstop that keeps
+            // enforcement alive between app launches, so it also
+            // restarts the foreground watch when it finds it dead.
+            // A 15 minute check alone let a blocked app stay open
+            // for up to 15 minutes after the service was killed.
+            try { ForegroundWatchService.start(context) } catch (e: Exception) { /* Watch restarts on the next launch. */ }
             val rules = EnforcementRules.load(context) ?: return Result.success()
             if (!rules.hasAnyRule()) return Result.success()
             val foreground = try {

@@ -53,7 +53,11 @@ class KidFortAccessibilityService : AccessibilityService() {
                     KidFortDatabase.get(applicationContext).childDao()
                         .observeChildren().first().firstOrNull()?.id
                 } catch (e: Exception) { null } ?: ReelsSettings.SELF_ID
-                if (settings.limit(subjectId) <= 0) return@launch
+                // Round 7 item 45: scrolls are always counted, even
+                // with no limit set. The old code returned early
+                // when no limit existed, so the watched count on
+                // the Reels screen stayed at zero until a limit was
+                // set, and a limit set later started from nothing.
                 settings.addScrollReel(subjectId)
             } catch (e: Exception) { /* Counting must never crash the service. */ }
         }

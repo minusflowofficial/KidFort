@@ -72,9 +72,10 @@ data class KidFortUiState(
     val selectedChildId: String? = null,
     /** Daily screen-time limit, in minutes, for the person using
      * this phone themselves (self mode, no child). Stored in
-     * DataStore, loaded in init. The child's limit lives on the
-     * child row; this one makes Screen Time real for the parent. */
-    val selfDailyLimitMinutes: Int = 120,
+     * DataStore, loaded in init. 0 means no limit set yet. The
+     * child's limit lives on the child row; this one makes Screen
+     * Time real for the parent. */
+    val selfDailyLimitMinutes: Int = 0,
     val usedMinutesToday: Int = 0,
     val topApps: List<AppUsageUi> = emptyList(),
     /** Real installed apps from PackageManager. Empty until loaded. */
@@ -298,20 +299,26 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                     }
                     val child = children.firstOrNull { c -> c.id == selectedId }
                         ?: children.firstOrNull()
-                    if (child != null) {
-                        try {
-                            val rules = db.appRuleDao().observeRules(child.id).first()
-                            _state.update {
-                                it.copy(
-                                    perAppLimits = rules.mapNotNull { rule ->
-                                        rule.dailyLimitMinutes?.let { rule.packageName to it }
-                                    }.toMap(),
-                                    blockedPackages = rules.filter { r -> r.blocked }
-                                        .map { r -> r.packageName }.toSet()
-                                )
-                            }
-                        } catch (e: Exception) { /* Rules stay in memory. */ }
-                    }
+                    // Round 7 items 43 and 44: when no child
+                    // exists, the rules belong to "self", the person
+                    // using this phone. The old code only loaded
+                    // rules inside `if (child != null)`, so a block
+                    // or per-app limit set with no child was never
+                    // restored into state after a restart, and the
+                    // Apps screen showed the app as allowed again.
+                    val ruleSubjectId = child?.id ?: ReelsSettings.SELF_ID
+                    try {
+                        val rules = db.appRuleDao().observeRules(ruleSubjectId).first()
+                        _state.update {
+                            it.copy(
+                                perAppLimits = rules.mapNotNull { rule ->
+                                    rule.dailyLimitMinutes?.let { rule.packageName to it }
+                                }.toMap(),
+                                blockedPackages = rules.filter { r -> r.blocked }
+                                    .map { r -> r.packageName }.toSet()
+                            )
+                        }
+                    } catch (e: Exception) { /* Rules stay in memory. */ }
                 }
             } catch (e: Exception) { /* Children stay in memory. */ }
         }
@@ -742,13 +749,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * first and its blocked flag kept: the old upsert always
      * wrote blocked=false, so setting a limit silently unblocked
      * a blocked app. Values are clamped to 1 to 1440 minutes.
+     * Round 7 item 44: with no child selected the limit belongs
+     * to "self" and is stored under that subject. The old code
+     * returned early with no child, so a limit set on a phone
+     * with no child was memory-only and never enforced.
      */
     fun setPerAppLimit(packageName: String, minutes: Int) {
         val value = minutes.coerceIn(1, 1440)
         _state.update { it.copy(perAppLimits = it.perAppLimits + (packageName to value)) }
         viewModelScope.launch {
             try {
-                val child = _state.value.selectedChild ?: return@launch
+                val subjectId = _state.value.selectedChild?.id ?: ReelsSettings.SELF_ID
                 val existing = db.appRuleDao().getRule(packageName)
                 val appName = existing?.appName
                     ?: _state.value.installedApps.firstOrNull { a -> a.packageName == packageName }?.appName
@@ -756,7 +767,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                     ?: packageName
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
-                        packageName, child.id, appName,
+                        packageName, subjectId, appName,
                         existing?.blocked ?: false, value
                     )
                 )
@@ -787,10 +798,21 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     /** Master protection switch: persisted, and the watch service
      * reads the same flag, so turning protection off really stops
-     * enforcement until the parent turns it back on. */
+     * enforcement until the parent turns it back on. Round 7 item
+     * 43: turning protection back on also (re)starts the watch
+     * service, and turning it off stops it. The old code only
+     * flipped the flag, so if the service had been killed, turning
+     * protection on changed nothing until KidFort was reopened. */
     fun setProtectionEnabled(enabled: Boolean) {
         _state.update { it.copy(protectionEnabled = enabled) }
         viewModelScope.launch { prefs.setProtectionEnabled(enabled) }
+        try {
+            if (enabled) {
+                kidfort.rarestudio.com.enforcement.ForegroundWatchService.start(getApplication())
+            } else {
+                kidfort.rarestudio.com.enforcement.ForegroundWatchService.stop(getApplication())
+            }
+        } catch (e: Exception) { /* Watch service unavailable: the worker still enforces every 15 minutes. */ }
     }
     fun setSchoolModeEnabled(enabled: Boolean) {
         _state.update { it.copy(schoolModeEnabled = enabled) }
@@ -951,7 +973,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** Block or allow one installed app. Persists the rule in Room. */
+    /** Block or allow one installed app. Persists the rule in Room.
+     * Round 7 item 43: with no child selected the rule belongs to
+     * "self" and is stored under that subject. The old code
+     * returned early with no child, so a block set on a phone with
+     * no child was memory-only, lost on relaunch, and never seen by
+     * the enforcer, which reads Room. */
     fun toggleInstalledAppBlocked(packageName: String) {
         val blocked = _state.value.blockedPackages.contains(packageName)
         val next = if (blocked) {
@@ -972,7 +999,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
         viewModelScope.launch {
             try {
-                val child = _state.value.selectedChild ?: return@launch
+                val subjectId = _state.value.selectedChild?.id ?: ReelsSettings.SELF_ID
                 val app = _state.value.installedApps.firstOrNull { it.packageName == packageName }
                 // Keep any per-app limit already stored for this
                 // app: the old upsert wrote null and silently
@@ -980,7 +1007,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 val existing = db.appRuleDao().getRule(packageName)
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
-                        packageName, child.id,
+                        packageName, subjectId,
                         existing?.appName ?: app?.appName ?: packageName,
                         !blocked, existing?.dailyLimitMinutes
                     )

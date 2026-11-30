@@ -25,39 +25,85 @@ class UsageStatsHelper(private val context: Context) {
         return !stats.isNullOrEmpty()
     }
 
+    /**
+     * Real minutes used today, per package, from UsageStats.
+     *
+     * Round 7 item 44: the old query covered the last 24 hours
+     * with INTERVAL_DAILY, so across midnight it returned two
+     * rows per package (yesterday and today) and the list was
+     * never grouped: the daily total double-counted and the
+     * per-app map kept an arbitrary one of the two rows, so a
+     * per-app limit could be under-counted while the daily limit
+     * fired early. Now the window starts at midnight today and
+     * the rows are summed per package, so one package has exactly
+     * one entry with its real minutes today.
+     */
     fun todayUsage(): List<AppUsage> {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val start = now - 86_400_000L
-        val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now) ?: return emptyList()
+        val calendar = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, calendar.timeInMillis, now)
+            ?: return emptyList()
         val pm = context.packageManager
         return stats.filter { it.totalTimeInForeground > 0 }
-            .mapNotNull { stat ->
+            .groupBy { it.packageName }
+            .mapNotNull { (packageName, rows) ->
                 val label = try {
-                    pm.getApplicationLabel(pm.getApplicationInfo(stat.packageName, 0)).toString()
-                } catch (e: PackageManager.NameNotFoundException) { stat.packageName }
-                AppUsage(stat.packageName, label, (stat.totalTimeInForeground / 60_000L).toInt())
+                    pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+                } catch (e: PackageManager.NameNotFoundException) { packageName }
+                val minutes = (rows.sumOf { it.totalTimeInForeground } / 60_000L).toInt()
+                if (minutes <= 0) null else AppUsage(packageName, label, minutes)
             }.sortedByDescending { it.minutes }
     }
 
     /**
      * The package currently in the foreground, from UsageEvents.
-     * Walks the last 60 seconds of events and returns the package of
-     * the most recent MOVE_TO_FOREGROUND event. Null when Usage
-     * Access is not granted or no foreground event is recorded.
+     *
+     * Round 7 item 43: the old version only looked at the last
+     * 60 seconds of events, so once a blocked app had been open
+     * for more than a minute without a fresh MOVE_TO_FOREGROUND
+     * event, the watch went blind and stopped blocking it. Now
+     * the window is 10 minutes, a MOVE_TO_BACKGROUND clears the
+     * current package, and when no event survives in the window
+     * the most recently used package from UsageStats is the
+     * fallback, so a blocked app open for a long session keeps
+     * being seen as the foreground app.
      */
     fun foregroundPackage(): String? {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = manager.queryEvents(now - 60_000L, now) ?: return null
+        val windowStart = now - 600_000L
+        val events = manager.queryEvents(windowStart, now)
         var current: String? = null
-        val event = android.app.usage.UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                current = event.packageName
+        if (events != null) {
+            val event = android.app.usage.UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                when (event.eventType) {
+                    android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                        current = event.packageName
+                    }
+                    android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                        if (current == event.packageName) current = null
+                    }
+                }
             }
         }
-        return current
+        if (current != null) return current
+        // No foreground event in the window: fall back to the most
+        // recently used package, so a long open session is still
+        // seen. Only packages actually used in the window count.
+        return try {
+            val stats = manager.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY, windowStart, now
+            ) ?: return null
+            stats.filter { it.totalTimeInForeground > 0 && it.lastTimeUsed >= windowStart }
+                .maxByOrNull { it.lastTimeUsed }?.packageName
+        } catch (e: Exception) { null }
     }
 }

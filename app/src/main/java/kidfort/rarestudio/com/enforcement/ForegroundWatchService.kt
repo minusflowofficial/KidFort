@@ -16,7 +16,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.data.local.KidFortDatabase
+import kidfort.rarestudio.com.data.local.ReelsSettings
 
 /**
  * Foreground watch service (Milestone 2): the piece that makes app
@@ -39,6 +42,30 @@ class ForegroundWatchService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Round 7 item 43: the service must come back after Android
+     * kills it. The old code never overrode onStartCommand, so it
+     * ran with the default compatibility behaviour and a kill (for
+     * example Vivo battery management, or swiping KidFort away)
+     * ended enforcement until KidFort was opened again. START_STICKY
+     * tells the system to recreate the service, and onCreate
+     * restarts the poll loop.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return START_STICKY
+    }
+
+    /**
+     * Round 7 item 43: swiping KidFort away from recents must not
+     * end enforcement. Re-start the watch when the task is
+     * removed; the try/catch keeps a restricted restart from
+     * crashing the service on newer Android versions.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        try { start(this) } catch (e: Exception) { /* Restart refused: the worker backstop still runs. */ }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -78,16 +105,16 @@ class ForegroundWatchService : Service() {
      * One block event, one block screen, one notification at most.
      * The watch polls every 3 seconds, so without this the same
      * blocked app would re-show the block screen and post a fresh
-     * notification on every poll. A block screen already shown for
-     * the same app and reason in the last 30 seconds is not shown
-     * again, and the fallback notification is deduplicated for 5
-     * minutes, so the phone never gets notification after
-     * notification while the app stays blocked.
+     * notification on every poll. Round 7 item 43: the old 30
+     * second window was a hole, a blocked app reopened right after
+     * the block screen sent the user Home stayed usable for up to
+     * 30 seconds. 10 seconds is enough to stop poll spam, because
+     * once the block screen is up the foreground is KidFort itself
+     * and later polls return early anyway.
      */
     private val lastBlockShownAt = mutableMapOf<String, Long>()
 
     private suspend fun checkForegroundApp() {
-        val rules = EnforcementRules.load(this) ?: return
         val foreground = try {
             UsageStatsHelper(this).foregroundPackage()
         } catch (e: Exception) { null } ?: return
@@ -95,22 +122,51 @@ class ForegroundWatchService : Service() {
             ReelsCounterOverlay.hide()
             return
         }
-        // Reels counting: every poll while a reels app is in the
-        // foreground adds the poll interval to today's reels time.
-        // Seconds are always recorded, even with no limit set, so
-        // the counter overlay and a limit set later today see the
-        // real time already watched. The seconds recorded here are
-        // picked up by the next poll's snapshot, so blocking lags
-        // at most one poll, 3 seconds.
+        // Round 7 item 45: reels are counted BEFORE the rules are
+        // loaded, and for the subject (first child, or "self" when
+        // no child exists). The old code counted only after a
+        // successful rules load, and EnforcementRules.load returned
+        // null whenever nothing was set yet, so seconds were never
+        // recorded, the counter stayed at zero and a limit set later
+        // started from nothing. Seconds are always recorded while
+        // a reels app is open, even with no limit set, so the
+        // counter overlay and a limit set later today see the real
+        // time already watched.
         val isReels = ReelsGate.isReelsApp(foreground)
+        val subjectId = try {
+            KidFortDatabase.get(applicationContext).childDao()
+                .observeChildren().first().firstOrNull()?.id
+        } catch (e: Exception) { null } ?: ReelsSettings.SELF_ID
+        val reelsSettings = ReelsSettings(applicationContext)
         if (isReels) {
             try {
                 ReelsGate.recordReelsSeconds(
-                    kidfort.rarestudio.com.data.local.ReelsSettings(applicationContext),
-                    rules.childId,
+                    reelsSettings,
+                    subjectId,
                     (POLL_MILLIS / 1000).toInt()
                 )
             } catch (e: Exception) { /* Counting must never crash the watch. */ }
+        }
+        val rules = EnforcementRules.load(this) ?: run {
+            // No rule is set at all, but a reels app is open: still
+            // show the live counter with the seconds just recorded,
+            // instead of showing nothing until a limit exists.
+            if (isReels) {
+                try {
+                    val watched = ReelsGate.effectiveReelsWatched(
+                        reelsSettings.secondsToday(subjectId),
+                        reelsSettings.scrollReelsToday(subjectId)
+                    )
+                    ReelsCounterOverlay.show(
+                        this,
+                        getString(R.string.overlay_reels_watched, watched),
+                        limitReached = false
+                    )
+                } catch (e: Exception) { /* Counter is best effort. */ }
+            } else {
+                ReelsCounterOverlay.hide()
+            }
+            return
         }
         // Item 29: the counter floats over any reels app in the
         // foreground, even when no other rule is set. Only hide it
@@ -136,7 +192,7 @@ class ForegroundWatchService : Service() {
         ReelsCounterOverlay.hide()
         val blockKey = "$foreground:$reason"
         val now = System.currentTimeMillis()
-        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 30_000L) return
+        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 10_000L) return
         lastBlockShownAt[blockKey] = now
         val appName = try {
             packageManager.getApplicationLabel(
