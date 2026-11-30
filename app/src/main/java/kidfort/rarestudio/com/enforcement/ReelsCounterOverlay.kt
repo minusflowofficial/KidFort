@@ -29,11 +29,17 @@ import kidfort.rarestudio.com.R
  * reached the pill turns a deeper red and says no more reels can
  * be watched, then the block screen takes over.
  *
- * Round 8 item 48: the old pill was small and its background was
- * near-black (#1A1A1A), which looked totally dumb next to the red
- * KidFort design. The pill is now big and solid KidFort red with
- * white text and a white badge, clearly visible over any reels
- * app. There is no black background anywhere on it.
+ * Round 9 item 56: the pill is the reference deep maroon, not
+ * bright red, like every other KidFort accent now.
+ *
+ * Round 9 item 53: show() is now robust when the system removed
+ * the pill behind our back. The old code kept the old view
+ * reference forever, so if Android removed the overlay window
+ * (for example when KidFort was swiped away), later show() calls
+ * only updated the text of a dead view and nothing appeared on
+ * screen. Now a view that is no longer attached to a window is
+ * dropped and recreated, and a failed addView clears the stale
+ * reference instead of keeping it.
  *
  * The pill never takes focus, so it cannot block the reels app
  * underneath, and it is removed the moment the reels app leaves
@@ -64,6 +70,13 @@ object ReelsCounterOverlay {
         } else {
             text
         }
+        // Round 9 item 53: if the pill was removed by the system,
+        // the old reference points at a dead view. Drop it and
+        // build a fresh pill, or later updates go nowhere.
+        if (chip != null && chip?.isAttachedToWindow != true) {
+            chip = null
+            chipText = null
+        }
         val view = chip
         if (view == null) {
             val pill = LinearLayout(appContext).apply {
@@ -76,8 +89,8 @@ object ReelsCounterOverlay {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = dp(appContext, 32f).toFloat()
                     setColor(
-                        if (limitReached) Color.parseColor("#B3121F")
-                        else Color.parseColor("#E11D2E")
+                        if (limitReached) Color.parseColor("#5A0A16")
+                        else Color.parseColor("#7A0E1E")
                     )
                     setStroke(dp(appContext, 2f), Color.WHITE)
                 }
@@ -92,7 +105,7 @@ object ReelsCounterOverlay {
                 )
                 // The play icon drawable is white, so tint it red
                 // for the white badge, or it would be invisible.
-                setColorFilter(Color.parseColor("#E11D2E"))
+                setColorFilter(Color.parseColor("#7A0E1E"))
                 val badgeBackground = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.WHITE)
@@ -139,8 +152,8 @@ object ReelsCounterOverlay {
             chipText?.text = displayText
             val background = view.background as? GradientDrawable
             background?.setColor(
-                if (limitReached) Color.parseColor("#B3121F")
-                else Color.parseColor("#E11D2E")
+                if (limitReached) Color.parseColor("#5A0A16")
+                else Color.parseColor("#7A0E1E")
             )
             background?.setStroke(dp(appContext, 2f), Color.WHITE)
         }

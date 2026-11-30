@@ -26,11 +26,13 @@ import kidfort.rarestudio.com.data.local.ReelsSettings
  * self mode the user is the parent, so they mark their own task
  * done after completing it.
  *
- * Keyword filtering: keywordMatches is a pure function that checks
- * a caption against the stored blocked keywords, ready for a future
- * caption reader. It is not wired to any live caption feed today,
- * because there is no caption feed in this build, and the Reels
- * screen says so instead of pretending reels are being hidden.
+ * Keyword filtering: keywordMatches is a pure function that
+ * checks a caption against the stored blocked keywords. Round 9
+ * item 54 wired it to a live caption feed: the Caption Reader in
+ * the AccessibilityService reads the on-screen caption of the
+ * current reel and skips reels whose captions match, or that are
+ * not educational when educational-only is on. The Reels screen
+ * says the filter needs the AccessibilityService turned on.
  */
 object ReelsGate {
     /** Seconds of reels-app foreground time counted as one reel watched. Shown on screen. */
@@ -69,6 +71,30 @@ object ReelsGate {
 
     /** Whole minutes spent in reels apps today. */
     fun minutesWatched(secondsToday: Int): Int = secondsToday.coerceAtLeast(0) / 60
+
+    /**
+     * Round 9 item 58: Facebook Reels auto-block. One explicit
+     * check, used by the enforcer: true when this package is a
+     * reels app (TikTok, Facebook, Facebook Lite or YouTube) and
+     * the reels quota is completed, either the count limit or the
+     * time limit, or reels are turned off outright. When this is
+     * true the reels app is blocked with the quota completed
+     * screen, with no manual block needed from the parent.
+     */
+    fun isQuotaReachedForPackage(
+        packageName: String,
+        reelsAllowed: Boolean,
+        limit: Int,
+        secondsToday: Int,
+        bonusToday: Int,
+        scrollReelsToday: Int = 0,
+        timeLimitMinutes: Int = 0
+    ): Boolean {
+        if (!isReelsApp(packageName)) return false
+        if (!reelsAllowed) return true
+        if (isLimitReached(limit, secondsToday, bonusToday, scrollReelsToday)) return true
+        return isTimeLimitReached(timeLimitMinutes, secondsToday)
+    }
 
     /** Minutes of reels time left today, 0 when the time limit is reached, -1 when no time limit is set. */
     fun timeMinutesLeft(timeLimitMinutes: Int, secondsToday: Int): Int {

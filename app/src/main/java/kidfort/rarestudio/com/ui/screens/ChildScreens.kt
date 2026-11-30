@@ -7,17 +7,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
@@ -36,6 +42,7 @@ import kidfort.rarestudio.com.enforcement.liveViewStatusText
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
+import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
@@ -188,7 +195,28 @@ private fun ChildMenuRow(title: String, subtitle: String) {
  * the reason detail, with a red Go Home button. Back never
  * returns to the blocked app. */
 @Composable
-fun BlockScreenContent(appName: String, headline: String? = null, reasonText: String? = null, detail: String? = null, onBack: () -> Unit) {
+/**
+ * Round 9 item 57: when [parentUnlock] is true, this is a
+ * Bedtime or Study Time lock. There is no Go Home button and back
+ * does nothing: only the parent PIN or fingerprint clears the
+ * latch, through [onUnlockPin] and [onUnlockBiometric]. The PIN is
+ * checked against the stored salted hash by the caller, never
+ * here, and the entered digits are cleared after every attempt.
+ */
+@Composable
+fun BlockScreenContent(
+    appName: String,
+    headline: String? = null,
+    reasonText: String? = null,
+    detail: String? = null,
+    onBack: () -> Unit,
+    parentUnlock: Boolean = false,
+    pinSet: Boolean = false,
+    onUnlockPin: ((String, (Boolean, String?) -> Unit) -> Unit)? = null,
+    onUnlockBiometric: (() -> Unit)? = null
+) {
+    var pin by remember { mutableStateOf("") }
+    var pinError by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(64.dp))
@@ -216,7 +244,63 @@ fun BlockScreenContent(appName: String, headline: String? = null, reasonText: St
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(32.dp))
-            GradientButton(text = stringResource(R.string.block_go_home), onClick = onBack)
+            if (parentUnlock) {
+                Text(
+                    stringResource(R.string.lock_parent_unlock_text),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = LocalKidFortColors.current.textMuted,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+                if (pinSet) {
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) pin = it },
+                        label = { Text(stringResource(R.string.lock_enter_parent_pin)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (pinError != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            pinError!!,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    GradientButton(
+                        text = stringResource(R.string.lock_unlock),
+                        onClick = {
+                            onUnlockPin?.invoke(pin) { ok, message ->
+                                if (ok) pin = ""
+                                else {
+                                    pinError = message
+                                    pin = ""
+                                }
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlineButton(
+                        text = stringResource(R.string.lock_unlock_with_biometric),
+                        onClick = { onUnlockBiometric?.invoke() }
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.lock_no_pin_set),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                GradientButton(text = stringResource(R.string.block_go_home), onClick = onBack)
+            }
         }
     }
 }

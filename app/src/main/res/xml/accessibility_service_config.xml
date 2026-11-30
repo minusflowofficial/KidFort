@@ -2,13 +2,17 @@
 <!-- KidFort AccessibilityService config. Android lists the app under
      Settings > Accessibility only when a service is declared with
      this config. The service observes only the reels apps (TikTok,
-     Facebook, YouTube) and only scroll events, to count reels. It
-     does not read captions, messages, passwords or other content. -->
+     Facebook, YouTube). Round 9 item 54, Caption Reader: the
+     service also reads the visible caption text of the current
+     reel (typeWindowContentChanged, canRetrieveWindowContent) so
+     reels whose captions match the parent's blocked keywords can
+     be skipped. It never reads messages, passwords or other app
+     content. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/accessibility_service_description"
-    android:accessibilityEventTypes="typeViewScrolled|typeWindowStateChanged"
+    android:accessibilityEventTypes="typeViewScrolled|typeWindowStateChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagDefault"
-    android:canRetrieveWindowContent="false"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
     android:notificationTimeout="100"
-    android:packageNames="com.zhiliaoapp.musically,com.facebook.katana,com.google.android.youtube" />
+    android:packageNames="com.zhiliaoapp.musically,com.facebook.katana,com.facebook.lite,com.google.android.youtube" />

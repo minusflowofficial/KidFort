@@ -794,7 +794,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun setBedtimeEnabled(enabled: Boolean) {
         _state.update { it.copy(bedtimeEnabled = enabled) }
-        viewModelScope.launch { prefs.setBedtimeEnabled(enabled) }
+        viewModelScope.launch {
+            prefs.setBedtimeEnabled(enabled)
+            // Round 9 item 57: turning bedtime off is the parent
+            // ending the lock, so the latch clears with it.
+            if (!enabled) prefs.clearLockLatch()
+        }
     }
 
     /** Master protection switch: persisted, and the watch service
@@ -806,7 +811,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * protection on changed nothing until KidFort was reopened. */
     fun setProtectionEnabled(enabled: Boolean) {
         _state.update { it.copy(protectionEnabled = enabled) }
-        viewModelScope.launch { prefs.setProtectionEnabled(enabled) }
+        viewModelScope.launch {
+            prefs.setProtectionEnabled(enabled)
+            // Round 9 item 57: turning protection off ends every
+            // lock, so the latch clears with it.
+            if (!enabled) prefs.clearLockLatch()
+        }
         try {
             if (enabled) {
                 kidfort.rarestudio.com.enforcement.ForegroundWatchService.start(getApplication())
@@ -821,7 +831,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     }
     fun setStudyModeEnabled(enabled: Boolean) {
         _state.update { it.copy(studyModeEnabled = enabled) }
-        viewModelScope.launch { prefs.setStudyModeEnabled(enabled) }
+        viewModelScope.launch {
+            prefs.setStudyModeEnabled(enabled)
+            // Round 9 item 57: turning study mode off is the parent
+            // ending the lock, so the latch clears with it.
+            if (!enabled) prefs.clearLockLatch()
+        }
     }
     fun setStudyPackages(packages: Set<String>) {
         _state.update { it.copy(studyPackages = packages) }

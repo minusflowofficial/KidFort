@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -22,6 +23,9 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -29,8 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +66,6 @@ import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
-import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.theme.KidFortRed
@@ -110,6 +116,19 @@ fun SettingsScreen(
     var backendExpanded by remember { mutableStateOf(false) }
     var updatesExpanded by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    // Round 9 item 52, new reference: Settings has a search bar
+    // on top and grouped sections below it. The search filters
+    // the rows live, so typing "language" shows only Language.
+    var searchQuery by remember { mutableStateOf("") }
+    val prefs = remember { KidFortPreferences(context.applicationContext) }
+    val scope = rememberCoroutineScope()
+    val pushEnabled by prefs.pushNotificationsEnabled.collectAsState(initial = true)
+    val biometricEnabled by prefs.biometricUnlockEnabled.collectAsState(initial = false)
+    fun matches(vararg texts: String): Boolean {
+        if (searchQuery.isBlank()) return true
+        val query = searchQuery.trim().lowercase()
+        return texts.any { it.lowercase().contains(query) }
+    }
     // Installed version, read from the package at runtime, so the
     // About row always shows the real version, never a hardcoded one.
     val installedVersion = remember {
@@ -123,47 +142,150 @@ fun SettingsScreen(
         java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.ENGLISH)
     }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        KidFortTopBar(title = stringResource(R.string.settings))
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            // Item 24/26 showcase: Settings is exactly five rows.
-            // Language and Permissions open their own screens.
-            // Backend and Sync and App Updates expand inline below
-            // the rows, because their fields live here. About shows
-            // the real installed version. Profile, Children, Reels,
-            // theme and the rest live on their own screens (Profile,
-            // Home menu), not here.
-            GlassCard {
-                SettingsRow(
-                    icon = Icons.Filled.Language,
-                    title = stringResource(R.string.language),
-                    subtitle = currentLanguage,
-                    onClick = onOpenLanguage
+        Column(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
+            // Round 9 item 52, new reference: big "Settings"
+            // title, then the search bar, then grouped sections.
+            Text(
+                stringResource(R.string.settings),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = LocalKidFortColors.current.textMuted
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            if (matches(
+                    stringResource(R.string.language),
+                    stringResource(R.string.permissions),
+                    stringResource(R.string.settings_sync_server)
                 )
-                SettingsRow(
-                    icon = Icons.Filled.VerifiedUser,
-                    title = stringResource(R.string.permissions),
-                    subtitle = stringResource(R.string.manage_app_permissions),
-                    onClick = onOpenPermissions
+            ) {
+                SettingsSectionLabel(stringResource(R.string.settings_preferences))
+                Spacer(Modifier.height(8.dp))
+                GlassCard {
+                    if (matches(stringResource(R.string.language))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Language,
+                            title = stringResource(R.string.language),
+                            subtitle = currentLanguage,
+                            onClick = onOpenLanguage
+                        )
+                    }
+                    if (matches(stringResource(R.string.permissions))) {
+                        SettingsRow(
+                            icon = Icons.Filled.VerifiedUser,
+                            title = stringResource(R.string.permissions),
+                            subtitle = stringResource(R.string.manage_app_permissions),
+                            onClick = onOpenPermissions
+                        )
+                    }
+                    if (matches(stringResource(R.string.settings_sync_server))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Cloud,
+                            title = stringResource(R.string.settings_sync_server),
+                            subtitle = stringResource(R.string.settings_backend_cloud_sync),
+                            onClick = { backendExpanded = !backendExpanded },
+                            showDivider = false
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            if (matches(
+                    stringResource(R.string.settings_software_updates),
+                    stringResource(R.string.settings_about_kidfort)
                 )
-                SettingsRow(
-                    icon = Icons.Filled.Cloud,
-                    title = stringResource(R.string.backend_and_sync),
-                    subtitle = stringResource(R.string.connect_to_your_server),
-                    onClick = { backendExpanded = !backendExpanded }
+            ) {
+                SettingsSectionLabel(stringResource(R.string.settings_maintenance))
+                Spacer(Modifier.height(8.dp))
+                GlassCard {
+                    if (matches(stringResource(R.string.settings_software_updates))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Download,
+                            title = stringResource(R.string.settings_software_updates),
+                            subtitle = stringResource(R.string.settings_up_to_date, installedVersion),
+                            onClick = { updatesExpanded = !updatesExpanded }
+                        )
+                    }
+                    if (matches(stringResource(R.string.settings_about_kidfort))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Info,
+                            title = stringResource(R.string.settings_about_kidfort),
+                            subtitle = stringResource(R.string.settings_terms_privacy_info),
+                            onClick = { showAbout = true },
+                            showDivider = false
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            if (matches(
+                    stringResource(R.string.settings_push_notifications),
+                    stringResource(R.string.settings_biometric_lock)
                 )
-                SettingsRow(
-                    icon = Icons.Filled.Download,
-                    title = stringResource(R.string.app_updates),
-                    subtitle = stringResource(R.string.check_for_new_version),
-                    onClick = { updatesExpanded = !updatesExpanded }
-                )
-                SettingsRow(
-                    icon = Icons.Filled.Info,
-                    title = stringResource(R.string.about),
-                    subtitle = stringResource(R.string.version_0, installedVersion),
-                    onClick = { showAbout = true },
-                    showDivider = false
-                )
+            ) {
+                SettingsSectionLabel(stringResource(R.string.settings_system))
+                Spacer(Modifier.height(8.dp))
+                GlassCard {
+                    if (matches(stringResource(R.string.settings_push_notifications))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Notifications,
+                            title = stringResource(R.string.settings_push_notifications),
+                            subtitle = "",
+                            onClick = { scope.launch { prefs.setPushNotificationsEnabled(!pushEnabled) } },
+                            trailing = {
+                                Switch(
+                                    checked = pushEnabled,
+                                    onCheckedChange = { scope.launch { prefs.setPushNotificationsEnabled(it) } },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = KidFortRed
+                                    )
+                                )
+                            }
+                        )
+                    }
+                    if (matches(stringResource(R.string.settings_biometric_lock))) {
+                        SettingsRow(
+                            icon = Icons.Filled.Lock,
+                            title = stringResource(R.string.settings_biometric_lock),
+                            subtitle = "",
+                            onClick = { scope.launch { prefs.setBiometricUnlockEnabled(!biometricEnabled) } },
+                            showDivider = false,
+                            trailing = {
+                                Switch(
+                                    checked = biometricEnabled,
+                                    onCheckedChange = { scope.launch { prefs.setBiometricUnlockEnabled(it) } },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = KidFortRed
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
             }
             if (backendExpanded) {
                 Spacer(Modifier.height(16.dp))
@@ -196,46 +318,62 @@ fun SettingsScreen(
     }
 }
 
-/** One showcase Settings row: red-tinted icon square, title, subtitle, chevron. */
+/** Round 9 item 52, new reference: a small grey caps section label, like PREFERENCES, MAINTENANCE, SYSTEM. */
+@Composable
+private fun SettingsSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = LocalKidFortColors.current.textMuted
+    )
+}
+
+/**
+ * Round 9 item 52, new reference: one Settings row. A small plain
+ * maroon line icon, title and subtitle, and a chevron, or a switch
+ * when [trailing] is given (Push Notifications, Biometric Lock).
+ * No tinted icon square, like the reference.
+ */
 @Composable
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 12.dp)
         ) {
-            Box(
-                modifier = Modifier.size(44.dp).clip(MaterialTheme.shapes.medium)
-                    .background(KidFortRed.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = KidFortRed,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = KidFortRed,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                }
+            }
+            if (trailing != null) {
+                trailing()
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = LocalKidFortColors.current.textMuted
                 )
             }
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = LocalKidFortColors.current.textMuted
-            )
         }
         if (showDivider) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

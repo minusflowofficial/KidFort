@@ -546,17 +546,33 @@ private fun ReelsPlatformFilterRow(settings: ReelsSettings, platform: ReelsPlatf
  *   so the parent can see the small rounded chip at the top of the
  *   screen immediately, without opening TikTok first. Hide removes
  *   it again.
+ * - Round 9 item 53: "Show counter now" also persists a pinned
+ *   flag in DataStore. The old bug was that the button only showed
+ *   the pill once, and the watch service hid it on its next poll
+ *   whenever KidFort itself was in the foreground, which is where
+ *   the user was when they tapped the button. With the flag set,
+ *   the watch keeps re-showing the pill on every poll instead of
+ *   hiding it, so it stays visible at the top while a reels app
+ *   is open, and "Hide counter" clears the flag again.
  * - Without the overlay permission the card offers "Open overlay
  *   settings" instead, so the button always does something.
  *
  * The overlay itself still appears automatically while a reels
  * app is in the foreground, and the watch service still hides it
  * otherwise and blocks the app when the limit is reached.
+ *
+ * Round 9 item 55: when the quota is completed (count or time
+ * limit reached), a maroon banner on this card says "Your Daily
+ * Quota is completed", and the watch service shows the same full
+ * screen over any reels app, with no re-show delay, so no more
+ * reels can be scrolled past the quota.
  */
 @Composable
 private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val limit by settings.limitFlow(childId).collectAsState(initial = 0)
+    val counterPinned by settings.counterPinnedFlow.collectAsState(initial = false)
     var secondsToday by remember { mutableStateOf(0) }
     var scrollToday by remember { mutableStateOf(0) }
     var bonusToday by remember { mutableStateOf(0) }
@@ -568,15 +584,53 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
     }
     val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
     val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
+    val quotaCompleted = limit > 0 && left == 0
     val overlayGranted = PermissionActions.isGranted(context, PermissionKey.OVERLAY)
     GlassCard {
         Text(stringResource(R.string.counter_status), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
+        if (quotaCompleted) {
+            // Round 9 item 55: the quota completed banner, in the
+            // reference maroon, so the parent sees at once that no
+            // more reels can be watched today.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(KidFortRed)
+                    .padding(12.dp)
+            ) {
+                Column {
+                    Text(
+                        stringResource(R.string.reels_quota_completed_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.reels_quota_completed_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         Text(
             stringResource(R.string.estimated_reels_watched_today_0, watched) +
                 if (left >= 0) stringResource(R.string.reels_left_0, left) else stringResource(R.string.no_limit_set),
             style = MaterialTheme.typography.bodyMedium
         )
+        if (limit > 0) {
+            // Round 9 item 58: say it on the screen, so the parent
+            // knows Facebook Reels block themselves at the quota.
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.reels_auto_block_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalKidFortColors.current.textMuted
+            )
+        }
         Text(
             stringResource(R.string.counter_shows_while_reels_open),
             style = MaterialTheme.typography.bodyMedium,
@@ -600,6 +654,10 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                             context.getString(R.string.overlay_reels_watched, watched)
                         }
                         ReelsCounterOverlay.show(context, text, left == 0 && limit > 0)
+                        // Round 9 item 53: pin the counter, so the
+                        // watch service keeps it visible instead of
+                        // hiding it on its next poll.
+                        scope.launch { settings.setCounterPinned(true) }
                         counterShown = true
                     },
                     modifier = Modifier.weight(1f)
@@ -608,15 +666,16 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                     text = stringResource(R.string.hide_counter),
                     onClick = {
                         ReelsCounterOverlay.hide()
+                        scope.launch { settings.setCounterPinned(false) }
                         counterShown = false
                     },
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (counterShown) {
+            if (counterShown || counterPinned) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.counter_visible_now),
+                    stringResource(R.string.counter_pinned_on),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalKidFortColors.current.textMuted
                 )

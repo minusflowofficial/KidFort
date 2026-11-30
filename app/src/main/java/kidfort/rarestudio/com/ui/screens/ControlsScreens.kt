@@ -354,13 +354,13 @@ fun LiveScreen(
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(color = Color(0xFFE11D2E), shape = CircleShape)
+                                .background(color = Color(0xFF7A0E1E), shape = CircleShape)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.live_view_live),
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFFE11D2E)
+                            color = Color(0xFF7A0E1E)
                         )
                     }
                     Spacer(Modifier.height(12.dp))

@@ -120,11 +120,17 @@ data class EnforcementSnapshot(
         // time, see ReelsGate, and the block screen says so. This
         // applies in self mode too, see load(). The same block also
         // fires when Allow Reels is off, or when the daily reels
-        // TIME limit is reached, whichever comes first.
-        if (ReelsGate.isReelsApp(packageName) &&
-            (!reelsAllowed ||
-                ReelsGate.isLimitReached(reelsLimit, reelsSecondsToday, reelsBonusToday, reelsScrollToday) ||
-                ReelsGate.isTimeLimitReached(reelsTimeLimitMinutes, reelsSecondsToday))
+        // TIME limit is reached, whichever comes first. Round 9
+        // item 58: this is the Facebook Reels auto-block too, no
+        // manual block is needed. Facebook (including Facebook
+        // Lite), TikTok and YouTube are all reels apps here, and
+        // the moment the quota is completed the app is blocked
+        // with the quota completed screen.
+        if (ReelsGate.isQuotaReachedForPackage(
+                packageName, reelsAllowed, reelsLimit,
+                reelsSecondsToday, reelsBonusToday, reelsScrollToday,
+                reelsTimeLimitMinutes
+            )
         ) return "REELS_LIMIT"
         // Round 7 items 43 and 44: blocked apps, per-app limits
         // and the daily limit apply in self mode too. The old code

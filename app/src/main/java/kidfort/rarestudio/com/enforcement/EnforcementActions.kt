@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.data.local.KidFortPreferences
 import kidfort.rarestudio.com.ui.screens.BlockScreenActivity
+import kotlinx.coroutines.flow.first
 
 /**
  * The real enforcement actions (Milestone 2). Both the foreground
@@ -48,6 +50,31 @@ object EnforcementActions {
         else -> context.getString(R.string.block_headline_blocked_app)
     }
 
+    /**
+     * Round 9 item 57: Bedtime and Study Time locks are
+     * parent-only. A block for one of these reasons can only be
+     * cleared by the parent with their PIN or fingerprint, never
+     * by the child pressing back or Home, and never by waiting for
+     * the time window to end. All other reasons keep the plain Go
+     * Home block screen.
+     */
+    fun needsParentUnlock(reason: String): Boolean =
+        reason == "BEDTIME" || reason == "STUDY"
+
+    /** The latched Bedtime / Study lock reason, or null when the phone is not latched. */
+    suspend fun latchedReason(context: Context): String? =
+        KidFortPreferences(context.applicationContext).lockLatchReason.first()
+
+    /** Latches the Bedtime / Study lock. While latched, every app except KidFort is blocked. */
+    suspend fun setLockLatch(context: Context, reason: String) {
+        KidFortPreferences(context.applicationContext).setLockLatch(reason)
+    }
+
+    /** Clears the Bedtime / Study lock latch. Only the parent unlock, or the parent turning the mode off, calls this. */
+    suspend fun clearLockLatch(context: Context) {
+        KidFortPreferences(context.applicationContext).clearLockLatch()
+    }
+
     /** True when the block screen can be launched from the background. */
     fun canShowBlockScreen(context: Context): Boolean =
         Settings.canDrawOverlays(context)
@@ -70,7 +97,13 @@ object EnforcementActions {
      * start restriction. Either path showing the message counts
      * as shown.
      */
-    fun showBlockScreen(context: Context, appName: String, reason: String, detail: String? = null): Boolean {
+    fun showBlockScreen(
+        context: Context,
+        appName: String,
+        reason: String,
+        detail: String? = null,
+        parentUnlock: Boolean = false
+    ): Boolean {
         if (!canShowBlockScreen(context)) return false
         val headline = blockHeadline(context, reason)
         val activityShown = try {
@@ -80,19 +113,30 @@ object EnforcementActions {
                 putExtra("reason", reason)
                 putExtra("headline", headline)
                 putExtra("reason_text", reasonText(reason))
+                putExtra("parent_unlock", parentUnlock)
                 if (detail != null) putExtra("detail", detail)
             }
             context.startActivity(intent)
             true
         } catch (e: Exception) { false }
         if (activityShown) return true
-        return BlockOverlayView.show(context, appName, headline, detail ?: reasonText(reason))
+        return BlockOverlayView.show(
+            context, appName, headline, detail ?: reasonText(reason), parentUnlock
+        )
     }
 
     /** Shows only the full-screen block overlay, for callers that already know the Activity cannot start. */
-    fun showBlockOverlay(context: Context, appName: String, reason: String, detail: String? = null): Boolean {
+    fun showBlockOverlay(
+        context: Context,
+        appName: String,
+        reason: String,
+        detail: String? = null,
+        parentUnlock: Boolean = false
+    ): Boolean {
         if (!canShowBlockScreen(context)) return false
-        return BlockOverlayView.show(context, appName, blockHeadline(context, reason), detail ?: reasonText(reason))
+        return BlockOverlayView.show(
+            context, appName, blockHeadline(context, reason), detail ?: reasonText(reason), parentUnlock
+        )
     }
 
     private val lastAttemptAt = mutableMapOf<String, Long>()

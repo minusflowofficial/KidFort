@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Sos
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Icon
@@ -127,43 +129,53 @@ private data class HomeBanner(val title: String, val subtitle: String, val icon:
  * with a tilted stacked icon visual on the right. No subtitle.
  */
 /**
- * Item 24 (showcase): a Home tile. Red icon centred at the top,
- * label centred below it, on an opaque card. The showcase shows
- * the label under the icon, so item 24 wins over item 22 here.
+ * Round 9 item 52, new reference image: a Home tile. Small maroon
+ * icon in a light tint rounded square at the top left, bold label
+ * below it, and a small grey subtitle, on a white card. The
+ * reference tiles are Screen Time ("Daily limits and schedules"),
+ * App Controls ("Block and approve apps"), Reels and Video
+ * ("Content filtering") and Live Location ("Real-time tracking").
  */
 @Composable
 private fun HomeBigCard(
     label: String,
+    subtitle: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Item 37: reference tiles are compact, about 110.dp tall with
-    // a 28.dp icon and a 14.sp label, not the huge 148.dp cards
-    // with 36.dp icons in the Run #59 screenshot. 16.dp corners,
-    // like the reference.
     KidFortCard(
-        modifier = modifier.height(112.dp),
+        modifier = modifier.height(118.dp),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = KidFortRed,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(KidFortRed.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = KidFortRed,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalKidFortColors.current.textMuted
             )
         }
     }
@@ -172,9 +184,11 @@ private fun HomeBigCard(
 @Composable
 private fun HomeBigCardRow(
     leftLabel: String,
+    leftSubtitle: String,
     leftIcon: ImageVector,
     leftRoute: String,
     rightLabel: String,
+    rightSubtitle: String,
     rightIcon: ImageVector,
     rightRoute: String,
     onNavigate: (String) -> Unit
@@ -182,12 +196,14 @@ private fun HomeBigCardRow(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         HomeBigCard(
             label = leftLabel,
+            subtitle = leftSubtitle,
             icon = leftIcon,
             onClick = { onNavigate(leftRoute) },
             modifier = Modifier.weight(1f)
         )
         HomeBigCard(
             label = rightLabel,
+            subtitle = rightSubtitle,
             icon = rightIcon,
             onClick = { onNavigate(rightRoute) },
             modifier = Modifier.weight(1f)
@@ -246,11 +262,19 @@ private fun DrawerSectionLabel(text: String) {
     )
 }
 
+/**
+ * Round 9 item 52, new reference: a drawer row is a small plain
+ * maroon line icon, a semibold label and a chevron, on white, with
+ * no tinted icon square. [trailing] replaces the chevron when a
+ * row shows something else, like the mini bar chart on Activity
+ * Reports.
+ */
 @Composable
 private fun DrawerRow(
     icon: ImageVector,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -258,36 +282,60 @@ private fun DrawerRow(
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(KidFortRed.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = KidFortRed,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Spacer(Modifier.width(12.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = KidFortRed,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.width(14.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = LocalKidFortColors.current.textMuted,
-            modifier = Modifier.size(20.dp)
+        if (trailing != null) {
+            trailing()
+        } else {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = LocalKidFortColors.current.textMuted,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** Round 9 item 52: the tiny multi-colour bar chart on the Activity Reports drawer row, like the reference. */
+@Composable
+private fun MiniBarChart() {
+    Row(
+        modifier = Modifier.height(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        val heights = listOf(8.dp, 14.dp, 10.dp, 18.dp, 12.dp)
+        val colors = listOf(
+            KidFortRed,
+            Color(0xFFF59E0B),
+            Color(0xFF22C55E),
+            KidFortRed,
+            Color(0xFF71717A)
         )
+        heights.forEachIndexed { index, height ->
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(height)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colors[index])
+            )
+        }
     }
 }
 
@@ -296,6 +344,7 @@ private fun PremiumDrawerContent(
     parentName: String,
     parentEmail: String,
     planName: String,
+    appVersion: String,
     themePreference: String,
     onThemePreferenceChange: (String) -> Unit,
     onCloseThen: (() -> Unit) -> Unit,
@@ -328,35 +377,57 @@ private fun PremiumDrawerContent(
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
     ) {
-        // Round 8 item 51: plain white header, no red gradient.
-        // The wordmark sits directly on the white header, so the
-        // black "Kid" and red "Fort" stay readable with no chip.
-        Box(
+        // Round 9 item 52, new reference: white header with a
+        // black shield square, "KidFort" in bold black and
+        // "Parental Control Suite" below it, bell at the right.
+        // No gradient, no red header.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 20.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ShieldIcon(sizeDp = 48)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    KidFortWordmark(
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        kidColor = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.drawer_parent_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF1A1A1E)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Shield,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "KidFort",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.drawer_parental_control_suite),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            IconButton(onClick = { onCloseThen(onAlertsClick) }, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = stringResource(R.string.alerts),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
-        // Profile card.
+        // Round 9 item 52, new reference: Parent Account card.
+        // Avatar, "Parent Account", email, pencil to edit, and a
+        // "Manage profile" row below a divider.
         KidFortCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -365,46 +436,75 @@ private fun PremiumDrawerContent(
             onClick = { onCloseThen(onProfileClick) },
             contentPadding = PaddingValues(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(KidFortRed.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(KidFortRed.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = KidFortRed
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.drawer_parent_account),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = profileSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    IconButton(
+                        onClick = { onCloseThen(onProfileClick) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null,
+                            tint = KidFortRed,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = KidFortRed
+                        text = stringResource(R.string.drawer_manage_profile),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = LocalKidFortColors.current.textMuted,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = profileSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalKidFortColors.current.textMuted
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Filled.ChevronRight,
-                    contentDescription = null,
-                    tint = LocalKidFortColors.current.textMuted,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
-        DrawerSectionLabel(stringResource(R.string.drawer_manage))
+        // Round 9 item 52, new reference: MANAGE section with
+        // Screen Time, App Limits, Media and Reels, Location
+        // Tracking; FAMILY AND INSIGHTS with Children Profiles,
+        // Activity Reports (mini bar chart), Smart Alerts and
+        // System Controls. Same plain maroon line-icon rows.
+        DrawerSectionLabel(stringResource(R.string.drawer_manage_caps))
         DrawerRow(
             icon = Icons.Filled.DateRange,
             label = stringResource(R.string.screen_time),
@@ -412,38 +512,39 @@ private fun PremiumDrawerContent(
         )
         DrawerRow(
             icon = Icons.Filled.GridView,
-            label = stringResource(R.string.apps),
+            label = stringResource(R.string.drawer_app_limits),
             onClick = { onCloseThen(onOpenApps) }
         )
         DrawerRow(
             icon = Icons.Filled.PlayCircle,
-            label = stringResource(R.string.reels),
+            label = stringResource(R.string.drawer_media_reels),
             onClick = { onCloseThen(onReelsClick) }
         )
         DrawerRow(
             icon = Icons.Filled.LocationOn,
-            label = stringResource(R.string.location),
+            label = stringResource(R.string.drawer_location_tracking),
             onClick = { onCloseThen(onOpenLocation) }
         )
-        DrawerSectionLabel(stringResource(R.string.drawer_family))
+        DrawerSectionLabel(stringResource(R.string.drawer_family_insights))
         DrawerRow(
             icon = Icons.Filled.People,
-            label = stringResource(R.string.children),
+            label = stringResource(R.string.drawer_children_profiles),
             onClick = { onCloseThen(onChildrenClick) }
         )
         DrawerRow(
             icon = Icons.Filled.BarChart,
-            label = stringResource(R.string.reports),
-            onClick = { onCloseThen(onOpenReports) }
+            label = stringResource(R.string.drawer_activity_reports),
+            onClick = { onCloseThen(onOpenReports) },
+            trailing = { MiniBarChart() }
         )
         DrawerRow(
             icon = Icons.Filled.Notifications,
-            label = stringResource(R.string.alerts),
+            label = stringResource(R.string.drawer_smart_alerts),
             onClick = { onCloseThen(onAlertsClick) }
         )
         DrawerRow(
             icon = Icons.Filled.Tune,
-            label = stringResource(R.string.controls),
+            label = stringResource(R.string.drawer_system_controls),
             onClick = { onCloseThen(onControlsClick) }
         )
         DrawerRow(
@@ -479,25 +580,17 @@ private fun PremiumDrawerContent(
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(KidFortRed.copy(alpha = 0.10f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                    contentDescription = null,
-                    tint = KidFortRed,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            Icon(
+                imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                contentDescription = null,
+                tint = KidFortRed,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.width(14.dp))
             Text(
                 text = if (effectiveDark) stringResource(R.string.switch_to_light_theme)
                 else stringResource(R.string.switch_to_dark_theme),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
@@ -530,7 +623,7 @@ private fun PremiumDrawerContent(
         )
         Spacer(Modifier.height(20.dp))
         Text(
-            text = stringResource(R.string.version_1_0_0),
+            text = stringResource(R.string.drawer_version_signed_in, appVersion),
             style = MaterialTheme.typography.bodySmall,
             color = LocalKidFortColors.current.textMuted,
             modifier = Modifier.fillMaxWidth(),
@@ -583,6 +676,14 @@ fun HomeScreen(
     val unreadAlerts = state.alerts.count { !it.isRead }
     val isOnline = state.lastSeenMillis != null &&
         System.currentTimeMillis() - state.lastSeenMillis!! < 10 * 60 * 1000
+    // Round 9 item 52, new reference: the drawer footer shows the
+    // real installed version, like the reference "Version 1.2.0".
+    val context = LocalContext.current
+    val installedVersion = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+        } catch (e: Exception) { "1.0.0" }
+    }
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -590,6 +691,7 @@ fun HomeScreen(
                 parentName = state.parentName,
                 parentEmail = state.parentEmail,
                 planName = state.plan.name,
+                appVersion = installedVersion,
                 themePreference = themePreference,
                 onThemePreferenceChange = onThemePreferenceChange,
                 onCloseThen = closeDrawerThen,
@@ -611,75 +713,136 @@ fun HomeScreen(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        // Item 37: showcase top bar, exactly like the reference.
-        // Hamburger, small red shield, "KidFort" wordmark (Kid
-        // black, Fort red), bell. NO red avatar circle: the
-        // reference has none, and the Run #59 screenshot's red "A"
-        // circle is one of the visible differences. Profile stays
-        // reachable from the hamburger menu. No "Home" title text:
-        // the greeting below says it.
-        Row(
-            modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { drawerScope.launch { drawerState.open() } },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.menu),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-            // Item 36: ShieldIcon now shows the clean white shield
-            // with no black background. Item 38: the wordmark is
-            // "Kid" black and "Fort" red, titleMedium size like the
-            // reference, not one huge black headline.
-            ShieldIcon(sizeDp = 28)
-            Spacer(Modifier.width(8.dp))
-            KidFortWordmark(
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onAlertsClick, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.TopEnd) {
-                    Icon(
-                        imageVector = Icons.Filled.Notifications,
-                        contentDescription = stringResource(R.string.alerts),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
+        // Round 9 item 52: Home top like the new reference image.
+        // Deep maroon header with rounded bottom corners: white
+        // shield square and white "KidFort" name, white bell,
+        // "Hello, Parent!" in white, and the subtitle in white.
+        // On maroon the name is white, not Kid black / Fort red,
+        // or it would be unreadable; the wordmark colours stay on
+        // white surfaces. There is no hamburger in the reference:
+        // the drawer opens with a left-edge swipe, or by tapping
+        // the shield and name at the top. The child card overlaps
+        // the header bottom, like the reference.
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(208.dp)
+                    .background(
+                        KidFortRed,
+                        shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
-                    if (unreadAlerts > 0) {
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.clickable { drawerScope.launch { drawerState.open() } },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(10.dp)
-                                .background(KidFortRed, shape = CircleShape)
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ShieldIcon(sizeDp = 28)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "KidFort",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
                         )
                     }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onAlertsClick, modifier = Modifier.size(40.dp)) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                imageVector = Icons.Filled.Notifications,
+                                contentDescription = stringResource(R.string.alerts),
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            if (unreadAlerts > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .background(Color.White, shape = CircleShape)
+                                )
+                            }
+                        }
+                    }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.hello_parent),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.home_protections_active_device),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
             }
-        }
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Spacer(Modifier.height(4.dp))
-            // Item 37: greeting is headlineMedium (28.sp) with a
-            // bodyMedium subtitle, like the reference, not the
-            // oversized headlineLarge / titleMedium in the Run #59
-            // screenshot.
-            Text(
-                stringResource(R.string.hello_parent),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.all_protections_are_active),
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalKidFortColors.current.textMuted
-            )
-            Spacer(Modifier.height(16.dp))
+            Column(modifier = Modifier.padding(top = 184.dp).padding(horizontal = 16.dp)) {
+            // Round 9 item 52, new reference: when no child is
+            // added yet, the card says "No Child Added Yet" with a
+            // plus box and a full-width "+ Add child profile"
+            // button, like the reference. With a child, the chip
+            // below shows that child.
+            if (child == null) {
+                KidFortCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onChildrenClick,
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(KidFortRed.copy(alpha = 0.08f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "+",
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = KidFortRed
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                stringResource(R.string.no_child_added_yet),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                stringResource(R.string.home_add_child_profile),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            } else {
             // Selected child chip, like the showcase: avatar, name,
             // Online and last active, chevron to the Children tab.
             // Item 37: compact, 12.dp padding, 40.dp avatar and
@@ -744,48 +907,56 @@ fun HomeScreen(
                     )
                 }
             }
+            }
             Spacer(Modifier.height(12.dp))
             HomeBigCardRow(
-                leftLabel = stringResource(R.string.screen_time), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
-                rightLabel = stringResource(R.string.apps), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
+                leftLabel = stringResource(R.string.screen_time), leftSubtitle = stringResource(R.string.home_screen_time_subtitle), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
+                rightLabel = stringResource(R.string.home_app_controls), rightSubtitle = stringResource(R.string.home_app_controls_subtitle), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
                 onNavigate = onNavigate
             )
             Spacer(Modifier.height(10.dp))
             HomeBigCardRow(
                 // Item 26, second UI kit: second row is Reels then
                 // Location (the first kit had Location then Reels).
-                leftLabel = stringResource(R.string.reels), leftIcon = Icons.Filled.PlayCircle, leftRoute = Screen.Reels.route,
-                rightLabel = stringResource(R.string.location), rightIcon = Icons.Filled.LocationOn, rightRoute = Screen.Location.route,
+                // Round 9 item 52, new reference: Reels and Video,
+                // then Live Location, with subtitles.
+                leftLabel = stringResource(R.string.home_reels_video), leftSubtitle = stringResource(R.string.home_reels_video_subtitle), leftIcon = Icons.Filled.PlayCircle, leftRoute = Screen.Reels.route,
+                rightLabel = stringResource(R.string.home_live_location), rightSubtitle = stringResource(R.string.home_live_location_subtitle), rightIcon = Icons.Filled.LocationOn, rightRoute = Screen.Location.route,
                 onNavigate = onNavigate
             )
             Spacer(Modifier.height(12.dp))
-            // Red Protection card: shield, title, subtitle, and the
-            // real master switch. White on red, like the showcase.
-            // Item 37: compact, 14.dp padding, 28.dp shield and
-            // titleMedium title, not the tall 20.dp card with a
-            // 36.dp shield in the screenshot.
+            // Round 9 item 52, new reference: the Protection card
+            // is black, not red: white shield in a dark rounded
+            // square, "Protection Active" and "Monitoring active"
+            // in white and grey, with the real master switch.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            colors = listOf(KidFortRed, androidx.compose.ui.graphics.Color(0xFFB3121F))
-                        ),
+                        color = Color(0xFF1A1A1E),
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Shield,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF2A2A2E)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Shield,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            if (state.protectionEnabled) stringResource(R.string.protection_is_on)
+                            if (state.protectionEnabled) stringResource(R.string.protection_active)
                             else stringResource(R.string.protection_is_off),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
@@ -794,7 +965,7 @@ fun HomeScreen(
                             if (state.protectionEnabled) stringResource(R.string.monitoring_is_active)
                             else stringResource(R.string.protection_paused_rules_not_enforced),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.7f)
                         )
                     }
                     Switch(
@@ -812,6 +983,7 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
         }
     }
     }

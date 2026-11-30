@@ -2,11 +2,14 @@ package kidfort.rarestudio.com.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// KidFort identity: red primary, kept from the KidFort design system.
-val KidFortRed = Color(0xFFE11D2E)
-val KidFortRedDark = Color(0xFFB30F1E)
-val KidFortRedLight = Color(0xFFFF5A6A)
-val KidFortPink = Color(0xFFFFE8EA)
+// KidFort identity: deep maroon primary, from the new reference
+// image (item 52/56, round 9). The reference Home top, buttons,
+// icons and highlights are all the same deep maroon, not bright
+// red, so the whole app uses this one maroon everywhere.
+val KidFortRed = Color(0xFF7A0E1E)
+val KidFortRedDark = Color(0xFF5A0A16)
+val KidFortRedLight = Color(0xFFB03A4B)
+val KidFortPink = Color(0xFFF9E9EB)
 val KidFortWhite = Color(0xFFFFFFFF)
 
 // RareVid design tokens, cloned from RareVid-UI (Gemini Neon / Flow).

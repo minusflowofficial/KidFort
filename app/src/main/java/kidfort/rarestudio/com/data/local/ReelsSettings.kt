@@ -27,9 +27,15 @@ private val Context.reelsDataStore by preferencesDataStore(name = "kidfort_reels
  * and the AccessibilityService counts one reel per distinct scroll
  * to the next reel inside those apps. The screen says "estimated"
  * next to the count, so the parent is never told an exact reel
- * count the app cannot know. Exact per-reel counting from captions
- * would need reading the screen content, which is not in this
- * build and carries Play policy risk for a parental control app.
+ * count the app cannot know. Reading the on-screen caption of
+ * the current reel is now in this build: the Caption Reader in
+ * the AccessibilityService reads caption text inside TikTok,
+ * Facebook and YouTube only, and skips reels whose captions match
+ * the blocked keywords, or that are not educational when
+ * educational-only is on. Reading captions inside other apps
+ * carries Play policy risk for a parental control app, so the
+ * Caption Reader never reads messages, passwords or other app
+ * content.
  * The same limit applies to caption filtering below: KidFort
  * cannot read captions inside third-party apps, so keyword
  * filters are stored and matched by a pure function ready for a
@@ -43,7 +49,7 @@ private val Context.reelsDataStore by preferencesDataStore(name = "kidfort_reels
  */
 enum class ReelsPlatform(val id: String, val label: String, val packageNames: List<String>) {
     TIKTOK("tiktok", "TikTok", listOf("com.zhiliaoapp.musically")),
-    FACEBOOK("facebook", "Facebook", listOf("com.facebook.katana")),
+    FACEBOOK("facebook", "Facebook", listOf("com.facebook.katana", "com.facebook.lite")),
     YOUTUBE("youtube", "YouTube", listOf("com.google.android.youtube"));
 
     companion object {
@@ -91,6 +97,7 @@ class ReelsSettings(private val context: Context) {
             intPreferencesKey("reels_scroll_${childId}_$date")
         private fun tasksKey(childId: String) = stringPreferencesKey("reels_tasks_$childId")
         private fun globalKeywordsKey() = stringPreferencesKey("reels_keywords_global")
+        private fun counterPinnedKey() = booleanPreferencesKey("reels_counter_pinned")
         private fun platformKeywordsKey(platformId: String) =
             stringPreferencesKey("reels_keywords_$platformId")
         private fun educationalOnlyKey(platformId: String) =
@@ -136,6 +143,29 @@ class ReelsSettings(private val context: Context) {
 
     suspend fun setAllowed(childId: String, allowed: Boolean) {
         context.reelsDataStore.edit { it[allowedKey(childId)] = allowed }
+    }
+
+    /**
+     * Round 9 item 53: the floating counter stays visible while a
+     * reels app is open. Root cause of the old bug: the "Show
+     * counter now" button only called ReelsCounterOverlay.show()
+     * once, and the watch service hid the overlay on its very
+     * next 3 second poll whenever KidFort itself was in the
+     * foreground, which is exactly where the user was when they
+     * tapped the button. So the pill showed once at the top and
+     * then vanished. This flag is persisted in DataStore, so the
+     * watch service knows the counter was pinned and keeps
+     * re-showing it on every poll instead of hiding it. "Hide
+     * counter" clears the flag again.
+     */
+    val counterPinnedFlow: Flow<Boolean> =
+        context.reelsDataStore.data.map { it[counterPinnedKey()] ?: false }
+
+    suspend fun isCounterPinned(): Boolean =
+        context.reelsDataStore.data.map { it[counterPinnedKey()] ?: false }.first()
+
+    suspend fun setCounterPinned(pinned: Boolean) {
+        context.reelsDataStore.edit { it[counterPinnedKey()] = pinned }
     }
 
     /**

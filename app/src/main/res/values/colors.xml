@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kidfort_red">#E11D2E</color>
-    <color name="kidfort_red_dark">#B30F1E</color>
-    <color name="kidfort_red_light">#FF5A6A</color>
-    <color name="kidfort_pink">#FFE8EA</color>
+    <color name="kidfort_red">#7A0E1E</color>
+    <color name="kidfort_red_dark">#5A0A16</color>
+    <color name="kidfort_red_light">#B03A4B</color>
+    <color name="kidfort_pink">#F9E9EB</color>
     <color name="kidfort_background">#09090B</color>
 </resources>

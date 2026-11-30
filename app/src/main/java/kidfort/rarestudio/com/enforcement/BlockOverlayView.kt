@@ -46,16 +46,28 @@ object BlockOverlayView {
         ).toInt()
 
     /** Shows the full-screen block overlay. Returns false when the overlay permission is missing. */
-    fun show(context: Context, appName: String, headline: String, detail: String?): Boolean {
+    fun show(
+        context: Context,
+        appName: String,
+        headline: String,
+        detail: String?,
+        parentUnlock: Boolean = false
+    ): Boolean {
         val appContext = context.applicationContext
         if (!EnforcementActions.canShowBlockScreen(appContext)) return false
         mainHandler.post {
-            try { showOnMainThread(appContext, appName, headline, detail) } catch (e: Exception) { /* No overlay, no crash. */ }
+            try { showOnMainThread(appContext, appName, headline, detail, parentUnlock) } catch (e: Exception) { /* No overlay, no crash. */ }
         }
         return true
     }
 
-    private fun showOnMainThread(appContext: Context, appName: String, headline: String, detail: String?) {
+    private fun showOnMainThread(
+        appContext: Context,
+        appName: String,
+        headline: String,
+        detail: String?,
+        parentUnlock: Boolean = false
+    ) {
         hide()
         val manager = (appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also {
             windowManager = it
@@ -84,7 +96,7 @@ object BlockOverlayView {
         }
         val appView = TextView(appContext).apply {
             text = appName
-            setTextColor(Color.parseColor("#E11D2E"))
+            setTextColor(Color.parseColor("#7A0E1E"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -106,14 +118,19 @@ object BlockOverlayView {
             root.addView(detailView)
         }
         val button = Button(appContext).apply {
-            text = appContext.getString(R.string.block_go_home)
+            // Round 9 item 57: a parent-only lock has no Go Home
+            // escape on the overlay. Its button opens the parent
+            // unlock screen instead, so the child cannot walk
+            // around the lock through the overlay.
+            text = if (parentUnlock) appContext.getString(R.string.lock_unlock_with_parent_pin)
+            else appContext.getString(R.string.block_go_home)
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             typeface = Typeface.DEFAULT_BOLD
             val background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(appContext, 28f).toFloat()
-                setColor(Color.parseColor("#E11D2E"))
+                setColor(Color.parseColor("#7A0E1E"))
             }
             this.background = background
             val top = dp(appContext, 32f)
@@ -123,7 +140,10 @@ object BlockOverlayView {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { this.topMargin = top; gravity = Gravity.CENTER_HORIZONTAL }
-            setOnClickListener { goHome(appContext) }
+            setOnClickListener {
+                if (parentUnlock) openParentUnlock(appContext, appName, headline, detail)
+                else goHome(appContext)
+            }
         }
         root.addView(button)
         val params = WindowManager.LayoutParams(
@@ -154,6 +174,24 @@ object BlockOverlayView {
             }
             appContext.startActivity(home)
         } catch (e: Exception) { /* Launcher unavailable: overlay is already hidden. */ }
+    }
+
+    /** Round 9 item 57: opens the parent unlock screen from the overlay button. */
+    private fun openParentUnlock(appContext: Context, appName: String, headline: String, detail: String?) {
+        hide()
+        try {
+            val intent = Intent(
+                appContext,
+                kidfort.rarestudio.com.ui.screens.BlockScreenActivity::class.java
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra("app_name", appName)
+                putExtra("headline", headline)
+                putExtra("parent_unlock", true)
+                if (detail != null) putExtra("detail", detail)
+            }
+            appContext.startActivity(intent)
+        } catch (e: Exception) { /* Unlock screen unavailable: overlay is already hidden. */ }
     }
 
     /** Removes the overlay when it is showing. Safe to call when it is not. */

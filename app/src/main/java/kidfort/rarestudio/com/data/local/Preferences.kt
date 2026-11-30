@@ -56,6 +56,18 @@ class KidFortPreferences(private val context: Context) {
          * parent's own limit lives here, so Screen Time shows
          * real usage and a real limit for the parent too. */
         val SELF_DAILY_LIMIT = intPreferencesKey("self_daily_limit_minutes")
+        /** Round 9 item 57: Bedtime / Study Time auto-lock latch.
+         * When bedtime or study time starts, the phone locks and
+         * this latch is set. While it is set, every app except
+         * KidFort is blocked with the parent-unlock screen. The
+         * latch clears only when the parent unlocks with their PIN
+         * or fingerprint, or when the parent turns the mode off or
+         * changes the time. The time window ending does not clear
+         * it, so a child cannot just wait the lock out. */
+        val LOCK_LATCHED = booleanPreferencesKey("lock_latched")
+        val LOCK_LATCH_REASON = stringPreferencesKey("lock_latch_reason")
+        /** Round 9 item 52: Settings push notifications toggle. */
+        val PUSH_NOTIFICATIONS_ENABLED = booleanPreferencesKey("push_notifications_enabled")
     }
 
     val mode: Flow<String?> = context.dataStore.data.map { it[MODE] }
@@ -141,5 +153,22 @@ class KidFortPreferences(private val context: Context) {
     }
     suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
         context.dataStore.edit { it[BIOMETRIC_UNLOCK_ENABLED] = enabled }
+    }
+
+    /** Round 9 item 57: the Bedtime / Study Time lock latch. */
+    val lockLatched: Flow<Boolean> = context.dataStore.data.map { it[LOCK_LATCHED] ?: false }
+    val lockLatchReason: Flow<String?> = context.dataStore.data.map { it[LOCK_LATCH_REASON] }
+    suspend fun setLockLatch(reason: String) {
+        context.dataStore.edit { it[LOCK_LATCHED] = true; it[LOCK_LATCH_REASON] = reason }
+    }
+    suspend fun clearLockLatch() {
+        context.dataStore.edit { it[LOCK_LATCHED] = false; it.remove(LOCK_LATCH_REASON) }
+    }
+
+    /** Round 9 item 52: Settings push notifications toggle, on by default. */
+    val pushNotificationsEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[PUSH_NOTIFICATIONS_ENABLED] ?: true }
+    suspend fun setPushNotificationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[PUSH_NOTIFICATIONS_ENABLED] = enabled }
     }
 }

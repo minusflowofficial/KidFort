@@ -38,7 +38,7 @@
     <string name="block_headline_blocked_app">You are not allowed to use this app</string>
     <string name="block_headline_daily_limit">You have completed your daily view quota</string>
     <string name="block_headline_app_limit">Your time for this app is finished for today</string>
-    <string name="block_headline_reels_limit">You have completed your reels quota for today</string>
+    <string name="block_headline_reels_limit">Your Daily Quota is completed</string>
     <string name="block_headline_bedtime">It is bedtime. Apps are off until morning.</string>
     <string name="block_headline_school">School hours. Only approved learning apps may open.</string>
     <string name="block_headline_study">Study mode is on. Only your study apps may open.</string>
@@ -267,7 +267,7 @@
     <string name="new_versions_are_delivered_as_a_new_apk_from">New versions are delivered as a new APK from the owner, or through Google Play once KidFort is listed there. The app shows the installed version in Settings and checks for a newer version when you ask it to. An update is never installed silently: Android\'s own installer shows the install screen first.</string>
     <string name="no_account_yet_create_one">No account yet? Create one</string>
     <string name="no_backend_url_is_built_into_the_app_set_it_h">No backend URL is built into the app. Set it here if the owner has deployed the backend. Until then the app runs in local-only mode.</string>
-    <string name="no_child_added_yet">No child added yet</string>
+    <string name="no_child_added_yet">No Child Added Yet</string>
     <string name="no_child_added_yet_open_children_above_to_add">No child added yet. Open Children above to add your first child.</string>
     <string name="no_children_added_yet">No children added yet.</string>
     <string name="no_data_yet">No data yet</string>
@@ -536,7 +536,7 @@
     <string name="choose_your_language">Choose Your Language</string>
     <string name="app_available_in_64_languages">The app is available in 64 languages.</string>
     <string name="grant_a_few_permissions">Grant a few permissions to enable full protection.</string>
-    <string name="hello_parent">Hello, Parent</string>
+    <string name="hello_parent">Hello, Parent!</string>
     <string name="everything_is_under_control">Everything is under control.</string>
     <string name="online">Online</string>
     <string name="last_active_now">Last active now</string>
@@ -615,4 +615,55 @@
     <string name="drawer_appearance">Appearance</string>
     <string name="drawer_more">More</string>
     <string name="drawer_parent_subtitle">Parental Control App</string>
+    <!-- Round 9, items 52-56: new reference image (maroon Home top, white sidebar, grouped Settings). No em dashes. -->
+    <string name="home_protections_active_device">All protections are active • 1 connected device</string>
+    <string name="home_add_child_profile">Add child profile</string>
+    <string name="home_screen_time_subtitle">Daily limits and schedules</string>
+    <string name="home_app_controls">App Controls</string>
+    <string name="home_app_controls_subtitle">Block and approve apps</string>
+    <string name="home_reels_video">Reels and Video</string>
+    <string name="home_reels_video_subtitle">Content filtering</string>
+    <string name="home_live_location">Live Location</string>
+    <string name="home_live_location_subtitle">Real-time tracking</string>
+    <string name="protection_active">Protection Active</string>
+    <string name="drawer_parental_control_suite">Parental Control Suite</string>
+    <string name="drawer_parent_account">Parent Account</string>
+    <string name="drawer_manage_profile">Manage profile</string>
+    <string name="drawer_manage_caps">MANAGE</string>
+    <string name="drawer_family_insights">FAMILY AND INSIGHTS</string>
+    <string name="drawer_app_limits">App Limits</string>
+    <string name="drawer_media_reels">Media and Reels</string>
+    <string name="drawer_location_tracking">Location Tracking</string>
+    <string name="drawer_children_profiles">Children Profiles</string>
+    <string name="drawer_activity_reports">Activity Reports</string>
+    <string name="drawer_smart_alerts">Smart Alerts</string>
+    <string name="drawer_system_controls">System Controls</string>
+    <string name="drawer_version_signed_in">Version %1$s • Signed in as parent</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_preferences">PREFERENCES</string>
+    <string name="settings_maintenance">MAINTENANCE</string>
+    <string name="settings_system">SYSTEM</string>
+    <string name="settings_sync_server">Sync and Server</string>
+    <string name="settings_backend_cloud_sync">Backend cloud sync</string>
+    <string name="settings_software_updates">Software Updates</string>
+    <string name="settings_about_kidfort">About KidFort</string>
+    <string name="settings_terms_privacy_info">Terms, privacy and info</string>
+    <string name="settings_push_notifications">Push Notifications</string>
+    <string name="settings_biometric_lock">Biometric Lock</string>
+    <string name="settings_up_to_date">Version %1$s (up to date)</string>
+    <string name="counter_pinned_on">Counter pinned. It will stay visible at the top while a reels app is open.</string>
+    <string name="reels_quota_completed_title">Your Daily Quota is completed</string>
+    <string name="reels_quota_completed_text">You have completed your reels quota for today. Complete a task assigned by your parent to unlock more reels.</string>
+    <string name="caption_filter_active">Caption Reader is on. Reels whose captions match your blocked keywords are skipped automatically.</string>
+    <!-- Round 9, item 58: Facebook Reels auto-block. No em dashes. -->
+    <string name="reels_auto_block_note">Facebook, TikTok and YouTube Reels block automatically when the quota is completed. No manual block is needed.</string>
+    <!-- Round 9, item 57: Bedtime / Study Time auto-lock, parent-only unlock. No em dashes. -->
+    <string name="lock_parent_unlock_title">Locked by your parent</string>
+    <string name="lock_parent_unlock_text">Bedtime or study time has started. Only your parent can unlock this phone with their PIN or fingerprint.</string>
+    <string name="lock_enter_parent_pin">Enter parent PIN</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_unlock_with_biometric">Unlock with fingerprint or face</string>
+    <string name="lock_wrong_pin">Wrong PIN. Try again.</string>
+    <string name="lock_unlock_with_parent_pin">Unlock with parent PIN</string>
+    <string name="lock_no_pin_set">No parent PIN is set. Ask your parent to set a PIN in KidFort first.</string>
 </resources>

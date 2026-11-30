@@ -142,10 +142,6 @@ class ForegroundWatchService : Service() {
             }
             return
         }
-        if (foreground.startsWith("kidfort.rarestudio.com")) {
-            ReelsCounterOverlay.hide()
-            return
-        }
         // Round 7 item 45: reels are counted BEFORE the rules are
         // loaded, and for the subject (first child, or "self" when
         // no child exists). The old code counted only after a
@@ -162,6 +158,33 @@ class ForegroundWatchService : Service() {
                 .observeChildren().first().firstOrNull()?.id
         } catch (e: Exception) { null } ?: ReelsSettings.SELF_ID
         val reelsSettings = ReelsSettings(applicationContext)
+        if (foreground.startsWith("kidfort.rarestudio.com")) {
+            // Round 9 item 53: the counter must NOT vanish just
+            // because KidFort is in the foreground. That was the
+            // "Show Counter" bug: the parent tapped "Show counter
+            // now" inside KidFort, and this very branch hid the
+            // pill on the next 3 second poll, so it showed once at
+            // the top and then disappeared. When the counter is
+            // pinned, keep showing it with the live count while
+            // KidFort is open. Only hide it when it is not pinned.
+            val pinned = try { reelsSettings.isCounterPinned() } catch (e: Exception) { false }
+            if (pinned) {
+                try {
+                    val watched = ReelsGate.effectiveReelsWatched(
+                        reelsSettings.secondsToday(subjectId),
+                        reelsSettings.scrollReelsToday(subjectId)
+                    )
+                    ReelsCounterOverlay.show(
+                        this,
+                        getString(R.string.overlay_reels_watched, watched),
+                        limitReached = false
+                    )
+                } catch (e: Exception) { /* Counter is best effort. */ }
+            } else {
+                ReelsCounterOverlay.hide()
+            }
+            return
+        }
         if (isReels) {
             try {
                 ReelsGate.recordReelsSeconds(
@@ -199,7 +222,29 @@ class ForegroundWatchService : Service() {
             ReelsCounterOverlay.hide()
             return
         }
-        val reason = rules.blockReason(foreground, EnforcementRules.nowMinutes())
+        val computedReason = rules.blockReason(foreground, EnforcementRules.nowMinutes())
+        // Round 9 item 57: Bedtime / Study Time auto-lock, parent
+        // only unlock. When a bedtime or study block fires, the
+        // phone latches locked: the latch is stored in DataStore,
+        // so it survives the service being killed and the app
+        // being swiped away. While latched, EVERY app except
+        // KidFort is blocked with the parent-unlock screen, even
+        // the launcher, and the latch clears only when the parent
+        // unlocks with their PIN or fingerprint, or turns the mode
+        // off. The time window ending does not clear it, so the
+        // child cannot just wait the lock out. The device is also
+        // locked once with DevicePolicyManager.lockNow when the
+        // latch first sets, when Device Admin is active.
+        var reason = computedReason
+        val latchedReason = try { EnforcementActions.latchedReason(this) } catch (e: Exception) { null }
+        if (latchedReason != null) {
+            reason = latchedReason
+        } else if (computedReason != null && EnforcementActions.needsParentUnlock(computedReason)) {
+            try { EnforcementActions.setLockLatch(this, computedReason) } catch (e: Exception) { /* Latch is best effort. */ }
+            reason = computedReason
+            autoLockDeviceOnce()
+        }
+        if (latchedReason == null) autoLockDone = false
         if (reason == null) {
             // Reels app open and not yet blocked: show the live
             // premium counter pill at the top. Count form when a
@@ -221,7 +266,14 @@ class ForegroundWatchService : Service() {
         // the user Home stayed usable for up to 10 seconds. The
         // poll itself is 3 seconds, so 3 seconds is the tightest
         // window that still stops poll spam.
-        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 3_000L) return
+        //
+        // Round 9 item 55: the reels quota screen has NO dedup
+        // window at all. When the quota is completed, the full
+        // "Your Daily Quota is completed" screen must come back
+        // on every poll the moment a reels app is open again, so
+        // the child can never scroll one more reel past the quota.
+        val parentUnlock = EnforcementActions.needsParentUnlock(reason)
+        if (reason != "REELS_LIMIT" && now - (lastBlockShownAt[blockKey] ?: 0L) < 3_000L) return
         lastBlockShownAt[blockKey] = now
         val appName = try {
             packageManager.getApplicationLabel(
@@ -229,7 +281,7 @@ class ForegroundWatchService : Service() {
             ).toString()
         } catch (e: PackageManager.NameNotFoundException) { foreground }
         val shown = EnforcementActions.showBlockScreen(
-            this, appName, reason, rules.blockDetail(reason, foreground)
+            this, appName, reason, rules.blockDetail(reason, foreground), parentUnlock
         )
         if (!shown) {
             // Overlay not granted: one notification per block event,
@@ -242,6 +294,26 @@ class ForegroundWatchService : Service() {
             )
         }
         EnforcementActions.recordBlockedAttempt(this, rules.childId, foreground, appName, reason)
+    }
+
+    /**
+     * Round 9 item 57: locks the device screen once when a
+     * Bedtime / Study Time latch first sets, when Device Admin is
+     * active. Only once per latch: the flag resets when the latch
+     * clears, so the next bedtime locks again. When Device Admin
+     * is not active, the latch and the block screen still lock
+     * the apps, so the lock never depends on this call.
+     */
+    private var autoLockDone = false
+
+    private fun autoLockDeviceOnce() {
+        if (autoLockDone) return
+        autoLockDone = true
+        try {
+            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
+            val admin = android.content.ComponentName(this, KidFortDeviceAdminReceiver::class.java)
+            if (dpm.isAdminActive(admin)) dpm.lockNow()
+        } catch (e: Exception) { /* Device lock is best effort. */ }
     }
 
     /** Text for the floating counter pill, from the live snapshot. */
