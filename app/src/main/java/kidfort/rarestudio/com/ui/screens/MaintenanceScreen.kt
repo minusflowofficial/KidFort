@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.ui.components.KidFortWordmark
 
 // Maintenance screen, layout cloned from RareVid's
 // MaintenanceScreen.kt: black canvas with a top-to-bottom vignette,
@@ -259,17 +260,20 @@ fun MaintenanceScreen(
             visible = visible,
             enter = fadeIn(animationSpec = tween(250, delayMillis = 300))
         ) {
-            Text(
-                "KidFort",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 0.6.sp,
-                    fontSize = 12.sp
-                ),
-                color = MaintenanceMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)
-            )
+            // Item 38: wordmark footer, "Kid" muted and "Fort" red.
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                KidFortWordmark(
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.6.sp,
+                        fontSize = 12.sp
+                    ),
+                    kidColor = MaintenanceMuted
+                )
+            }
         }
     }
 }

@@ -55,6 +55,7 @@ import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.OnboardingCanvas
+import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.onboardingGradientBrush
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
@@ -115,10 +116,10 @@ fun SplashScreen(onFinished: () -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             // Shield icon only: the wide logo is never shown on
-            // Splash. The icon artwork is a white rounded square on
-            // a black square, so it sits on a dark tile (ShieldIcon)
-            // where the black blends in, instead of raw on the
-            // canvas. It fades in first, then the texts follow.
+            // Splash. Item 36: ShieldIcon now crops the black
+            // square out of the PNG, so the clean white shield
+            // shows on the black canvas with no black patch. It
+            // fades in first, then the texts follow.
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(animationSpec = tween(300))
@@ -137,11 +138,11 @@ fun SplashScreen(onFinished: () -> Unit) {
                         initialOffsetY = { it / 4 }
                     )
             ) {
-                Text(
-                    "KidFort",
+                // Item 38: wordmark, "Kid" in TextPrimary (near-white,
+                // since Splash sits on black) and "Fort" in red.
+                KidFortWordmark(
                     style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary,
-                    textAlign = TextAlign.Center
+                    kidColor = TextPrimary
                 )
             }
             Spacer(Modifier.height(8.dp))

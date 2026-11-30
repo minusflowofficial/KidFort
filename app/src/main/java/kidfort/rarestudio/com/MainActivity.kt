@@ -4,9 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -184,7 +180,7 @@ private fun KidFortBottomNav(
             color = MaterialTheme.colorScheme.outlineVariant
         )
         Row(
-            modifier = Modifier.fillMaxWidth().height(68.dp),
+            modifier = Modifier.fillMaxWidth().height(64.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -199,10 +195,6 @@ private fun KidFortBottomNav(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp, vertical = 6.dp)
-                        .background(
-                            color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                            shape = CircleShape
-                        )
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -213,25 +205,16 @@ private fun KidFortBottomNav(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // Selected tab icon pops to 1.15x with a spring, so
-                    // the tap is visible. Unselected icons stay at 1x.
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.15f else 1f,
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessMediumLow,
-                            dampingRatio = Spring.DampingRatioMediumBouncy
-                        ),
-                        label = "nav_icon_scale"
-                    )
-                    // Item 24 (showcase): the bottom nav shows the
-                    // label under each icon: Home, Children, Reports,
-                    // Settings. The showcase wins over item 22 here.
-                    // Four tabs now, not five.
+                    // Item 37: the reference bottom nav is flat, no
+                    // pink pill behind the selected tab and no icon
+                    // pop. The Run #59 screenshot's pink pill and
+                    // oversized icons are removed: 22.dp icons,
+                    // labelSmall labels, red when selected.
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                         contentDescription = stringResource(item.labelRes),
                         tint = contentColor,
-                        modifier = Modifier.size(24.dp).scale(iconScale)
+                        modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import kidfort.rarestudio.com.ui.theme.CanvasDark
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,8 +56,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.KidFortRedDark
@@ -475,14 +479,25 @@ fun OnboardingCanvas(
 }
 
 /**
- * Item 14 fix: the KidFort shield icon.
+ * Item 36 fix: the KidFort shield icon, with NO black background.
  *
- * The icon PNG (ic_launcher_foreground) has a solid BLACK rounded
- * square baked into the artwork behind the white shield. Shown raw
- * on a light screen it looks like a weird black patch (see the
- * "Welcome to KidFort" screenshot). The shield is therefore always
- * shown on a dark tile, where the black blends in and the tile
- * looks deliberate, like the black Splash screen.
+ * The icon PNG (ic_launcher_foreground, 432x432) has a solid BLACK
+ * rounded square baked into the artwork: it spans x 72..359 and
+ * y 72..359, and the white rounded square with the red shield sits
+ * inside it at about x 85..344. The old ShieldIcon showed the raw
+ * PNG on a dark tile, so on the Home top bar it rendered as a
+ * black circle (see the Run #59 screenshot) and on light screens
+ * as a black patch.
+ *
+ * The fix is a trim, not a new asset: the image is zoomed 1.66x
+ * (432 / 260) so only the central 260x260 white square is visible
+ * and the black square is cropped out entirely. The white square
+ * itself has rounded corners, so the zoomed view still carries tiny
+ * black corner triangles (about 5 percent of the pixels); those are
+ * removed by the 28 percent rounded-corner clip, which is rounder
+ * than the artwork's own corners. No dark tile, no border, no black
+ * anywhere. The same PNG is still used for the launcher adaptive
+ * icon, which is untouched by this change.
  */
 @Composable
 fun ShieldIcon(
@@ -492,20 +507,41 @@ fun ShieldIcon(
     Box(
         modifier = modifier
             .size(sizeDp.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(CanvasDark)
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(28.dp)
-            ),
+            .clip(RoundedCornerShape(percent = 28)),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "KidFort",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize()
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer(scaleX = 1.66f, scaleY = 1.66f)
         )
     }
+}
+
+/**
+ * Item 38: the KidFort wordmark. "Kid" is black (onSurface in the
+ * current theme, so it stays readable in dark mode) and "Fort" is
+ * KidFort red, exactly like the reference images. Use this
+ * everywhere the name is shown instead of a single-colour Text.
+ * On a dark background (Splash) pass kidColor = TextPrimary
+ * (near-white), since black text on black is unreadable.
+ */
+@Composable
+fun KidFortWordmark(
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+    kidColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = kidColor)) { append("Kid") }
+            withStyle(SpanStyle(color = KidFortRed)) { append("Fort") }
+        },
+        style = style,
+        modifier = modifier,
+        maxLines = 1
+    )
 }

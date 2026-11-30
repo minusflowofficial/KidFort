@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,6 +93,7 @@ import kidfort.rarestudio.com.ui.components.AnimatedCardEntrance
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
+import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
@@ -126,9 +128,14 @@ private fun HomeBigCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Item 37: reference tiles are compact, about 110.dp tall with
+    // a 28.dp icon and a 14.sp label, not the huge 148.dp cards
+    // with 36.dp icons in the Run #59 screenshot. 16.dp corners,
+    // like the reference.
     KidFortCard(
-        modifier = modifier.height(148.dp),
-        onClick = onClick
+        modifier = modifier.height(112.dp),
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -139,12 +146,12 @@ private fun HomeBigCard(
                 imageVector = icon,
                 contentDescription = null,
                 tint = KidFortRed,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(28.dp)
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
@@ -235,14 +242,19 @@ fun HomeScreen(
     val isOnline = state.lastSeenMillis != null &&
         System.currentTimeMillis() - state.lastSeenMillis!! < 10 * 60 * 1000
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        // Showcase top bar: hamburger, KidFort shield and name,
-        // bell. No "Home" title text: the greeting below says it.
+        // Item 37: showcase top bar, exactly like the reference.
+        // Hamburger, small red shield, "KidFort" wordmark (Kid
+        // black, Fort red), bell. NO red avatar circle: the
+        // reference has none, and the Run #59 screenshot's red "A"
+        // circle is one of the visible differences. Profile stays
+        // reachable from the hamburger menu. No "Home" title text:
+        // the greeting below says it.
         Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box {
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = Icons.Filled.Menu,
                         contentDescription = stringResource(R.string.menu),
@@ -334,35 +346,17 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.width(4.dp))
-            ShieldIcon(sizeDp = 32)
+            // Item 36: ShieldIcon now shows the clean white shield
+            // with no black background. Item 38: the wordmark is
+            // "Kid" black and "Fort" red, titleMedium size like the
+            // reference, not one huge black headline.
+            ShieldIcon(sizeDp = 28)
             Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+            KidFortWordmark(
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Spacer(Modifier.weight(1f))
-            // Profile avatar: initial letter in a red circle.
-            val profileInitial = state.parentName.firstOrNull()?.uppercaseChar()?.toString() ?: "P"
-            IconButton(
-                onClick = onProfileClick,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(KidFortRed),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        profileInitial,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
-                }
-            }
-            IconButton(onClick = onAlertsClick, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onAlertsClick, modifier = Modifier.size(40.dp)) {
                 Box(contentAlignment = Alignment.TopEnd) {
                     Icon(
                         imageVector = Icons.Filled.Notifications,
@@ -381,37 +375,45 @@ fun HomeScreen(
             }
         }
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
+            // Item 37: greeting is headlineMedium (28.sp) with a
+            // bodyMedium subtitle, like the reference, not the
+            // oversized headlineLarge / titleMedium in the Run #59
+            // screenshot.
             Text(
                 stringResource(R.string.hello_parent),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.all_protections_are_active),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = LocalKidFortColors.current.textMuted
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
             // Selected child chip, like the showcase: avatar, name,
             // Online and last active, chevron to the Children tab.
+            // Item 37: compact, 12.dp padding, 40.dp avatar and
+            // titleMedium name, not the tall card with a 48.dp "?"
+            // circle and titleLarge text in the screenshot.
             KidFortCard(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = onChildrenClick
+                onClick = onChildrenClick,
+                contentPadding = PaddingValues(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val childInitial = child?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .background(KidFortRed.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             childInitial,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             color = KidFortRed
                         )
                     }
@@ -419,7 +421,7 @@ fun HomeScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             child?.name ?: stringResource(R.string.no_child_added_yet),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (child != null) {
@@ -450,17 +452,17 @@ fun HomeScreen(
                         imageVector = Icons.Filled.ChevronRight,
                         contentDescription = null,
                         tint = LocalKidFortColors.current.textMuted,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             HomeBigCardRow(
                 leftLabel = stringResource(R.string.screen_time), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
                 rightLabel = stringResource(R.string.apps), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
                 onNavigate = onNavigate
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             HomeBigCardRow(
                 // Item 26, second UI kit: second row is Reels then
                 // Location (the first kit had Location then Reels).
@@ -468,9 +470,12 @@ fun HomeScreen(
                 rightLabel = stringResource(R.string.location), rightIcon = Icons.Filled.LocationOn, rightRoute = Screen.Location.route,
                 onNavigate = onNavigate
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             // Red Protection card: shield, title, subtitle, and the
             // real master switch. White on red, like the showcase.
+            // Item 37: compact, 14.dp padding, 28.dp shield and
+            // titleMedium title, not the tall 20.dp card with a
+            // 36.dp shield in the screenshot.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -478,29 +483,29 @@ fun HomeScreen(
                         brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
                             colors = listOf(KidFortRed, androidx.compose.ui.graphics.Color(0xFFB3121F))
                         ),
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(20.dp)
+                    .padding(14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             if (state.protectionEnabled) stringResource(R.string.protection_is_on)
                             else stringResource(R.string.protection_is_off),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White
                         )
                         Text(
                             if (state.protectionEnabled) stringResource(R.string.monitoring_is_active)
                             else stringResource(R.string.protection_paused_rules_not_enforced),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )
                     }
@@ -518,7 +523,7 @@ fun HomeScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

@@ -95,10 +95,10 @@ fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) 
     ) {
         Spacer(Modifier.height(32.dp))
         // Shield header, no top bar and no controls above it. Five
-        // taps on the shield are the hidden parent exit. Item 21:
-        // ShieldIcon puts the artwork on a dark tile, so the black
-        // square baked into the PNG blends in instead of showing
-        // as a raw black patch on a light screen.
+        // taps on the shield are the hidden parent exit. Item 36:
+        // ShieldIcon crops the black square out of the PNG, so the
+        // clean white shield shows on a light screen with no black
+        // patch.
         ShieldIcon(
             sizeDp = 96,
             modifier = Modifier.clickable {

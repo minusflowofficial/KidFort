@@ -60,6 +60,7 @@ import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
+import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
@@ -67,6 +68,7 @@ import kidfort.rarestudio.com.util.AppUpdate
 import kidfort.rarestudio.com.util.UpdateCheckResult
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import kidfort.rarestudio.com.R
 
 /**
@@ -183,7 +185,7 @@ fun SettingsScreen(
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            title = { Text(stringResource(R.string.app_name)) },
+            title = { KidFortWordmark(style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
             text = {
                 Text(stringResource(R.string.version_0, installedVersion) + "\n" + context.packageName)
             },
