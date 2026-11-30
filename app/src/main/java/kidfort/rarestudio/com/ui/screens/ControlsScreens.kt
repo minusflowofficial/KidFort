@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.LiveFrameStore
+import kidfort.rarestudio.com.enforcement.ScreenMirror
+import kidfort.rarestudio.com.enforcement.ScreenMirrorService
 import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.ui.KidFortViewModel
@@ -226,20 +228,24 @@ fun ControlsScreen(
 }
 
 /**
- * Item 17 + item 18: Live now lives on its own screen, and it
- * shows the child's screen for real.
+ * Item 17 + item 18 + item 31: Live now lives on its own screen,
+ * and it shows the child's screen for real.
  *
- * Item 18: the parent taps Request Live View; on the child phone
- * the child accepts screen sharing, and ScreenMirrorService
- * captures frames with MediaProjection into LiveFrameStore. This
- * screen renders the latest frame (~2 fps) with a LIVE badge and
- * a Stop button. This is the on-device version: both phones are
- * the same device in the demo flow, and the frame shown is the
- * actual captured screen, not a placeholder card.
+ * Item 31, the real bug on the phone: the parent tapped Request
+ * Live View and nothing ever started, because the only place
+ * that could accept the system screen-share prompt was the
+ * Child Home screen, which the parent never sees. This screen
+ * now has its own capture launcher: Start screen sharing on
+ * this phone asks the system prompt right here, passes the
+ * granted result into ScreenMirrorService, and the captured
+ * frames render below with a LIVE badge. Request Live View is
+ * still there for the two-phone flow, but on one phone the
+ * parent no longer waits for a prompt that never comes.
  *
- * Honest limit, shown on screen: live view across two different
- * phones needs a backend to carry the frames, and that is not in
- * this build. Nothing here pretends to stream to another phone.
+ * Honest limit, shown on screen: live view across two
+ * different phones needs a backend to carry the frames, and
+ * that is not in this build. Nothing here pretends to stream
+ * to another phone.
  */
 @Composable
 fun LiveScreen(
@@ -249,6 +255,20 @@ fun LiveScreen(
     val state by viewModel.state.collectAsState()
     val frame by LiveFrameStore.latest.collectAsState()
     val child = state.selectedChild
+    val context = LocalContext.current
+    // Item 31: the capture launcher lives on this screen, so the
+    // parent can start sharing on this phone without switching
+    // to Child Mode first.
+    val captureLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            ScreenMirrorService.start(context, result.resultCode, result.data!!)
+            viewModel.setLiveViewStatus(LiveViewStatus.SHARING)
+        } else {
+            viewModel.setLiveViewStatus(LiveViewStatus.DECLINED)
+        }
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         KidFortTopBar(title = stringResource(R.string.live_view), onBackClick = onBack)
         Column(
@@ -290,18 +310,38 @@ fun LiveScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 when (state.liveViewStatus) {
-                    LiveViewStatus.NOT_REQUESTED -> GradientButton(
-                        text = stringResource(R.string.request_live_view),
-                        onClick = { viewModel.requestLiveView() }
-                    )
+                    LiveViewStatus.NOT_REQUESTED -> {
+                        GradientButton(
+                            text = stringResource(R.string.request_live_view),
+                            onClick = { viewModel.requestLiveView() }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.live_view_start_on_this_phone_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        KidFortSecondaryButton(
+                            text = stringResource(R.string.start_screen_sharing),
+                            onClick = { captureLauncher.launch(ScreenMirror.captureIntent(context)) }
+                        )
+                    }
                     LiveViewStatus.SHARING -> KidFortSecondaryButton(
                         text = stringResource(R.string.stop_live_view),
                         onClick = { viewModel.cancelLiveView() }
                     )
-                    else -> KidFortSecondaryButton(
-                        text = stringResource(R.string.cancel_live_view_request),
-                        onClick = { viewModel.cancelLiveView() }
-                    )
+                    else -> {
+                        KidFortSecondaryButton(
+                            text = stringResource(R.string.start_screen_sharing),
+                            onClick = { captureLauncher.launch(ScreenMirror.captureIntent(context)) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        KidFortSecondaryButton(
+                            text = stringResource(R.string.cancel_live_view_request),
+                            onClick = { viewModel.cancelLiveView() }
+                        )
+                    }
                 }
             }
             // The captured frame, when the child is sharing. Before

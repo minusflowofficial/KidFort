@@ -43,11 +43,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import kidfort.rarestudio.com.enforcement.LiveFrameStore
+import kidfort.rarestudio.com.enforcement.ScreenMirrorService
 import kidfort.rarestudio.com.R
 import androidx.annotation.StringRes
 
 data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false)
-data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false)
+data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false, val icon: ImageBitmap? = null)
 data class ZoneUi(val id: String, val name: String, val radiusMeters: Float, val latitude: Double = 0.0, val longitude: Double = 0.0)
 
 data class KidFortUiState(
@@ -94,6 +99,8 @@ data class KidFortUiState(
     val isLocked: Boolean = false,
     /** Shown when Lock Now could not lock, for example Device Admin is off. Null when no error. */
     val lockError: String? = null,
+    /** Result message of the last device action (power off, restart). Null when none. */
+    val deviceActionMessage: String? = null,
     /** Shown when Pause Internet could not start, for example VPN consent was declined. */
     val internetError: String? = null,
     val perAppLimits: Map<String, Int> = emptyMap(),
@@ -572,6 +579,67 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearLockError() = _state.update { it.copy(lockError = null) }
 
+    fun clearDeviceActionMessage() = _state.update { it.copy(deviceActionMessage = null) }
+
+    /**
+     * Item 32: Power off. Android does not let any app switch the
+     * phone fully off, so the real action is the closest one the
+     * system allows: lock the device now with Device Admin, which
+     * turns the screen off at once, and mark the child locked.
+     * The screen says plainly what happened, it never claims the
+     * phone powered off by itself.
+     */
+    fun powerOffChild() {
+        val locked = UninstallProtection.lockDeviceNow(getApplication())
+        if (locked) {
+            _state.update { it.copy(isLocked = true, lockError = null, deviceActionMessage = s(R.string.phone_locked_now)) }
+            viewModelScope.launch {
+                try {
+                    val child = _state.value.selectedChild ?: return@launch
+                    db.childDao().update(child.copy(isLocked = true))
+                } catch (e: Exception) { /* In-memory state stays truthful. */ }
+            }
+        } else {
+            _state.update {
+                it.copy(lockError = s(R.string.device_admin_is_not_active_enable_device_admi))
+            }
+        }
+    }
+
+    /**
+     * Item 32: Restart. DevicePolicyManager.reboot only works when
+     * KidFort is the device owner or profile owner. When it is,
+     * the phone really restarts. Otherwise the phone is locked
+     * instead and the screen says restart needs device owner
+     * setup, so the button always does something real and never
+     * pretends to restart.
+     */
+    fun restartChild() {
+        val app = getApplication<Application>()
+        val dpm = app.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
+        val isOwner = try {
+            dpm.isDeviceOwnerApp(app.packageName) || dpm.isProfileOwnerApp(app.packageName)
+        } catch (e: Exception) { false }
+        if (isOwner) {
+            _state.update { it.copy(deviceActionMessage = s(R.string.phone_restarting)) }
+            try {
+                dpm.reboot(null)
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(deviceActionMessage = s(R.string.restart_needs_device_owner))
+                }
+            }
+            return
+        }
+        val locked = UninstallProtection.lockDeviceNow(app)
+        _state.update {
+            it.copy(
+                isLocked = it.isLocked || locked,
+                deviceActionMessage = s(R.string.restart_needs_device_owner)
+            )
+        }
+    }
+
     fun unlockChild() {
         _state.update { it.copy(isLocked = false) }
         viewModelScope.launch {
@@ -779,12 +847,21 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                             val label = try {
                                 pm.getApplicationLabel(info).toString()
                             } catch (e: Exception) { info.packageName }
+                            // Item 30: the real brand icon from
+                            // PackageManager, so the Apps rows show
+                            // the YouTube, TikTok, Instagram and
+                            // other icons exactly as the reference
+                            // screens do, not an initial letter.
+                            val iconBitmap = try {
+                                pm.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap()
+                            } catch (e: Exception) { null }
                             InstalledAppUi(
                                 packageName = info.packageName,
                                 appName = label,
                                 minutes = minutesByPackage[info.packageName] ?: 0,
                                 blocked = info.packageName in blocked,
-                                isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                                isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+                                icon = iconBitmap
                             )
                         }
                         .sortedBy { it.appName.lowercase() }
@@ -918,7 +995,16 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         _state.value.selectedChild?.let { queueSync(it.id, "LIVE_VIEW", "REQUESTED") }
     }
 
-    fun cancelLiveView() = _state.update { it.copy(liveViewStatus = LiveViewStatus.NOT_REQUESTED) }
+    // Item 31: stopping Live View must also stop the capture
+    // service and clear the last frame, otherwise the service
+    // kept capturing after the parent pressed Stop.
+    fun cancelLiveView() {
+        _state.update { it.copy(liveViewStatus = LiveViewStatus.NOT_REQUESTED) }
+        try {
+            ScreenMirrorService.stop(getApplication())
+        } catch (e: Exception) { /* Service was not running. */ }
+        LiveFrameStore.clear()
+    }
     fun setLiveViewStatus(status: LiveViewStatus) = _state.update { it.copy(liveViewStatus = status) }
 
     fun addZone(name: String, radiusMeters: Float, latitude: Double = 0.0, longitude: Double = 0.0) {

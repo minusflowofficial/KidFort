@@ -91,6 +91,9 @@ sealed class Screen(val route: String) {
     // menu and from Settings.
     data object Controls : Screen("controls")
     data object Live : Screen("live")
+    // Item 32: tapping a child opens its detail screen with all
+    // of that child's controls.
+    data object ChildDetail : Screen("child_detail")
 }
 
 /**

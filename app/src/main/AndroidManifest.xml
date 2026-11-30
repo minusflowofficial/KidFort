@@ -7,6 +7,13 @@
 
     <!-- Screen time and app blocking -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Item 33: Display over other apps. Android only lists an app
+         under Settings > Apps > Special app access > Display over
+         other apps when it declares SYSTEM_ALERT_WINDOW. Without
+         this line KidFort never appeared in that list at all, so the
+         block screen and the reels counter could never float above
+         other apps, no matter what the in-app button opened. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Update check: fetches the owner-published update.json file. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Real installed-apps list for App Control. Manifest queries fallback
@@ -69,10 +76,15 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Device Admin: force-lock only. No wipe, no password reset policies. -->
+        <!-- Device Admin: force-lock only. No wipe, no password reset policies.
+             Item 34: exported must be true. The system DevicePolicyManager
+             cannot activate a device-admin receiver that is not exported,
+             so with exported false the enable screen opened and closed
+             without enabling anything. The BIND_DEVICE_ADMIN permission
+             below is what protects this receiver, not exported false. -->
         <receiver
             android:name=".enforcement.KidFortDeviceAdminReceiver"
-            android:exported="false"
+            android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data
                 android:name="android.app.device_admin"

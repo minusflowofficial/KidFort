@@ -44,6 +44,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kidfort.rarestudio.com.enforcement.PermissionActions
@@ -136,6 +138,18 @@ fun PermissionChecklistScreen(
 ) {
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
+    // Items 34 and 35: Device Admin and VPN consent are system
+    // activities that must be launched from an Activity with
+    // startActivityForResult. Plain startActivity from a context
+    // opened nothing on the parent phone, and the result was lost
+    // so the checklist never refreshed. Launching them here also
+    // re-reads the granted state when the parent comes back.
+    val deviceAdminLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { refreshTick++ }
+    val vpnConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { refreshTick++ }
     // Re-read the real granted state every time this screen comes
     // back to the foreground, for example after the parent grants
     // a permission in Android settings and returns. Before this
@@ -199,7 +213,35 @@ fun PermissionChecklistScreen(
                 KidFortCard(
                     modifier = Modifier.padding(bottom = 12.dp),
                     onClick = {
-                        PermissionActions.openSettings(context, key)
+                        // Items 34 and 35: Device Admin and VPN go
+                        // through Activity result launchers, so the
+                        // system screen really opens and the granted
+                        // state refreshes on return. The other rows
+                        // use plain settings intents, which work.
+                        when (key) {
+                            PermissionKey.DEVICE_ADMIN -> {
+                                try {
+                                    deviceAdminLauncher.launch(
+                                        PermissionActions.deviceAdminIntent(context)
+                                    )
+                                } catch (e: Exception) {
+                                    PermissionActions.openSettings(context, key)
+                                }
+                            }
+                            PermissionKey.VPN -> {
+                                val prepare = PermissionActions.vpnPrepareIntent(context)
+                                if (prepare == null) {
+                                    PermissionActions.openSettings(context, key)
+                                } else {
+                                    try {
+                                        vpnConsentLauncher.launch(prepare)
+                                    } catch (e: Exception) {
+                                        PermissionActions.openSettings(context, key)
+                                    }
+                                }
+                            }
+                            else -> PermissionActions.openSettings(context, key)
+                        }
                         onOpenSettings(key.title)
                     }
                 ) {
@@ -248,6 +290,17 @@ fun PermissionChecklistScreen(
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     restrictedHint,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalKidFortColors.current.textMuted
+                                )
+                            }
+                            // Item 33: the overlay list is long, so
+                            // tell the parent exactly where KidFort
+                            // sits in Android settings.
+                            if (key == PermissionKey.OVERLAY && !granted) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    stringResource(R.string.overlay_find_kidfort_hint),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = LocalKidFortColors.current.textMuted
                                 )

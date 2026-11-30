@@ -61,6 +61,7 @@ import kidfort.rarestudio.com.ui.navigation.navigateToTab
 import kidfort.rarestudio.com.ui.screens.AlertsScreen
 import kidfort.rarestudio.com.ui.screens.AppsScreen
 import kidfort.rarestudio.com.ui.screens.AuthScreen
+import kidfort.rarestudio.com.ui.screens.ChildDetailScreen
 import kidfort.rarestudio.com.ui.screens.ChildHomeScreen
 import kidfort.rarestudio.com.ui.screens.ChildrenScreen
 import kidfort.rarestudio.com.ui.screens.ControlsScreen
@@ -557,7 +558,22 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                 ChildrenScreen(
                     viewModel = viewModel,
                     onBack = { navController.navigateToTab(Screen.ParentHome.route) },
-                    onAddChild = { navController.navigate(Screen.PairingCode.route) }
+                    onAddChild = { navController.navigate(Screen.PairingCode.route) },
+                    // Item 32: tapping a child opens its detail screen.
+                    onOpenChild = { navController.navigate(Screen.ChildDetail.route) }
+                )
+            }
+            composable(Screen.ChildDetail.route) {
+                ChildDetailScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.navigateUp() },
+                    onOpenApps = { navController.navigate(Screen.Apps.route) },
+                    onOpenScreenTime = { navController.navigate(Screen.ScreenTime.route) },
+                    onOpenReels = { navController.navigate(Screen.Reels.route) },
+                    onOpenLocation = { navController.navigate(Screen.Location.route) },
+                    onOpenAlerts = { navController.navigate(Screen.Alerts.route) },
+                    onOpenLive = { navController.navigate(Screen.Live.route) },
+                    onOpenHome = { navController.navigateToTab(Screen.ParentHome.route) }
                 )
             }
             composable(Screen.Reels.route) {

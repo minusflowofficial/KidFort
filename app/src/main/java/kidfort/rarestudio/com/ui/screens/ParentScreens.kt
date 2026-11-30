@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -848,16 +851,19 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
 }
 
 /** Button 3, Apps (PRD FR-15 to FR-17, FR-18, FR-19).
- * Item 24 (showcase): two tabs, All Apps and Blocked, a search
- * field, and one row per app: a red-tinted square with the app's
- * initial, the app name, Allowed or Blocked, and a switch. The
- * switch blocks or allows the app for real. Tapping a row opens
- * its details: the per-app daily limit and uninstall. Install
- * approval stays at the bottom.
+ * Item 30: 100 percent matching with the reference screens.
+ * Red pill tabs All Apps and Blocked, a grey filled search
+ * field, and one plain row per app: the real brand icon in a
+ * rounded square, the app name, Allowed or Blocked, and a red
+ * switch. No card around the rows, no count line, no extra
+ * sections below the list: the reference screen shows only the
+ * rows. Tapping a row opens its details: the per-app daily
+ * limit and uninstall. Install approval only appears below the
+ * list when a request is actually pending.
  *
- * Real installed-apps list from PackageManager. Brand logos are
- * not shown: the app has no logo assets for other apps, so each
- * row shows the app's initial letter instead.
+ * The icons are the real installed-app icons from
+ * PackageManager, loaded in the ViewModel. The initial letter
+ * is only a fallback when an icon cannot be loaded.
  */
 @Composable
 fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
@@ -922,7 +928,9 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
+                    // Item 30: grey filled search field, rounded
+                    // 12.dp, no outline, exactly as the reference.
+                    TextField(
                         value = search,
                         onValueChange = { search = it },
                         placeholder = { Text(stringResource(R.string.search_apps)) },
@@ -935,28 +943,39 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                             )
                         },
                         singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent
+                        ),
                         modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        if (state.installedApps.isEmpty()) stringResource(R.string.loading_installed_apps)
-                        else stringResource(R.string.installed_apps_count, state.installedApps.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocalKidFortColors.current.textMuted
                     )
                     Spacer(Modifier.height(16.dp))
                 }
             }
             items(visibleApps, key = { it.packageName }) { app ->
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                expandedPackage = if (expandedPackage == app.packageName) null else app.packageName
-                            },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                // Item 30: plain rows, no card, exactly as the
+                // reference: real brand icon, name, status, switch.
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            expandedPackage = if (expandedPackage == app.packageName) null else app.packageName
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (app.icon != null) {
+                            Image(
+                                bitmap = app.icon,
+                                contentDescription = app.appName,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        } else {
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
@@ -972,6 +991,7 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                     color = KidFortRed
                                 )
                             }
+                        }
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(app.appName, style = MaterialTheme.typography.titleMedium)
@@ -1017,47 +1037,37 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                 color = LocalKidFortColors.current.textMuted
                             )
                         }
-                    }
                 }
             }
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.per_app_limits), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.set_a_daily_limit_for_one_app_at_that_limit_t), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                    Spacer(Modifier.height(8.dp))
-                    for (app in state.installedApps.filter { app -> state.perAppLimits.containsKey(app.packageName) }) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(app.appName + stringResource(R.string.limit_0_2, ScreenTime.formatMinutes(state.perAppLimits[app.packageName] ?: 0)), style = MaterialTheme.typography.bodyMedium)
-                            OutlineButton(text = stringResource(R.string.remove_limit), onClick = { viewModel.removePerAppLimit(app.packageName) }, modifier = Modifier.fillMaxWidth(0.4f))
-                        }
-                    }
-                }
-            }
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(stringResource(R.string.install_approval), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    if (state.installRequests.isEmpty()) {
-                        Text(stringResource(R.string.no_install_requests_yet_when_the_child_reques), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                    }
-                    for (req in state.installRequests) {
-                        KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                            Text(req.appName, style = MaterialTheme.typography.titleMedium)
-                            Text(req.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
-                            Text(stringResource(R.string.status_0, req.status), style = MaterialTheme.typography.bodyMedium)
-                            if (req.status == "PENDING") {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    GradientButton(text = stringResource(R.string.approve), onClick = { viewModel.approveInstallRequest(req.id) }, modifier = Modifier.weight(1f))
-                                    OutlineButton(text = stringResource(R.string.reject), onClick = { viewModel.rejectInstallRequest(req.id) }, modifier = Modifier.weight(1f))
+            // Item 30: nothing else below the list. The per-app
+            // limit editor lives in the tapped row, and install
+            // approval only appears when a request is pending, so
+            // the screen matches the reference exactly when the
+            // list is all there is.
+            if (state.installRequests.isNotEmpty()) {
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(stringResource(R.string.install_approval), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        for (req in state.installRequests) {
+                            KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                                Text(req.appName, style = MaterialTheme.typography.titleMedium)
+                                Text(req.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                                Text(stringResource(R.string.status_0, req.status), style = MaterialTheme.typography.bodyMedium)
+                                if (req.status == "PENDING") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        GradientButton(text = stringResource(R.string.approve), onClick = { viewModel.approveInstallRequest(req.id) }, modifier = Modifier.weight(1f))
+                                        OutlineButton(text = stringResource(R.string.reject), onClick = { viewModel.rejectInstallRequest(req.id) }, modifier = Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
+                        Spacer(Modifier.height(24.dp))
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.note_the_installed_apps_list_is_read_with_pac), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                }
+            } else {
+                item {
                     Spacer(Modifier.height(24.dp))
                 }
             }

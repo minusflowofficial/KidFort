@@ -301,12 +301,15 @@ fun KidFortFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Item 30 (showcase): the selected tab is a solid red pill
+    // with white text, exactly as the reference screens show it
+    // (All Apps, Daily Limit). The old dark pill did not match.
     Surface(
         onClick = onClick,
         modifier = modifier.height(36.dp),
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (selected) KidFortRed else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
@@ -316,7 +319,7 @@ fun KidFortFilterChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         }

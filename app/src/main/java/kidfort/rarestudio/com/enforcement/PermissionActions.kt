@@ -72,23 +72,14 @@ object PermissionActions {
         val intent: Intent? = when (key) {
             PermissionKey.USAGE_ACCESS ->
                 Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-            PermissionKey.DEVICE_ADMIN -> {
-                val admin = ComponentName(context, KidFortDeviceAdminReceiver::class.java)
-                Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                    putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-                    putExtra(
-                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                        "KidFort uses Device Admin for remote lock only. It never wipes the phone."
-                    )
-                }
-            }
+            PermissionKey.DEVICE_ADMIN -> deviceAdminIntent(context)
             // Item 20, the real bug: VpnService.prepare() returns
             // null when VPN consent is ALREADY granted, and the old
             // code then opened nothing at all, so tapping "Open
             // settings" did nothing. When consent is already
             // granted the button now opens the app details page
             // instead, so it always opens a real screen.
-            PermissionKey.VPN -> VpnService.prepare(context) ?: appDetailsIntent(packageName)
+            PermissionKey.VPN -> vpnPrepareIntent(context) ?: appDetailsIntent(packageName)
             PermissionKey.LOCATION ->
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", packageName, null)
@@ -110,10 +101,18 @@ object PermissionActions {
         // exact screen cannot open on this phone (some OEM ROMs
         // drop a settings action), fall back to the app details
         // page, which always exists.
+        // Item 34: check the intent resolves first. An unresolvable
+        // add-admin intent used to be fired anyway and vanished
+        // without opening anything; now it falls back to app details.
         if (intent != null) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val resolves = try {
+                intent.resolveActivity(context.packageManager) != null
+            } catch (e: Exception) {
+                false
+            }
             try {
-                context.startActivity(intent)
+                if (resolves) context.startActivity(intent) else throw IllegalStateException("No activity for $key")
             } catch (e: Exception) {
                 try {
                     val fallback = appDetailsIntent(packageName)
@@ -125,6 +124,30 @@ object PermissionActions {
             }
         }
     }
+
+    /**
+     * Items 34 and 35: the system activities for Device Admin and
+     * VPN consent must be launched from an Activity with
+     * startActivityForResult, not with a plain startActivity from a
+     * context. Plain startActivity opened nothing on the parent
+     * phone and the result was lost, so the checklist never
+     * refreshed. The checklist launches these two intents through
+     * Activity result launchers; other call sites keep using
+     * openSettings above as a fallback.
+     */
+    fun deviceAdminIntent(context: Context): Intent {
+        val admin = ComponentName(context, KidFortDeviceAdminReceiver::class.java)
+        return Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+            putExtra(
+                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "KidFort uses Device Admin for remote lock only. It never wipes the phone."
+            )
+        }
+    }
+
+    /** The system VPN consent intent, or null when consent is already granted. */
+    fun vpnPrepareIntent(context: Context): Intent? = VpnService.prepare(context)
 
     private fun appDetailsIntent(packageName: String): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
