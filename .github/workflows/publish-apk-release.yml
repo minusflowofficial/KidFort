@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46298776322'
+        default: '46461271205'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run59'
+        default: 'v1.0.0-run68'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #59 - Fix Run #58 compile errors: missing imports, ShieldIcon cornerDp, duplicate context; re-push Navigation/ViewModel/Preferences to heal stale remote copies" --notes "Debug APK for KidFort Run #59 (Android CI run 46298776322). Fix Run #58 compile errors: missing imports, ShieldIcon cornerDp, duplicate context; re-push Navigation/ViewModel/Preferences to heal stale remote copies."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #68 - Fix Run #67 compile errors: reboot needs non-null ComponentName, missing fillMaxHeight import" --notes "Debug APK for KidFort Run #68 (Android CI run 46461271205). Fix Run #67 compile errors: reboot needs non-null ComponentName, missing fillMaxHeight import."
