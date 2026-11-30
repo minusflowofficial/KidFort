@@ -84,7 +84,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -112,7 +111,6 @@ import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
-import kidfort.rarestudio.com.ui.theme.KidFortRedDark
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
 import java.text.SimpleDateFormat
@@ -224,11 +222,17 @@ private fun HomeBigCardRow(
  * Item 39: premium navigation drawer. The old hamburger menu was
  * a plain drop-down menu: a flat white panel with plain black text
  * rows and no icons, which is what the screenshot showed. This
- * drawer matches the showcase instead: a red gradient header with
+ * drawer matches the showcase instead: a clean white header with
  * the shield and the Kid black / Fort red wordmark, a profile card,
  * grouped sections with small labels, and every row with a red
  * icon in a tinted rounded square, a label and a chevron. Every
  * row still opens its screen; the drawer closes first.
+ *
+ * Round 8 item 51: no gradients in the sidebar. The old red
+ * gradient header looked strange, so the header is plain white
+ * now, the wordmark sits directly on it, and the subtitle is
+ * muted grey. Only the sidebar changed, the rest of the app
+ * keeps its design.
  */
 @Composable
 private fun DrawerSectionLabel(text: String) {
@@ -324,39 +328,30 @@ private fun PremiumDrawerContent(
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
     ) {
-        // Red gradient header: shield + Kid black / Fort red wordmark.
-        // The wordmark sits on a white rounded chip inside the red
-        // header, so the black "Kid" and red "Fort" stay readable.
+        // Round 8 item 51: plain white header, no red gradient.
+        // The wordmark sits directly on the white header, so the
+        // black "Kid" and red "Fort" stay readable with no chip.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(listOf(KidFortRed, KidFortRedDark))
-                )
+                .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ShieldIcon(sizeDp = 48)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        KidFortWordmark(
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            kidColor = Color.Black
-                        )
-                    }
+                    KidFortWordmark(
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        kidColor = MaterialTheme.colorScheme.onSurface
+                    )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.drawer_parent_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = LocalKidFortColors.current.textMuted
                     )
                 }
             }
@@ -861,6 +856,7 @@ fun ScreenTimeScreen(
     var showLimitEditor by remember { mutableStateOf(false) }
     var showUsage by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        viewModel.loadInstalledApps()
         viewModel.loadUsageToday()
         viewModel.refreshWeeklyReport()
     }
@@ -1098,9 +1094,15 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
     val child = state.selectedChild
     val subjectName = child?.name ?: stringResource(R.string.yourself_name)
     LaunchedEffect(Unit) {
+        viewModel.loadInstalledApps()
         viewModel.loadUsageToday()
         viewModel.refreshWeeklyReport()
     }
+    // Round 8 item 50: the report shows each app with its real
+    // icon, so the icons must be loaded. InstalledAppUi carries
+    // the real PackageManager icon, the initial letter is only a
+    // fallback when an icon cannot be loaded.
+    val appIcons = state.installedApps.associateBy { it.packageName }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.weekly_report), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -1134,10 +1136,57 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
+                    // Round 8 item 50: every app in the report
+                    // shows its real icon, its real name and its
+                    // usage time for the week, with the total above.
+                    // The old report was plain text rows with no
+                    // icons, and a package name when the app was
+                    // not in the top list, which looked like a
+                    // developer dump instead of a report.
+                    Text(stringResource(R.string.apps), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
                     report.totalsByApp.forEach { app ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                            Text(ScreenTime.formatMinutes(app.totalMinutes), style = MaterialTheme.typography.bodyMedium)
+                        val installed = appIcons[app.packageName]
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (installed?.icon != null) {
+                                Image(
+                                    bitmap = installed.icon,
+                                    contentDescription = app.appName,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .background(
+                                            KidFortRed.copy(alpha = 0.12f),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = KidFortRed
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                app.appName,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                ScreenTime.formatMinutes(app.totalMinutes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LocalKidFortColors.current.textMuted
+                            )
                         }
                     }
                 }

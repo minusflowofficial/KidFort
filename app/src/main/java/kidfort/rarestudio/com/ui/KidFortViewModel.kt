@@ -24,6 +24,7 @@ import kidfort.rarestudio.com.enforcement.AlertNotifier
 import kidfort.rarestudio.com.enforcement.KidFortDeviceAdminReceiver
 import kidfort.rarestudio.com.enforcement.KidFortVpnService
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
+import kidfort.rarestudio.com.enforcement.ReelsGate
 import kidfort.rarestudio.com.enforcement.UninstallProtection
 import kidfort.rarestudio.com.enforcement.UsageStatsHelper
 import kidfort.rarestudio.com.util.Battery
@@ -969,6 +970,13 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             withContext(Dispatchers.IO) {
                 try { usageRepo.saveUsage(rows) } catch (e: Exception) { /* In-memory rows stay truthful. */ }
             }
+            // Round 8 item 47: reconcile reels seconds from the
+            // real UsageStats minutes when the app opens, so the
+            // Reels screen shows the real time watched even when
+            // the watch service was killed while reels were open.
+            withContext(Dispatchers.IO) {
+                try { ReelsGate.syncSecondsFromUsageStats(getApplication(), subjectId) } catch (e: Exception) { /* Reconcile is best effort. */ }
+            }
             refreshWeeklyReport()
         }
     }
@@ -1117,7 +1125,11 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         // The report belongs to the selected child, or to the
         // person using this phone themselves when no child exists.
         val subjectId = s.selectedChild?.id ?: ReelsSettings.SELF_ID
-        val appNames = s.topApps.associate { it.packageName to it.appName }
+        // Round 8 item 50: app names come from the real installed
+        // apps list first, so the report shows real names, never a
+        // package name when an app is not in the top list.
+        val appNames = s.installedApps.associate { it.packageName to it.appName } +
+            s.topApps.associate { it.packageName to it.appName }
         val report = Reports.generateWeeklyReport(subjectId, s.usageHistory, s.alerts, s.blockedAttempts, appNames)
         _state.update { it.copy(weeklyReport = report) }
     }

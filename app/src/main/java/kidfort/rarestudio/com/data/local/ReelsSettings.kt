@@ -169,6 +169,22 @@ class ReelsSettings(private val context: Context) {
         }
     }
 
+    /**
+     * Round 8 item 47: sets the stored seconds for today, used by
+     * the UsageStats reconciliation. Only ever raises the stored
+     * value, never lowers it, so a reconcile can never erase
+     * seconds the watch service or the AccessibilityService
+     * already counted.
+     */
+    suspend fun setSecondsAtLeast(childId: String, seconds: Int, date: String = todayDate()) {
+        if (seconds <= 0) return
+        context.reelsDataStore.edit {
+            val key = secondsKey(childId, date)
+            val current = it[key] ?: 0
+            if (seconds > current) it[key] = seconds
+        }
+    }
+
     /** Bonus reels granted by completed tasks today. */
     suspend fun bonusToday(childId: String, date: String = todayDate()): Int =
         context.reelsDataStore.data.map { it[bonusKey(childId, date)] ?: 0 }.first()

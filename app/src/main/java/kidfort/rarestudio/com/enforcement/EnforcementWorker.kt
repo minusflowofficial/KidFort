@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kidfort.rarestudio.com.R
+import kotlinx.coroutines.flow.first
 
 /**
  * Periodic enforcement worker (Milestone 2).
@@ -30,6 +31,22 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
             // A 15 minute check alone let a blocked app stay open
             // for up to 15 minutes after the service was killed.
             try { ForegroundWatchService.start(context) } catch (e: Exception) { /* Watch restarts on the next launch. */ }
+            // Round 8 item 47: the watch service counts reels only
+            // while it is alive, and on Vivo it is killed often, so
+            // a dead service meant zero reels counted all day.
+            // UsageStats keeps the real foreground minutes whether
+            // KidFort is alive or not, so every worker run
+            // reconciles the stored reels seconds from it. The
+            // reconcile only ever raises the stored value, so
+            // scroll counts already stored are never erased.
+            try {
+                val subjectId = try {
+                    kidfort.rarestudio.com.data.local.KidFortDatabase.get(context)
+                        .childDao().observeChildren().first().firstOrNull()?.id
+                } catch (e: Exception) { null }
+                    ?: kidfort.rarestudio.com.data.local.ReelsSettings.SELF_ID
+                ReelsGate.syncSecondsFromUsageStats(context, subjectId)
+            } catch (e: Exception) { /* Reconcile is best effort. */ }
             val rules = EnforcementRules.load(context) ?: return Result.success()
             if (!rules.hasAnyRule()) return Result.success()
             val foreground = try {

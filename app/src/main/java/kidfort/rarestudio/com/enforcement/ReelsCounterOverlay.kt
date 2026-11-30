@@ -15,33 +15,31 @@ import androidx.core.content.ContextCompat
 import kidfort.rarestudio.com.R
 
 /**
- * Floating reels counter chip (item 29, premium redesign).
+ * Floating reels counter chip (item 29, premium redesign, round 8 item 48).
  *
- * While a reels app is in the foreground, a small rounded pill
- * floats at the top of the screen over the app: a red circular
- * badge with a white play icon, then clean white text showing
- * how many reels have been watched today and how many are left
+ * While a reels app is in the foreground, a big premium red pill
+ * floats at the top of the screen over the app: a white circular
+ * badge with a red play icon, then bold white text showing how
+ * many reels have been watched today and how many are left
  * ("12 watched, 8 left"). It updates on every watch-service
  * poll (3 seconds) as the count changes. When no count limit is
  * set it shows the time form instead ("18 min of 30 min" with a
  * time limit, or "12 watched" with no limit at all), so the
  * counter is never blank while reels are open. When the limit is
- * reached the pill turns solid red and says no more reels can
+ * reached the pill turns a deeper red and says no more reels can
  * be watched, then the block screen takes over.
  *
- * The pill never takes touches or focus, so it cannot block the
- * reels app underneath, and it is removed the moment the reels
- * app leaves the foreground. It only appears when the overlay
- * permission ("Display over other apps") is granted; without it,
- * nothing is shown instead of crashing.
+ * Round 8 item 48: the old pill was small and its background was
+ * near-black (#1A1A1A), which looked totally dumb next to the red
+ * KidFort design. The pill is now big and solid KidFort red with
+ * white text and a white badge, clearly visible over any reels
+ * app. There is no black background anywhere on it.
  *
- * Why it did not show before: the watch service only showed it
- * when a reels COUNT limit was set, and the seconds were only
- * recorded when a count limit was set. A time-only limit, Allow
- * Reels off, or no limit at all meant no chip and no counting.
- * Both are fixed: seconds are always recorded while a reels app
- * is open (ReelsGate), and the watch service shows the chip for
- * any reels app in the foreground.
+ * The pill never takes focus, so it cannot block the reels app
+ * underneath, and it is removed the moment the reels app leaves
+ * the foreground. It only appears when the overlay permission
+ * ("Display over other apps") is granted; without it, nothing is
+ * shown instead of crashing.
  */
 object ReelsCounterOverlay {
     private var chip: LinearLayout? = null
@@ -71,43 +69,46 @@ object ReelsCounterOverlay {
             val pill = LinearLayout(appContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                // Round 8 item 48: big solid KidFort red pill with
+                // a white border, white badge and bold white text.
+                // The old near-black background is gone.
                 val background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(appContext, 28f).toFloat()
+                    cornerRadius = dp(appContext, 32f).toFloat()
                     setColor(
-                        if (limitReached) Color.parseColor("#E11D2E")
-                        else Color.parseColor("#E61A1A1A")
+                        if (limitReached) Color.parseColor("#B3121F")
+                        else Color.parseColor("#E11D2E")
                     )
-                    setStroke(
-                        dp(appContext, 1.5f),
-                        if (limitReached) Color.WHITE else Color.parseColor("#E11D2E")
-                    )
+                    setStroke(dp(appContext, 2f), Color.WHITE)
                 }
                 this.background = background
-                val horizontal = dp(appContext, 12f)
-                val vertical = dp(appContext, 7f)
+                val horizontal = dp(appContext, 18f)
+                val vertical = dp(appContext, 12f)
                 setPadding(horizontal, vertical, horizontal, vertical)
             }
             val badge = ImageView(appContext).apply {
                 setImageDrawable(
                     ContextCompat.getDrawable(appContext, R.drawable.ic_play_small)
                 )
+                // The play icon drawable is white, so tint it red
+                // for the white badge, or it would be invisible.
+                setColorFilter(Color.parseColor("#E11D2E"))
                 val badgeBackground = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#E11D2E"))
+                    setColor(Color.WHITE)
                 }
                 background = badgeBackground
-                val badgeSize = dp(appContext, 26f)
+                val badgeSize = dp(appContext, 36f)
                 layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize)
-                val iconPadding = dp(appContext, 6f)
+                val iconPadding = dp(appContext, 8f)
                 setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             }
             val label = TextView(appContext).apply {
                 this.text = displayText
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                val left = dp(appContext, 8f)
+                val left = dp(appContext, 10f)
                 setPadding(left, 0, 0, 0)
             }
             pill.addView(badge)
@@ -127,7 +128,7 @@ object ReelsCounterOverlay {
                 android.graphics.PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = dp(appContext, 48f)
+                y = dp(appContext, 56f)
             }
             try {
                 manager.addView(pill, params)
@@ -138,13 +139,10 @@ object ReelsCounterOverlay {
             chipText?.text = displayText
             val background = view.background as? GradientDrawable
             background?.setColor(
-                if (limitReached) Color.parseColor("#E11D2E")
-                else Color.parseColor("#E61A1A1A")
+                if (limitReached) Color.parseColor("#B3121F")
+                else Color.parseColor("#E11D2E")
             )
-            background?.setStroke(
-                dp(appContext, 1.5f),
-                if (limitReached) Color.WHITE else Color.parseColor("#E11D2E")
-            )
+            background?.setStroke(dp(appContext, 2f), Color.WHITE)
         }
     }
 

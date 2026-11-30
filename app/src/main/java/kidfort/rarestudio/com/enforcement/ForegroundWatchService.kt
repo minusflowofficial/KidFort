@@ -108,16 +108,40 @@ class ForegroundWatchService : Service() {
      * notification on every poll. Round 7 item 43: the old 30
      * second window was a hole, a blocked app reopened right after
      * the block screen sent the user Home stayed usable for up to
-     * 30 seconds. 10 seconds is enough to stop poll spam, because
+     * 30 seconds. 3 seconds is enough to stop poll spam, because
      * once the block screen is up the foreground is KidFort itself
      * and later polls return early anyway.
      */
     private val lastBlockShownAt = mutableMapOf<String, Long>()
+    private var lastUsageAccessWarningAt = 0L
 
     private suspend fun checkForegroundApp() {
         val foreground = try {
             UsageStatsHelper(this).foregroundPackage()
-        } catch (e: Exception) { null } ?: return
+        } catch (e: Exception) { null }
+        if (foreground == null) {
+            // Round 8 item 46: when Usage Access is not granted,
+            // UsageStats returns nothing, so the watch sees no
+            // foreground app at all and nothing is ever blocked or
+            // counted, with no visible reason. Tell the parent once
+            // an hour that Usage Access is off, instead of failing
+            // silently while the UI claims blocking is on.
+            val now = System.currentTimeMillis()
+            if (now - lastUsageAccessWarningAt > 3_600_000L) {
+                lastUsageAccessWarningAt = now
+                try {
+                    if (!UsageStatsHelper(this).hasUsageAccess()) {
+                        AlertNotifier.postDeduped(
+                            this, "usage-access-off",
+                            getString(R.string.usage_access_off_title),
+                            getString(R.string.usage_access_off_text),
+                            3_600_000L
+                        )
+                    }
+                } catch (e: Exception) { /* Warning is best effort. */ }
+            }
+            return
+        }
         if (foreground.startsWith("kidfort.rarestudio.com")) {
             ReelsCounterOverlay.hide()
             return
@@ -192,7 +216,12 @@ class ForegroundWatchService : Service() {
         ReelsCounterOverlay.hide()
         val blockKey = "$foreground:$reason"
         val now = System.currentTimeMillis()
-        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 10_000L) return
+        // Round 8 item 46: the old 10 second window was a hole, a
+        // blocked app reopened right after the block screen sent
+        // the user Home stayed usable for up to 10 seconds. The
+        // poll itself is 3 seconds, so 3 seconds is the tightest
+        // window that still stops poll spam.
+        if (now - (lastBlockShownAt[blockKey] ?: 0L) < 3_000L) return
         lastBlockShownAt[blockKey] = now
         val appName = try {
             packageManager.getApplicationLabel(

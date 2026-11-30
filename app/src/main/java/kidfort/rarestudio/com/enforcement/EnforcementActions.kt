@@ -22,12 +22,29 @@ object EnforcementActions {
     fun reasonText(reason: String): String = when (reason) {
         "BLOCKED_APP" -> "This app is blocked by your parent."
         "APP_LIMIT" -> "This app reached its daily limit."
-        "DAILY_LIMIT" -> "Screen time for today is used up."
+        "DAILY_LIMIT" -> "You have completed your daily view quota."
         "BEDTIME" -> "It is bedtime. Apps are off until morning."
         "SCHOOL" -> "School hours. Only approved learning apps may open."
         "STUDY" -> "Study mode is on. Only your study apps may open."
-        "REELS_LIMIT" -> "The reels limit for today is reached. Ask your parent for a task to unlock more reels."
+        "REELS_LIMIT" -> "You have completed your reels quota for today. Ask your parent for a task to unlock more reels."
         else -> "This app is blocked by your parent."
+    }
+
+    /**
+     * Round 8 item 49: the big KidFort headline shown on the block
+     * screen and the block overlay, one message per reason, in the
+     * parent's own words. The headline names the reason, the screen
+     * below it names the app.
+     */
+    fun blockHeadline(context: Context, reason: String): String = when (reason) {
+        "BLOCKED_APP" -> context.getString(R.string.block_headline_blocked_app)
+        "APP_LIMIT" -> context.getString(R.string.block_headline_app_limit)
+        "DAILY_LIMIT" -> context.getString(R.string.block_headline_daily_limit)
+        "BEDTIME" -> context.getString(R.string.block_headline_bedtime)
+        "SCHOOL" -> context.getString(R.string.block_headline_school)
+        "STUDY" -> context.getString(R.string.block_headline_study)
+        "REELS_LIMIT" -> context.getString(R.string.block_headline_reels_limit)
+        else -> context.getString(R.string.block_headline_blocked_app)
     }
 
     /** True when the block screen can be launched from the background. */
@@ -42,20 +59,39 @@ object EnforcementActions {
      * block screen shows, for example the reels left today or the
      * minutes used against the daily limit, so the person opening
      * the app sees why it is blocked and how much is left.
+     *
+     * Round 8 item 46: Android 13 blocks background activity
+     * starts from a service, so the Activity launch can be
+     * refused even when the overlay permission is granted, and
+     * then the blocked app simply stayed open. When the Activity
+     * cannot start, the full-screen block overlay is shown
+     * straight from the service instead, which has no activity
+     * start restriction. Either path showing the message counts
+     * as shown.
      */
     fun showBlockScreen(context: Context, appName: String, reason: String, detail: String? = null): Boolean {
         if (!canShowBlockScreen(context)) return false
-        return try {
+        val headline = blockHeadline(context, reason)
+        val activityShown = try {
             val intent = Intent(context, BlockScreenActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra("app_name", appName)
                 putExtra("reason", reason)
+                putExtra("headline", headline)
                 putExtra("reason_text", reasonText(reason))
                 if (detail != null) putExtra("detail", detail)
             }
             context.startActivity(intent)
             true
         } catch (e: Exception) { false }
+        if (activityShown) return true
+        return BlockOverlayView.show(context, appName, headline, detail ?: reasonText(reason))
+    }
+
+    /** Shows only the full-screen block overlay, for callers that already know the Activity cannot start. */
+    fun showBlockOverlay(context: Context, appName: String, reason: String, detail: String? = null): Boolean {
+        if (!canShowBlockScreen(context)) return false
+        return BlockOverlayView.show(context, appName, blockHeadline(context, reason), detail ?: reasonText(reason))
     }
 
     private val lastAttemptAt = mutableMapOf<String, Long>()

@@ -35,6 +35,16 @@
     <string name="local_only_detail">The backend is not connected yet. Pairing, rule sync and alerts need the backend. Until it is deployed, this phone works with local rules only.</string>
     <string name="protected_on">KidFort is on</string>
     <string name="blocked_app">This app is blocked</string>
+    <string name="block_headline_blocked_app">You are not allowed to use this app</string>
+    <string name="block_headline_daily_limit">You have completed your daily view quota</string>
+    <string name="block_headline_app_limit">Your time for this app is finished for today</string>
+    <string name="block_headline_reels_limit">You have completed your reels quota for today</string>
+    <string name="block_headline_bedtime">It is bedtime. Apps are off until morning.</string>
+    <string name="block_headline_school">School hours. Only approved learning apps may open.</string>
+    <string name="block_headline_study">Study mode is on. Only your study apps may open.</string>
+    <string name="block_go_home">Go Home</string>
+    <string name="usage_access_off_title">Usage Access is off</string>
+    <string name="usage_access_off_text">KidFort cannot see which app is open, so blocking and reels counting cannot work. Please turn on Usage Access in the KidFort permission checklist.</string>
     <string name="no_alerts">No alerts yet.</string>
     <string name="no_zones">No safe zones yet.</string>
     <string name="children">Children</string>

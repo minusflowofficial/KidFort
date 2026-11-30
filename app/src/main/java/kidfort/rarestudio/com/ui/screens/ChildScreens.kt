@@ -24,8 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.ScreenMirror
 import kidfort.rarestudio.com.enforcement.ScreenMirrorService
@@ -177,25 +180,43 @@ private fun ChildMenuRow(title: String, subtitle: String) {
     }
 }
 
-/** Block screen shown when a blocked app is opened (PRD FR-16). */
+/** Block screen shown when a blocked app is opened (PRD FR-16).
+ * Round 8 item 49: a proper KidFort message, not a silent close.
+ * The red shield on top, then one big headline per reason, for
+ * example "You are not allowed to use this app" or "You have
+ * completed your daily view quota", then the app name in red and
+ * the reason detail, with a red Go Home button. Back never
+ * returns to the blocked app. */
 @Composable
-fun BlockScreenContent(appName: String, reasonText: String? = null, detail: String? = null, onBack: () -> Unit) {
+fun BlockScreenContent(appName: String, headline: String? = null, reasonText: String? = null, detail: String? = null, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(48.dp))
-            Text(stringResource(R.string.blocked_app), style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.app_blocked_by_parent, appName), style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+        Column(modifier = Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(64.dp))
+            ShieldIcon(sizeDp = 96)
+            Spacer(Modifier.height(24.dp))
+            Text(
+                headline ?: stringResource(R.string.block_headline_blocked_app),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                appName,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = KidFortRed,
+                textAlign = TextAlign.Center
+            )
             if (reasonText != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(reasonText, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Spacer(Modifier.height(12.dp))
+                Text(reasonText, style = MaterialTheme.typography.bodyLarge, color = LocalKidFortColors.current.textMuted, textAlign = TextAlign.Center)
             }
             if (detail != null) {
                 Spacer(Modifier.height(8.dp))
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted, textAlign = TextAlign.Center)
             }
-            Spacer(Modifier.height(24.dp))
-            GradientButton(text = stringResource(R.string.back), onClick = onBack)
+            Spacer(Modifier.height(32.dp))
+            GradientButton(text = stringResource(R.string.block_go_home), onClick = onBack)
         }
     }
 }

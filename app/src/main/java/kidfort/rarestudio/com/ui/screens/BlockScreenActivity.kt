@@ -19,6 +19,7 @@ class BlockScreenActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         val appName = intent.getStringExtra("app_name") ?: getString(R.string.this_app)
+        val headline = intent.getStringExtra("headline")
         val reasonText = intent.getStringExtra("reason_text")
         val detail = intent.getStringExtra("detail")
         // Back must never return to the blocked app: it sends the
@@ -33,7 +34,7 @@ class BlockScreenActivity : ComponentActivity() {
         })
         setContent {
             KidFortTheme {
-                BlockScreenContent(appName = appName, reasonText = reasonText, detail = detail, onBack = { goHome() })
+                BlockScreenContent(appName = appName, headline = headline, reasonText = reasonText, detail = detail, onBack = { goHome() })
             }
         }
     }

@@ -106,12 +106,30 @@ object ReelsGate {
     }
 
     /**
-     * Pure caption check, for a future caption reader: true when the
-     * caption contains any blocked keyword, ignoring case. A caption
-     * is allowed only when educationalOnly is false, or when it
-     * contains one of the learning words. No live captions exist in
-     * this build, so nothing calls this with real captions yet.
+     * Round 8 item 47: reels counting must survive the watch
+     * service being killed. The watch only counts while it is
+     * alive, and on Vivo it is killed often, so a dead service
+     * meant zero reels counted all day. UsageStats keeps the real
+     * foreground minutes for every app whether KidFort is alive
+     * or not, so this reconciles the stored seconds from it: the
+     * minutes spent in reels apps today, times 60, is the floor
+     * for the stored seconds. It only ever raises the stored
+     * value, so scroll counts and watch counts already stored are
+     * never erased. Callers: the 15 minute enforcement worker and
+     * the app when it opens, so the Reels screen and the counter
+     * show the real time even after the service died.
      */
+    suspend fun syncSecondsFromUsageStats(context: android.content.Context, childId: String) {
+        try {
+            val usage = UsageStatsHelper(context).todayUsage()
+            val reelsMinutes = usage
+                .filter { isReelsApp(it.packageName) }
+                .sumOf { it.minutes }
+            if (reelsMinutes > 0) {
+                ReelsSettings(context).setSecondsAtLeast(childId, reelsMinutes * 60)
+            }
+        } catch (e: Exception) { /* No Usage Access: nothing to reconcile from. */ }
+    }
     fun keywordMatches(caption: String, blockedKeywords: List<String>): Boolean {
         if (blockedKeywords.isEmpty()) return false
         val text = caption.lowercase()
