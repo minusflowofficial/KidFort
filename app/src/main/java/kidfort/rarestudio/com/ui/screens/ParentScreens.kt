@@ -51,10 +51,17 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,9 +79,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -102,11 +111,13 @@ import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
+import kidfort.rarestudio.com.ui.theme.KidFortRedDark
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
 
@@ -207,6 +218,332 @@ private fun HomeBigCardRow(
  * enforces no rule until it is turned back on. It does not pause
  * the VPN by itself; Pause Internet stays on the Controls screen.
  */
+
+/**
+ * Item 39: premium navigation drawer. The old hamburger menu was
+ * a plain drop-down menu: a flat white panel with plain black text
+ * rows and no icons, which is what the screenshot showed. This
+ * drawer matches the showcase instead: a red gradient header with
+ * the shield and the Kid black / Fort red wordmark, a profile card,
+ * grouped sections with small labels, and every row with a red
+ * icon in a tinted rounded square, a label and a chevron. Every
+ * row still opens its screen; the drawer closes first.
+ */
+@Composable
+private fun DrawerSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = LocalKidFortColors.current.textMuted,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun DrawerRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(KidFortRed.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = KidFortRed,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = LocalKidFortColors.current.textMuted,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun PremiumDrawerContent(
+    parentName: String,
+    parentEmail: String,
+    planName: String,
+    themePreference: String,
+    onThemePreferenceChange: (String) -> Unit,
+    onCloseThen: (() -> Unit) -> Unit,
+    onProfileClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onOpenScreenTime: () -> Unit,
+    onOpenApps: () -> Unit,
+    onReelsClick: () -> Unit,
+    onOpenLocation: () -> Unit,
+    onChildrenClick: () -> Unit,
+    onOpenReports: () -> Unit,
+    onAlertsClick: () -> Unit,
+    onControlsClick: () -> Unit,
+    onLiveClick: () -> Unit,
+    onOpenSubscription: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenTerms: () -> Unit
+) {
+    val effectiveDark = when (themePreference) {
+        "light" -> false
+        "system" -> isSystemInDarkTheme()
+        else -> true
+    }
+    val displayName = parentName.ifBlank { stringResource(R.string.parent) }
+    val profileSubtitle = parentEmail.ifBlank { planName }
+    Column(
+        modifier = Modifier
+            .width(320.dp)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Red gradient header: shield + Kid black / Fort red wordmark.
+        // The wordmark sits on a white rounded chip inside the red
+        // header, so the black "Kid" and red "Fort" stay readable.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(listOf(KidFortRed, KidFortRedDark))
+                )
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ShieldIcon(sizeDp = 48)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        KidFortWordmark(
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            kidColor = Color.Black
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.drawer_parent_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+        // Profile card.
+        KidFortCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp),
+            onClick = { onCloseThen(onProfileClick) },
+            contentPadding = PaddingValues(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(KidFortRed.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = KidFortRed
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = profileSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = LocalKidFortColors.current.textMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        DrawerSectionLabel(stringResource(R.string.drawer_manage))
+        DrawerRow(
+            icon = Icons.Filled.DateRange,
+            label = stringResource(R.string.screen_time),
+            onClick = { onCloseThen(onOpenScreenTime) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.GridView,
+            label = stringResource(R.string.apps),
+            onClick = { onCloseThen(onOpenApps) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.PlayCircle,
+            label = stringResource(R.string.reels),
+            onClick = { onCloseThen(onReelsClick) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.LocationOn,
+            label = stringResource(R.string.location),
+            onClick = { onCloseThen(onOpenLocation) }
+        )
+        DrawerSectionLabel(stringResource(R.string.drawer_family))
+        DrawerRow(
+            icon = Icons.Filled.People,
+            label = stringResource(R.string.children),
+            onClick = { onCloseThen(onChildrenClick) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.BarChart,
+            label = stringResource(R.string.reports),
+            onClick = { onCloseThen(onOpenReports) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.Notifications,
+            label = stringResource(R.string.alerts),
+            onClick = { onCloseThen(onAlertsClick) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.Tune,
+            label = stringResource(R.string.controls),
+            onClick = { onCloseThen(onControlsClick) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.Videocam,
+            label = stringResource(R.string.live_view),
+            onClick = { onCloseThen(onLiveClick) }
+        )
+        DrawerSectionLabel(stringResource(R.string.drawer_account))
+        DrawerRow(
+            icon = Icons.Filled.Person,
+            label = stringResource(R.string.profile),
+            onClick = { onCloseThen(onProfileClick) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.CreditCard,
+            label = stringResource(R.string.subscription),
+            onClick = { onCloseThen(onOpenSubscription) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.Settings,
+            label = stringResource(R.string.settings),
+            onClick = { onCloseThen(onSettingsClick) }
+        )
+        DrawerSectionLabel(stringResource(R.string.drawer_appearance))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable {
+                    onThemePreferenceChange(if (effectiveDark) "light" else "dark")
+                }
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(KidFortRed.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                    contentDescription = null,
+                    tint = KidFortRed,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = if (effectiveDark) stringResource(R.string.switch_to_light_theme)
+                else stringResource(R.string.switch_to_dark_theme),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = effectiveDark,
+                onCheckedChange = {
+                    onThemePreferenceChange(if (it) "dark" else "light")
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = KidFortRed
+                )
+            )
+        }
+        DrawerRow(
+            icon = Icons.Filled.DarkMode,
+            label = stringResource(R.string.theme_system),
+            onClick = { onCloseThen { onThemePreferenceChange("system") } }
+        )
+        DrawerSectionLabel(stringResource(R.string.drawer_more))
+        DrawerRow(
+            icon = Icons.Filled.Description,
+            label = stringResource(R.string.privacy_policy),
+            onClick = { onCloseThen(onOpenPrivacyPolicy) }
+        )
+        DrawerRow(
+            icon = Icons.Filled.Description,
+            label = stringResource(R.string.terms_2),
+            onClick = { onCloseThen(onOpenTerms) }
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.version_1_0_0),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalKidFortColors.current.textMuted,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
 @Composable
 fun HomeScreen(
     viewModel: KidFortViewModel,
@@ -237,11 +574,47 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val child = state.selectedChild
-    var menuExpanded by remember { mutableStateOf(false) }
+    // Item 39: the hamburger opens a premium navigation
+    // drawer (PremiumDrawerContent below), not a plain
+    // drop-down menu. The drawer closes before the chosen
+    // screen opens, so the navigation never fires twice.
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val closeDrawerThen: (() -> Unit) -> Unit = { action ->
+        drawerScope.launch { drawerState.close() }
+        action()
+    }
     val unreadAlerts = state.alerts.count { !it.isRead }
     val isOnline = state.lastSeenMillis != null &&
         System.currentTimeMillis() - state.lastSeenMillis!! < 10 * 60 * 1000
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            PremiumDrawerContent(
+                parentName = state.parentName,
+                parentEmail = state.parentEmail,
+                planName = state.plan.name,
+                themePreference = themePreference,
+                onThemePreferenceChange = onThemePreferenceChange,
+                onCloseThen = closeDrawerThen,
+                onProfileClick = onProfileClick,
+                onSettingsClick = onSettingsClick,
+                onOpenScreenTime = onOpenScreenTime,
+                onOpenApps = onOpenApps,
+                onReelsClick = onReelsClick,
+                onOpenLocation = onOpenLocation,
+                onChildrenClick = onChildrenClick,
+                onOpenReports = onOpenReports,
+                onAlertsClick = onAlertsClick,
+                onControlsClick = onControlsClick,
+                onLiveClick = onLiveClick,
+                onOpenSubscription = onOpenSubscription,
+                onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+                onOpenTerms = onOpenTerms
+            )
+        }
+    ) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // Item 37: showcase top bar, exactly like the reference.
         // Hamburger, small red shield, "KidFort" wordmark (Kid
         // black, Fort red), bell. NO red avatar circle: the
@@ -253,97 +626,16 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box {
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Menu,
-                        contentDescription = stringResource(R.string.menu),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    val effectiveDark = when (themePreference) {
-                        "light" -> false
-                        "system" -> isSystemInDarkTheme()
-                        else -> true
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profile)) },
-                        onClick = { menuExpanded = false; onProfileClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.settings)) },
-                        onClick = { menuExpanded = false; onSettingsClick() }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (effectiveDark) stringResource(R.string.switch_to_light_theme)
-                                else stringResource(R.string.switch_to_dark_theme)
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onThemePreferenceChange(if (effectiveDark) "light" else "dark")
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.theme_system)) },
-                        onClick = { menuExpanded = false; onThemePreferenceChange("system") }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.screen_time)) },
-                        onClick = { menuExpanded = false; onOpenScreenTime() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.apps)) },
-                        onClick = { menuExpanded = false; onOpenApps() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reels)) },
-                        onClick = { menuExpanded = false; onReelsClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.location)) },
-                        onClick = { menuExpanded = false; onOpenLocation() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.children)) },
-                        onClick = { menuExpanded = false; onChildrenClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reports)) },
-                        onClick = { menuExpanded = false; onOpenReports() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.alerts)) },
-                        onClick = { menuExpanded = false; onAlertsClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.controls)) },
-                        onClick = { menuExpanded = false; onControlsClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.live_view)) },
-                        onClick = { menuExpanded = false; onLiveClick() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.subscription)) },
-                        onClick = { menuExpanded = false; onOpenSubscription() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.privacy_policy)) },
-                        onClick = { menuExpanded = false; onOpenPrivacyPolicy() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.terms_2)) },
-                        onClick = { menuExpanded = false; onOpenTerms() }
-                    )
-                }
+            IconButton(
+                onClick = { drawerScope.launch { drawerState.open() } },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = stringResource(R.string.menu),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Spacer(Modifier.width(4.dp))
             // Item 36: ShieldIcon now shows the clean white shield
@@ -525,6 +817,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
     }
 }
 

@@ -259,7 +259,6 @@
     <string name="no_backend_url_is_built_into_the_app_set_it_h">No backend URL is built into the app. Set it here if the owner has deployed the backend. Until then the app runs in local-only mode.</string>
     <string name="no_child_added_yet">No child added yet</string>
     <string name="no_child_added_yet_open_children_above_to_add">No child added yet. Open Children above to add your first child.</string>
-    <string name="no_child_selected">No child selected.</string>
     <string name="no_children_added_yet">No children added yet.</string>
     <string name="no_data_yet">No data yet</string>
     <string name="no_email_set">No email set</string>
@@ -600,4 +599,10 @@
     <string name="about">About</string>
     <string name="save">Save</string>
     <string name="version_0">Version %1$s</string>
+    <string name="drawer_manage">Manage</string>
+    <string name="drawer_family">Family</string>
+    <string name="drawer_account">Account</string>
+    <string name="drawer_appearance">Appearance</string>
+    <string name="drawer_more">More</string>
+    <string name="drawer_parent_subtitle">Parental Control App</string>
 </resources>
