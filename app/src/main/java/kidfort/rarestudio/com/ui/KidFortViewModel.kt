@@ -21,6 +21,7 @@ import kidfort.rarestudio.com.data.repository.LocationHistoryRepository
 import kidfort.rarestudio.com.data.repository.SyncQueueRepository
 import kidfort.rarestudio.com.data.repository.UsageRepository
 import kidfort.rarestudio.com.enforcement.AlertNotifier
+import kidfort.rarestudio.com.enforcement.KidFortDeviceAdminReceiver
 import kidfort.rarestudio.com.enforcement.KidFortVpnService
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.UninstallProtection
@@ -623,7 +624,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         if (isOwner) {
             _state.update { it.copy(deviceActionMessage = s(R.string.phone_restarting)) }
             try {
-                dpm.reboot(null)
+                dpm.reboot(android.content.ComponentName(app, KidFortDeviceAdminReceiver::class.java))
             } catch (e: Exception) {
                 _state.update {
                     it.copy(deviceActionMessage = s(R.string.restart_needs_device_owner))
