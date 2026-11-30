@@ -2,6 +2,7 @@ package kidfort.rarestudio.com.enforcement
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.TypedValue
@@ -15,29 +16,33 @@ import androidx.core.content.ContextCompat
 import kidfort.rarestudio.com.R
 
 /**
- * Floating reels counter chip (item 29, premium redesign, round 8 item 48).
+ * Floating reels counter pill (item 29, premium redesign, round 8 item 48).
  *
  * While a reels app is in the foreground, a big premium maroon
- * pill floats at the top of the screen over the app: a white
- * circular badge with a maroon play icon, then bold white text
- * showing how many reels have been watched today and how many
- * are left ("12 watched, 8 left"). It updates on every
- * watch-service poll (3 seconds) as the count changes. When no
- * count limit is set it shows the time form instead ("18 min of
- * 30 min" with a time limit, or "12 watched" with no limit at
- * all), so the counter is never blank while reels are open. When
- * the limit is reached the pill turns a deeper maroon and says no
- * more reels can be watched, then the block screen takes over.
+ * pill floats at the top of the screen over the app. It updates
+ * on every watch-service poll (3 seconds) as the count changes.
+ *
+ * Round 10 item 67: the pill is a proper two-line premium card
+ * now, not a single line of text in a bubble. A white circular
+ * badge with a maroon play icon on the left, then two lines of
+ * white text: a big bold 20sp line with the numbers ("12 watched,
+ * 8 left") and a smaller 13sp line under it saying what the
+ * numbers are ("Reels watched today"). Time form shows
+ * "18 min of 30 min" with "Reels time today" under it. When the
+ * quota is completed the pill turns a deeper maroon, the big line
+ * says "Your Daily Quota is completed" and the small line says
+ * "Complete tasks to unlock more reels". Solid maroon, 3dp white
+ * border, minimum 320dp wide and 72dp tall, so it reads at a
+ * glance on top of any reels app, never a tiny bubble.
  *
  * Round 9 item 56: the pill is the reference deep maroon, not
  * bright red, like every other KidFort accent now.
  *
  * Round 9 item 62: the pill is BIG and solid, not a tiny bubble.
- * Minimum width 320dp and minimum height 64dp, 20sp bold white
+ * Minimum width 320dp and minimum height 72dp, 20sp bold white
  * text, a 48dp white badge, 20dp side padding and 16dp vertical
- * padding, solid maroon with no transparency at all, so it reads
- * at a glance on top of any reels app. It never hides inside a
- * small transparent bubble.
+ * padding, solid maroon with no transparency at all. It never
+ * hides inside a small transparent bubble.
  *
  * Round 9 item 53: show() is now robust when the system removed
  * the pill behind our back. The old code kept the old view
@@ -57,6 +62,7 @@ import kidfort.rarestudio.com.R
 object ReelsCounterOverlay {
     private var chip: LinearLayout? = null
     private var chipText: TextView? = null
+    private var chipSubtitle: TextView? = null
     private var windowManager: WindowManager? = null
 
     private fun dp(context: Context, value: Float): Int =
@@ -64,18 +70,50 @@ object ReelsCounterOverlay {
             TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics
         ).toInt()
 
-    /** Shows the pill, or updates its text when it is already showing. */
-    fun show(context: Context, text: String, limitReached: Boolean) {
+    /**
+     * Shows the pill, or updates its two lines when it is already
+     * showing. [mode] is "count" (a reels count limit is set),
+     * "time" (a reels time limit is set) or "watched" (no limit).
+     * The big line carries the numbers, the small line says what
+     * they are, so the pill is readable at a glance.
+     */
+    fun show(
+        context: Context,
+        watched: Int,
+        left: Int,
+        limit: Int,
+        secondsToday: Int,
+        mode: String
+    ) {
         val appContext = context.applicationContext
         if (!EnforcementActions.canShowBlockScreen(appContext)) return
         val manager = windowManager
             ?: (appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).also {
                 windowManager = it
             }
-        val displayText = if (limitReached) {
-            appContext.getString(R.string.no_more_reels_today)
-        } else {
-            text
+        val limitReached = limit > 0 && left <= 0
+        val mainText: String
+        val subText: String
+        when {
+            limitReached -> {
+                mainText = appContext.getString(R.string.reels_quota_completed_title)
+                subText = appContext.getString(R.string.overlay_quota_completed_subtitle)
+            }
+            mode == "time" -> {
+                mainText = appContext.getString(
+                    R.string.overlay_reels_time,
+                    secondsToday / 60, limit
+                )
+                subText = appContext.getString(R.string.overlay_reels_time_subtitle)
+            }
+            mode == "count" -> {
+                mainText = appContext.getString(R.string.overlay_reels_count, watched, left)
+                subText = appContext.getString(R.string.overlay_reels_today_subtitle)
+            }
+            else -> {
+                mainText = appContext.getString(R.string.overlay_reels_watched, watched)
+                subText = appContext.getString(R.string.overlay_reels_today_subtitle)
+            }
         }
         // Round 9 item 53: if the pill was removed by the system,
         // the old reference points at a dead view. Drop it and
@@ -83,21 +121,22 @@ object ReelsCounterOverlay {
         if (chip != null && chip?.isAttachedToWindow != true) {
             chip = null
             chipText = null
+            chipSubtitle = null
         }
         val view = chip
         if (view == null) {
             val pill = LinearLayout(appContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                // Round 9 item 62: BIG and solid, never a tiny
-                // transparent bubble. Minimum 320dp wide and 64dp
-                // tall, solid maroon, 20sp bold white text, a
-                // 48dp white badge. The pill is opaque, and its
-                // size is a floor, not a wish: short text still
-                // shows a big pill.
+                // Round 10 item 67: BIG and solid, never a tiny
+                // transparent bubble. Minimum 320dp wide and 72dp
+                // tall for the two lines, solid maroon, 20sp bold
+                // white text, a 48dp white badge. The pill is
+                // opaque, and its size is a floor, not a wish:
+                // short text still shows a big pill.
                 val background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(appContext, 32f).toFloat()
+                    cornerRadius = dp(appContext, 36f).toFloat()
                     setColor(
                         if (limitReached) Color.parseColor("#5A0A16")
                         else Color.parseColor("#7A0E1E")
@@ -106,9 +145,9 @@ object ReelsCounterOverlay {
                 }
                 this.background = background
                 minimumWidth = dp(appContext, 320f)
-                minimumHeight = dp(appContext, 64f)
+                minimumHeight = dp(appContext, 72f)
                 val horizontal = dp(appContext, 20f)
-                val vertical = dp(appContext, 16f)
+                val vertical = dp(appContext, 14f)
                 setPadding(horizontal, vertical, horizontal, vertical)
             }
             val badge = ImageView(appContext).apply {
@@ -128,16 +167,28 @@ object ReelsCounterOverlay {
                 val iconPadding = dp(appContext, 10f)
                 setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             }
-            val label = TextView(appContext).apply {
-                this.text = displayText
-                setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                val left = dp(appContext, 12f)
+            val textColumn = LinearLayout(appContext).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                val left = dp(appContext, 14f)
                 setPadding(left, 0, 0, 0)
             }
+            val label = TextView(appContext).apply {
+                text = mainText
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                typeface = Typeface.DEFAULT_BOLD
+            }
+            val subtitle = TextView(appContext).apply {
+                text = subText
+                setTextColor(Color.parseColor("#E8D5D8"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.DEFAULT
+            }
+            textColumn.addView(label)
+            textColumn.addView(subtitle)
             pill.addView(badge)
-            pill.addView(label)
+            pill.addView(textColumn)
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -159,9 +210,11 @@ object ReelsCounterOverlay {
                 manager.addView(pill, params)
                 chip = pill
                 chipText = label
+                chipSubtitle = subtitle
             } catch (e: Exception) { /* Overlay not allowed: no chip, no crash. */ }
         } else {
-            chipText?.text = displayText
+            chipText?.text = mainText
+            chipSubtitle?.text = subText
             val background = view.background as? GradientDrawable
             background?.setColor(
                 if (limitReached) Color.parseColor("#5A0A16")
@@ -176,6 +229,7 @@ object ReelsCounterOverlay {
         val view = chip ?: return
         chip = null
         chipText = null
+        chipSubtitle = null
         try {
             windowManager?.removeView(view)
         } catch (e: Exception) { /* Already removed. */ }

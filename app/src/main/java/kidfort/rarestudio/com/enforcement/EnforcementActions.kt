@@ -19,25 +19,40 @@ import kotlinx.coroutines.flow.first
  * starts otherwise. When overlay is not granted, the fallback is a
  * high-priority notification plus an alert row in the Alerts feed,
  * and the UI must say so instead of claiming the app was blocked.
+ *
+ * Round 10 item 74: ONE neutral block system for every reason. A
+ * blocked app, a daily limit, a reels quota, bedtime, school and
+ * study time all go through this same screen and the same overlay,
+ * with the same neutral wording and the same maroon design. No
+ * reason and no app gets its own special screen, and nothing here
+ * mentions a parent blocking anything.
  */
 object EnforcementActions {
-    /** Reason codes from EnforcementSnapshot.blockReason, in plain words for the block screen. */
+    /**
+     * Round 10 item 73: neutral system wording, no parent mention.
+     * The child who sees this screen must never read that a parent
+     * blocked something, or they will argue to have it opened. The
+     * screen says the app is not available right now, the quota is
+     * completed, or the reels are turned off by system control.
+     */
     fun reasonText(reason: String): String = when (reason) {
-        "BLOCKED_APP" -> "This app is blocked by your parent."
+        "BLOCKED_APP" -> "This app is not available right now."
         "APP_LIMIT" -> "This app reached its daily limit."
         "DAILY_LIMIT" -> "You have completed your daily view quota."
         "BEDTIME" -> "It is bedtime. Apps are off until morning."
         "SCHOOL" -> "School hours. Only approved learning apps may open."
         "STUDY" -> "Study mode is on. Only your study apps may open."
-        "REELS_LIMIT" -> "You have completed your reels quota for today. Ask your parent for a task to unlock more reels."
-        else -> "This app is blocked by your parent."
+        "REELS_LIMIT" -> "You have completed your reels quota for today. Complete tasks to unlock more reels."
+        "BLOCKED_SITE" -> "This site is not available right now."
+        else -> "This app is not available right now."
     }
 
     /**
      * Round 8 item 49: the big KidFort headline shown on the block
-     * screen and the block overlay, one message per reason, in the
-     * parent's own words. The headline names the reason, the screen
-     * below it names the app.
+     * screen and the block overlay, one message per reason, in
+     * neutral system wording (round 10 item 73: no parent mention).
+     * The headline names the reason, the screen below it names
+     * the app.
      */
     fun blockHeadline(context: Context, reason: String): String = when (reason) {
         "BLOCKED_APP" -> context.getString(R.string.block_headline_blocked_app)
@@ -47,6 +62,7 @@ object EnforcementActions {
         "SCHOOL" -> context.getString(R.string.block_headline_school)
         "STUDY" -> context.getString(R.string.block_headline_study)
         "REELS_LIMIT" -> context.getString(R.string.block_headline_reels_limit)
+        "BLOCKED_SITE" -> context.getString(R.string.block_headline_blocked_site)
         else -> context.getString(R.string.block_headline_blocked_app)
     }
 

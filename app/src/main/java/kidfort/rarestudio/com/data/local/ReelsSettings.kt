@@ -48,7 +48,17 @@ private val Context.reelsDataStore by preferencesDataStore(name = "kidfort_reels
  * "self" (SELF_ID) and enforced for the person using the phone.
  */
 enum class ReelsPlatform(val id: String, val label: String, val packageNames: List<String>) {
-    TIKTOK("tiktok", "TikTok", listOf("com.zhiliaoapp.musically")),
+    TIKTOK(
+        "tiktok", "TikTok",
+        listOf(
+            "com.zhiliaoapp.musically",
+            // Round 10 item 68: Douyin was missing. The user's
+            // phone shows Douyin (the Chinese TikTok app) installed,
+            // and its reels were never counted or blocked because
+            // the package was not in the list.
+            "com.ss.android.ugc.aweme"
+        )
+    ),
     FACEBOOK("facebook", "Facebook", listOf("com.facebook.katana", "com.facebook.lite")),
     YOUTUBE("youtube", "YouTube", listOf("com.google.android.youtube"));
 

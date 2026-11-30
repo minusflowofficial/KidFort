@@ -30,6 +30,12 @@ class KidFortPreferences(private val context: Context) {
         val MAINTENANCE_MODE = booleanPreferencesKey("maintenance_mode")
         val PARENT_NAME = stringPreferencesKey("parent_name")
         val PARENT_EMAIL = stringPreferencesKey("parent_email")
+        // Round 10 item 76: the parent profile photo. The download
+        // URL comes from Firebase Storage, and the local file path
+        // is the cached copy on this phone, so the photo shows
+        // offline too and survives a restart.
+        val PROFILE_PHOTO_URL = stringPreferencesKey("profile_photo_url")
+        val PROFILE_PHOTO_LOCAL_PATH = stringPreferencesKey("profile_photo_local_path")
         // Update source: the owner publishes an update.json file
         // next to the APK. Empty until the owner sets it, so the
         // app never checks an invented URL.
@@ -68,6 +74,8 @@ class KidFortPreferences(private val context: Context) {
         val LOCK_LATCH_REASON = stringPreferencesKey("lock_latch_reason")
         /** Round 9 item 52: Settings push notifications toggle. */
         val PUSH_NOTIFICATIONS_ENABLED = booleanPreferencesKey("push_notifications_enabled")
+        /** Round 10 item 83: parent custom blocked websites, comma joined like the learning packages. */
+        val BLOCKED_SITES = stringPreferencesKey("blocked_sites")
         /**
          * Round 9 item 61: the pairing link. When the child phone
          * claims a pairing code, the parentUid and the parent
@@ -94,6 +102,9 @@ class KidFortPreferences(private val context: Context) {
     /** Parent profile name and email, shown on the Profile screen. Empty until set. */
     val parentName: Flow<String> = context.dataStore.data.map { it[PARENT_NAME] ?: "" }
     val parentEmail: Flow<String> = context.dataStore.data.map { it[PARENT_EMAIL] ?: "" }
+    // Round 10 item 76: the parent profile photo, cached locally.
+    val profilePhotoUrl: Flow<String?> = context.dataStore.data.map { it[PROFILE_PHOTO_URL] }
+    val profilePhotoLocalPath: Flow<String?> = context.dataStore.data.map { it[PROFILE_PHOTO_LOCAL_PATH] }
     /** Internet pause, persisted so the Home toggle survives a restart (Milestone 2). */
     val internetPaused: Flow<Boolean> = context.dataStore.data.map { it[INTERNET_PAUSED] ?: false }
     /** Master protection switch, on by default. */
@@ -135,6 +146,14 @@ class KidFortPreferences(private val context: Context) {
     }
     suspend fun setParentName(name: String) { context.dataStore.edit { it[PARENT_NAME] = name } }
     suspend fun setParentEmail(email: String) { context.dataStore.edit { it[PARENT_EMAIL] = email } }
+    // Round 10 item 76: save the photo URL from Firebase Storage
+    // and the cached copy on this phone.
+    suspend fun setProfilePhoto(url: String?, localPath: String?) {
+        context.dataStore.edit {
+            if (url == null) it.remove(PROFILE_PHOTO_URL) else it[PROFILE_PHOTO_URL] = url
+            if (localPath == null) it.remove(PROFILE_PHOTO_LOCAL_PATH) else it[PROFILE_PHOTO_LOCAL_PATH] = localPath
+        }
+    }
     suspend fun setInternetPaused(paused: Boolean) { context.dataStore.edit { it[INTERNET_PAUSED] = paused } }
     suspend fun setProtectionEnabled(enabled: Boolean) { context.dataStore.edit { it[PROTECTION_ENABLED] = enabled } }
     suspend fun setBedtimeEnabled(enabled: Boolean) { context.dataStore.edit { it[BEDTIME_ENABLED] = enabled } }
@@ -172,6 +191,35 @@ class KidFortPreferences(private val context: Context) {
     }
     suspend fun clearLockLatch() {
         context.dataStore.edit { it[LOCK_LATCHED] = false; it.remove(LOCK_LATCH_REASON) }
+    }
+
+    /** Round 10 item 83: the parent custom blocked websites. */
+    val blockedSites: Flow<Set<String>> = context.dataStore.data.map {
+        it[BLOCKED_SITES].orEmpty().split(",").map { site -> site.trim().lowercase() }
+            .filter { site -> site.isNotBlank() }.toSet()
+    }
+    suspend fun setBlockedSites(sites: Set<String>) {
+        context.dataStore.edit { it[BLOCKED_SITES] = sites.joinToString(",") }
+    }
+    suspend fun addBlockedSite(site: String) {
+        val host = site.trim().lowercase()
+            .removePrefix("https://").removePrefix("http://")
+            .substringBefore("/").substringBefore("?").removePrefix("www.")
+        if (host.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[BLOCKED_SITES].orEmpty().split(",")
+                .map { s -> s.trim().lowercase() }.filter { s -> s.isNotBlank() }.toMutableSet()
+            current.add(host)
+            prefs[BLOCKED_SITES] = current.joinToString(",")
+        }
+    }
+    suspend fun removeBlockedSite(site: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[BLOCKED_SITES].orEmpty().split(",")
+                .map { s -> s.trim().lowercase() }.filter { s -> s.isNotBlank() }.toMutableSet()
+            current.remove(site.trim().lowercase())
+            prefs[BLOCKED_SITES] = current.joinToString(",")
+        }
     }
 
     /** Round 9 item 52: Settings push notifications toggle, on by default. */

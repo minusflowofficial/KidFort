@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -243,10 +245,17 @@ fun BlockScreenContent(
     parentUnlock: Boolean = false,
     pinSet: Boolean = false,
     onUnlockPin: ((String, (Boolean, String?) -> Unit) -> Unit)? = null,
-    onUnlockBiometric: (() -> Unit)? = null
+    onUnlockBiometric: (() -> Unit)? = null,
+    /** Round 10 item 72: the bell opens the Alerts screen. When
+     * null (the block screen is shown from a plain context), the
+     * bell falls back to going Home. */
+    onOpenAlerts: (() -> Unit)? = null
 ) {
     var pin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
+    // Round 10 item 72: the warning icon toggles this, so the
+    // person seeing the block can read why it appeared.
+    var showDetails by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Item 59: the blocked app real icon, loaded from the package
     // manager. Falls back to the app initial when the package is
@@ -288,10 +297,24 @@ fun BlockScreenContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Round 10 item 80: the block screen draws
+                        // under the status bar, so the top icons
+                        // used to sit under the battery, time and
+                        // signal icons. Keep them below the status
+                        // bar, inside their own limits.
+                        .statusBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ShieldIcon(sizeDp = 40)
+                    // Round 10 item 72: every icon on the block
+                    // screen does something. The shield goes Home,
+                    // the warning shows why this screen appeared,
+                    // the bell opens Alerts. No dead icons.
+                    Box(
+                        modifier = Modifier.clickable { onBack() }
+                    ) {
+                        ShieldIcon(sizeDp = 40)
+                    }
                     Spacer(Modifier.width(10.dp))
                     Text(
                         "KidFort",
@@ -299,19 +322,22 @@ fun BlockScreenContent(
                         color = Color.White
                     )
                     Spacer(Modifier.weight(1f))
-                    Icon(
-                        Icons.Filled.WarningAmber,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Icon(
-                        Icons.Filled.Notifications,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    IconButton(onClick = { showDetails = !showDetails }) {
+                        Icon(
+                            Icons.Filled.WarningAmber,
+                            contentDescription = stringResource(R.string.block_details_title),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    IconButton(onClick = { (onOpenAlerts ?: onBack)() }) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = stringResource(R.string.alerts),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
                 Text(
                     appName,
@@ -457,6 +483,48 @@ fun BlockScreenContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF666666),
                         textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+        if (showDetails) {
+            // Round 10 item 72: the warning icon opens this, so
+            // the person seeing the block can read exactly why it
+            // appeared: which app, what happened, and how much is
+            // left. Neutral system wording, no parent mention.
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .background(Color.White, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    stringResource(R.string.block_details_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.Black
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.block_app_label) + ": " + appName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF333333)
+                )
+                if (reasonText != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        reasonText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF333333)
+                    )
+                }
+                if (detail != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF666666)
                     )
                 }
             }

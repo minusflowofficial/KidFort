@@ -12,6 +12,22 @@ import kidfort.rarestudio.com.data.local.DailyUsage
  */
 data class DayTotal(val date: String, val totalMinutes: Int)
 data class AppTotal(val packageName: String, val appName: String, val totalMinutes: Int)
+/**
+ * Round 10 item 81: one reels platform in the report. One row per
+ * platform: TikTok, Facebook, Facebook Lite and YouTube. The reels
+ * count is estimated from the foreground time in that platform
+ * (30 seconds in a reels app counts as one reel, the same estimate
+ * the Reels screen uses), and the minutes are the real foreground
+ * minutes from UsageStats. [packageName] is the primary package,
+ * used to find the real brand icon in the installed-apps list.
+ */
+data class PlatformReels(
+    val platformId: String,
+    val platformName: String,
+    val packageName: String,
+    val reelsWatched: Int,
+    val reelsMinutes: Int
+)
 data class WeeklyReport(
     val childId: String,
     val dates: List<String>,
@@ -37,7 +53,11 @@ object Reports {
             .sortedBy { it.date }
         val byApp = rows.groupBy { it.packageName }
             .map { (pkg, appRows) ->
-                AppTotal(pkg, appNames[pkg] ?: pkg, appRows.sumOf { it.minutesUsed })
+                // Round 10 item 75: never show a raw package name
+                // as the app name in the weekly report. When no
+                // real name is known for the package, clean the
+                // package name into a readable name instead.
+                AppTotal(pkg, appNames[pkg] ?: AppNames.cleanPackageName(pkg), appRows.sumOf { it.minutesUsed })
             }.sortedByDescending { it.totalMinutes }
         val childAlerts = alerts.filter { it.childId == childId }
         return WeeklyReport(

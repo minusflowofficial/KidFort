@@ -59,7 +59,11 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
                 context.packageManager.getApplicationLabel(
                     context.packageManager.getApplicationInfo(foreground, 0)
                 ).toString()
-            } catch (e: PackageManager.NameNotFoundException) { foreground }
+            } catch (e: PackageManager.NameNotFoundException) {
+                // Round 10 item 75: never show a raw package name
+                // on the block screen or in an alert.
+                kidfort.rarestudio.com.util.AppNames.cleanPackageName(foreground)
+            }
             val shown = EnforcementActions.showBlockScreen(
                 context, appName, reason, rules.blockDetail(reason, foreground), false, foreground
             )

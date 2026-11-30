@@ -56,6 +56,9 @@ sealed class Screen(val route: String) {
     data object Auth : Screen("auth")
     data object PinSetup : Screen("pin_setup")
     data object PinUnlock : Screen("pin_unlock")
+    // Round 10 item 78: PIN reset after biometric or ID and
+    // selfie verification. Next to PinUnlock.
+    data object ResetPin : Screen("reset_pin")
     data object Pairing : Screen("pairing")
     data object PairingCode : Screen("pairing_code")
     data object Permissions : Screen("permissions")

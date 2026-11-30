@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -823,6 +824,7 @@ fun PinUnlockScreen(
     viewModel: KidFortViewModel,
     onUnlocked: () -> Unit,
     onBiometric: () -> Unit,
+    onForgotPin: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -895,6 +897,12 @@ fun PinUnlockScreen(
                     onClick = onBiometric,
                     heightDp = 56
                 )
+                Spacer(Modifier.height(8.dp))
+                // Round 10 item 78: PIN reset, only after
+                // biometric or ID and selfie verification.
+                TextButton(onClick = onForgotPin) {
+                    Text(stringResource(R.string.forgot_pin))
+                }
             }
         }
         Spacer(Modifier.height(24.dp))

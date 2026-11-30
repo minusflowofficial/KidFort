@@ -18,6 +18,7 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.data.local.ReelsSettings
 
 /**
  * Real VPN web filter (Milestone 2, PRD FR-20 to FR-23).
@@ -53,6 +54,10 @@ class KidFortVpnService : VpnService() {
     private var pausedMode = false
     private val blockedAlertAt = mutableMapOf<String, Long>()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Round 10 item 83: the parent custom blocked sites, loaded
+     * when the filter starts and cached, because the packet loop
+     * cannot read DataStore on every DNS query. */
+    @Volatile private var customBlockedHosts: Set<String> = emptySet()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -89,6 +94,14 @@ class KidFortVpnService : VpnService() {
 
     private fun startFilter() {
         stopFilter()
+        // Round 10 item 83: load the parent custom blocked sites
+        // once, so the packet loop can check them without touching
+        // DataStore on every query.
+        serviceScope.launch {
+            try {
+                customBlockedHosts = KidFortPreferences(applicationContext).blockedSites.first()
+            } catch (e: Exception) { customBlockedHosts = emptySet() }
+        }
         val builder = Builder()
             .setSession("KidFort")
             .addAddress("10.0.0.2", 32)
@@ -178,7 +191,11 @@ class KidFortVpnService : VpnService() {
         if (dstPort != 53) return
         val dnsStart = headerLength + 8
         val host = parseDnsHostname(packet, dnsStart) ?: return
-        if (WebFilter.isBlocked(host, DEFAULT_BLOCKED_KEYWORDS, emptySet())) {
+        // Round 10 item 83: built-in adult and gambling domains,
+        // keyword matching and the parent custom blocked sites.
+        // The filter covers the whole phone, browser and in-app
+        // browsers alike, because it works on DNS.
+        if (WebFilter.isBlocked(host, WebFilter.DEFAULT_BLOCKED_KEYWORDS, customBlockedHosts)) {
             recordBlockedHost(host)
             return // Drop: no answer, the name does not resolve.
         }
@@ -248,12 +265,28 @@ class KidFortVpnService : VpnService() {
         return labels.joinToString(".")
     }
 
+    /**
+     * Round 10 item 83: a blocked site is not only dropped at
+     * DNS level. The parent gets an alert row in the Alerts feed
+     * plus a notification, and the person opening the site sees
+     * the same neutral KidFort block screen as every other
+     * block, with no parent mention. One alert and one overlay
+     * per host per minute, so a page retrying its DNS does not
+     * spam either. When the overlay permission is off, the
+     * overlay call returns false and the notification is all
+     * the user sees, which the Controls screen states honestly.
+     */
     private fun recordBlockedHost(host: String) {
         val now = System.currentTimeMillis()
         if (now - (blockedAlertAt[host] ?: 0L) < 60_000L) return
         blockedAlertAt[host] = now
-        AlertNotifier.post(
-            this, getString(R.string.blocked_website_attempt),
+        AlertNotifier.postAlert(
+            this, ReelsSettings.SELF_ID, "BLOCKED_SITE",
+            getString(R.string.blocked_website_attempt),
+            getString(R.string.site_blocked_by_web_filter, host)
+        )
+        EnforcementActions.showBlockOverlay(
+            this, host, "BLOCKED_SITE",
             getString(R.string.site_blocked_by_web_filter, host)
         )
     }
@@ -283,8 +316,8 @@ class KidFortVpnService : VpnService() {
         const val ACTION_START = "kidfort.rarestudio.com.action.START_FILTER"
         const val ACTION_STOP = "kidfort.rarestudio.com.action.STOP_FILTER"
         const val EXTRA_PAUSED = "paused"
-        // Default blocked keywords, hostname matching only, not page content.
-        val DEFAULT_BLOCKED_KEYWORDS = listOf("porn", "xxx", "casino", "betting", "gambling")
+        // Round 10 item 83: the keyword and domain lists live in
+        // WebFilter now, so there is one list, not two copies.
 
         /** Starts the filter. Call only after VpnService.prepare returned null (consent granted). */
         fun start(context: Context, paused: Boolean) {

@@ -186,10 +186,17 @@ private fun ReelsControlCard(settings: ReelsSettings, childId: String, childName
     var timeText by remember { mutableStateOf("") }
     var countText by remember { mutableStateOf("") }
     var savedNote by remember { mutableStateOf<String?>(null) }
+    // Round 10 item 68: live refresh. The numbers used to freeze
+    // at the values read when the card opened, so while Facebook
+    // was open the parent saw nothing move. Re-read every 3
+    // seconds, the same interval the watch service counts on.
     LaunchedEffect(childId, limit, timeLimit) {
-        secondsToday = settings.secondsToday(childId)
-        scrollToday = settings.scrollReelsToday(childId)
-        bonusToday = settings.bonusToday(childId)
+        while (true) {
+            secondsToday = settings.secondsToday(childId)
+            scrollToday = settings.scrollReelsToday(childId)
+            bonusToday = settings.bonusToday(childId)
+            kotlinx.coroutines.delay(3000)
+        }
     }
     val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
     val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
@@ -441,8 +448,50 @@ private fun ReelsFilterCard(settings: ReelsSettings) {
             loaded = true
         }
     }
+    // Round 10 item 82: the Caption Reader only works when the
+    // KidFort AccessibilityService is enabled, and nothing on
+    // this screen said so. The parent set keywords, saw no
+    // filtering, and the old copy even said reels are not hidden
+    // yet. This row shows the live status and, when the service
+    // is off, a button that opens the right Accessibility screen.
+    // The status is re-read every 2 seconds while the card is
+    // visible, so it flips to ON the moment the parent enables
+    // the service and comes back.
+    var captionReaderOn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            captionReaderOn = try {
+                PermissionActions.isGranted(context, PermissionKey.ACCESSIBILITY)
+            } catch (e: Exception) { false }
+            kotlinx.coroutines.delay(2000)
+        }
+    }
     GlassCard {
         Text(stringResource(R.string.content_filter), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.caption_reader_status),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(if (captionReaderOn) R.string.caption_reader_on else R.string.caption_reader_off),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
+        if (!captionReaderOn) {
+            Spacer(Modifier.height(8.dp))
+            KidFortSecondaryButton(
+                text = stringResource(R.string.caption_reader_enable),
+                onClick = { PermissionActions.openSettings(context, PermissionKey.ACCESSIBILITY) }
+            )
+            val hint = PermissionActions.restrictedSettingsHint(context, PermissionKey.ACCESSIBILITY)
+            if (hint != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(hint, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.manage_keywords),
@@ -577,10 +626,17 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
     var scrollToday by remember { mutableStateOf(0) }
     var bonusToday by remember { mutableStateOf(0) }
     var counterShown by remember { mutableStateOf(false) }
+    // Round 10 item 68: live refresh. The numbers used to freeze
+    // at the values read when the card opened, so while Facebook
+    // was open the parent saw nothing move. Re-read every 3
+    // seconds, the same interval the watch service counts on.
     LaunchedEffect(childId, limit) {
-        secondsToday = settings.secondsToday(childId)
-        scrollToday = settings.scrollReelsToday(childId)
-        bonusToday = settings.bonusToday(childId)
+        while (true) {
+            secondsToday = settings.secondsToday(childId)
+            scrollToday = settings.scrollReelsToday(childId)
+            bonusToday = settings.bonusToday(childId)
+            kotlinx.coroutines.delay(3000)
+        }
     }
     val watched = ReelsGate.effectiveReelsWatched(secondsToday, scrollToday)
     val left = ReelsGate.reelsLeft(limit, secondsToday, bonusToday, scrollToday)
@@ -648,12 +704,16 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                 GradientButton(
                     text = stringResource(R.string.show_counter_now),
                     onClick = {
-                        val text = if (limit > 0) {
-                            context.getString(R.string.overlay_reels_count, watched, left.coerceAtLeast(0))
-                        } else {
-                            context.getString(R.string.overlay_reels_watched, watched)
-                        }
-                        ReelsCounterOverlay.show(context, text, left == 0 && limit > 0)
+                        // Round 10 item 67: the premium two-line
+                        // pill, with the live numbers.
+                        ReelsCounterOverlay.show(
+                            context = context,
+                            watched = watched,
+                            left = left.coerceAtLeast(0),
+                            limit = limit,
+                            secondsToday = secondsToday,
+                            mode = if (limit > 0) "count" else "watched"
+                        )
                         // Round 9 item 53: pin the counter, so the
                         // watch service keeps it visible instead of
                         // hiding it on its next poll.

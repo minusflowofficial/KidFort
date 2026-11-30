@@ -53,12 +53,43 @@ class UsageStatsHelper(private val context: Context) {
         return stats.filter { it.totalTimeInForeground > 0 }
             .groupBy { it.packageName }
             .mapNotNull { (packageName, rows) ->
-                val label = try {
+                // Round 10 item 75: never show a raw package name
+                // as the label. When the real label cannot be read,
+                // clean the package name into a readable name.
+                val rawLabel = try {
                     pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
-                } catch (e: PackageManager.NameNotFoundException) { packageName }
+                } catch (e: PackageManager.NameNotFoundException) { null }
+                val label = if (rawLabel != null && rawLabel != packageName) rawLabel
+                    else kidfort.rarestudio.com.util.AppNames.cleanPackageName(packageName)
                 val minutes = (rows.sumOf { it.totalTimeInForeground } / 60_000L).toInt()
                 if (minutes <= 0) null else AppUsage(packageName, label, minutes)
             }.sortedByDescending { it.minutes }
+    }
+
+    /**
+     * Round 10 item 68: the same window as todayUsage, but in
+     * SECONDS per package. todayUsage rounds to whole minutes,
+     * so a Facebook session under a minute reconciled to 0 and
+     * reels were never counted on social media at all when the
+     * watch service was dead. The reels reconcile in ReelsGate
+     * uses this, so every second in a reels app counts.
+     */
+    fun todayUsageSeconds(): Map<String, Int> {
+        val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val calendar = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, calendar.timeInMillis, now)
+            ?: return emptyMap()
+        return stats.filter { it.totalTimeInForeground > 0 }
+            .groupBy { it.packageName }
+            .mapValues { (_, rows) ->
+                (rows.sumOf { it.totalTimeInForeground } / 1000L).toInt()
+            }.filterValues { it > 0 }
     }
 
     /**

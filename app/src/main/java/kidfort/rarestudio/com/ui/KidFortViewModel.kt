@@ -3,6 +3,9 @@ package kidfort.rarestudio.com.ui
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kidfort.rarestudio.com.data.auth.FirebaseAuthRepository
@@ -21,6 +24,7 @@ import kidfort.rarestudio.com.data.repository.LocationHistoryRepository
 import kidfort.rarestudio.com.data.repository.SyncQueueRepository
 import kidfort.rarestudio.com.data.repository.UsageRepository
 import kidfort.rarestudio.com.data.sync.FirebaseLocationSync
+import kidfort.rarestudio.com.data.sync.FirebaseProfileSync
 import kidfort.rarestudio.com.data.sync.SyncedLocation
 import kidfort.rarestudio.com.data.sync.SyncedZone
 import kidfort.rarestudio.com.enforcement.AlertNotifier
@@ -30,7 +34,9 @@ import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.ReelsGate
 import kidfort.rarestudio.com.enforcement.UninstallProtection
 import kidfort.rarestudio.com.enforcement.UsageStatsHelper
+import kidfort.rarestudio.com.util.AppNames
 import kidfort.rarestudio.com.util.Battery
+import kidfort.rarestudio.com.util.PlatformReels
 import kidfort.rarestudio.com.util.GeofenceLogic
 import kidfort.rarestudio.com.util.Modes
 import kidfort.rarestudio.com.util.PairingCode
@@ -116,8 +122,16 @@ data class KidFortUiState(
     val studyModeEnabled: Boolean = false,
     val studyPackages: Set<String> = emptySet(),
     val allowedLearningPackages: Set<String> = emptySet(),
+    /** Round 10 item 83: the parent custom blocked websites. */
+    val customBlockedSites: List<String> = emptyList(),
     val usageHistory: List<DailyUsage> = emptyList(),
     val weeklyReport: WeeklyReport? = null,
+    /** Round 10 item 81: reels by platform for the report, one row
+     * per platform with its reels count and time, plus the total
+     * and the shared reels limit for the quota status. */
+    val weeklyPlatformReels: List<PlatformReels> = emptyList(),
+    val weeklyReelsTotal: Int = 0,
+    val weeklyReelsLimit: Int = 0,
     val blockedAttempts: Int = 0,
     val locationHistory: List<LocationPoint> = emptyList(),
     /** Round 9 item 61: latest point synced from the child phone
@@ -140,12 +154,45 @@ data class KidFortUiState(
     /** Parent profile, stored in DataStore. Empty until the parent sets it on the Profile screen. */
     val parentName: String = "",
     val parentEmail: String = "",
+    /** Round 10 item 76: the parent profile photo. The URL comes
+     * from Firebase Storage, the local path is the cached copy on
+     * this phone, so the photo shows offline too. */
+    val parentPhotoUrl: String? = null,
+    val parentPhotoLocalPath: String? = null,
     /** Firebase Auth (project KidFort). Signed in parents stay signed in across restarts. */
     val authSignedIn: Boolean = false,
     val authEmail: String? = null,
-    val authLoading: Boolean = false
+    /** Round 10 item 69: the signed-in account display name from
+     * Firebase Auth (the Google account name when signed in with
+     * Google), so Home can greet the parent by name. */
+    val authDisplayName: String? = null,
+    val authLoading: Boolean = false,
+    /** Round 10 item 68: live reels numbers, refreshed every 3
+     * seconds by the ViewModel ticker, so the Reels screen moves
+     * in real time while a reels app is open. */
+    val reelsSecondsLive: Int = 0,
+    val reelsScrollsLive: Int = 0
 ) {
     val selectedChild: ChildProfile? get() = children.firstOrNull { it.id == selectedChildId } ?: children.firstOrNull()
+    /**
+     * Round 10 item 69: the name Home greets and the drawer shows.
+     * The parent profile name first, then the signed-in account
+     * display name from Firebase Auth, then the email prefix, so
+     * Home says "Hello, Emily!" instead of a generic "Hello,
+     * Parent!". Never a generic parent greeting when a real name
+     * is known.
+     */
+    val parentDisplayName: String
+        get() {
+            if (parentName.isNotBlank()) return parentName.trim()
+            if (!authDisplayName.isNullOrBlank()) return authDisplayName.trim()
+            val prefix = (authEmail?.substringBefore("@") ?: parentEmail.substringBefore("@"))
+            if (prefix.isNotBlank()) {
+                return prefix.split(".", "_", "-").filter { it.isNotEmpty() }
+                    .joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } }
+            }
+            return "Parent"
+        }
     val remainingMinutes: Int get() {
         val c = selectedChild
         return if (c != null) {
@@ -201,10 +248,19 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     }
     private val authStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { auth ->
         val email = auth.currentUser?.email
-        _state.update { it.copy(authSignedIn = email != null, authEmail = email) }
+        val displayName = auth.currentUser?.displayName
+        val wasSignedIn = _state.value.authSignedIn
+        _state.update { it.copy(authSignedIn = email != null, authEmail = email, authDisplayName = displayName) }
         if (email != null && _state.value.parentEmail.isBlank()) {
             _state.update { it.copy(parentEmail = email) }
             viewModelScope.launch { prefs.setParentEmail(email) }
+        }
+        // Round 10 items 76-77: on sign in, restore the PIN from
+        // the account when this phone has none, and refresh the
+        // profile photo from the account.
+        if (email != null && !wasSignedIn) {
+            viewModelScope.launch { restorePinFromCloud() }
+            viewModelScope.launch { refreshPhotoFromCloud() }
         }
     }
 
@@ -257,6 +313,39 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 _state.update { it.copy(parentEmail = email) }
             }
         }
+        // Round 10 item 76: the parent profile photo, cached locally.
+        viewModelScope.launch {
+            prefs.profilePhotoUrl.collect { url ->
+                _state.update { it.copy(parentPhotoUrl = url) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.profilePhotoLocalPath.collect { path ->
+                _state.update { it.copy(parentPhotoLocalPath = path) }
+            }
+        }
+        // Round 10 item 68: live reels numbers. The Reels screen
+        // used to read the seconds once when it opened, so while
+        // it stayed open the numbers never moved, and the parent
+        // saw no real-time update even while Facebook was open.
+        // This ticker re-reads the stored reels seconds and scroll
+        // count every 3 seconds, the same interval the watch
+        // service counts on, so the Reels screen and the counter
+        // move live while a reels app is open.
+        viewModelScope.launch {
+            val reelsSettings = ReelsSettings(getApplication())
+            while (true) {
+                try {
+                    val subjectId = _state.value.selectedChild?.id ?: ReelsSettings.SELF_ID
+                    val seconds = reelsSettings.secondsToday(subjectId)
+                    val scrolls = reelsSettings.scrollReelsToday(subjectId)
+                    if (seconds != _state.value.reelsSecondsLive || scrolls != _state.value.reelsScrollsLive) {
+                        _state.update { it.copy(reelsSecondsLive = seconds, reelsScrollsLive = scrolls) }
+                    }
+                } catch (e: Exception) { /* Live numbers are best effort. */ }
+                kotlinx.coroutines.delay(3000)
+            }
+        }
         viewModelScope.launch {
             prefs.selfDailyLimitMinutes.collect { minutes ->
                 _state.update { it.copy(selfDailyLimitMinutes = minutes) }
@@ -297,6 +386,12 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.studyPackages.collect { packages ->
                 _state.update { it.copy(studyPackages = packages) }
+            }
+        }
+        // Round 10 item 83: the parent custom blocked websites.
+        viewModelScope.launch {
+            prefs.blockedSites.collect { sites ->
+                _state.update { it.copy(customBlockedSites = sites.sorted()) }
             }
         }
         // Children and their app rules are loaded from Room, so a
@@ -499,12 +594,148 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             val salt = PinSecurity.generateSalt()
             val hash = PinSecurity.hashPin(pin, salt)
             prefs.storePinHash(hash, salt)
+            // Round 10 item 77: back the PIN hash up to the parent
+            // account, so it survives a reinstall. Only the salted
+            // hash leaves the phone, never the plain PIN.
+            try {
+                val uid = FirebaseProfileSync.currentUid()
+                if (uid != null) FirebaseProfileSync.savePinToCloud(uid, hash, salt)
+            } catch (e: Exception) { /* Offline or no rules: the local PIN still works. */ }
             storedPinHash = hash
             storedPinSalt = salt
             _state.update {
                 it.copy(pinSet = true, unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L)
             }
             onResult(true)
+        }
+    }
+
+    /**
+     * Round 10 item 76: saves a new parent profile photo. The
+     * picked image is downscaled and compressed to JPEG, written
+     * to the local cache at once so the photo shows immediately,
+     * and uploaded to Firebase Storage under the signed-in
+     * account, so it survives restart, phone change and reinstall.
+     * When nobody is signed in, or the upload fails, the local
+     * copy still shows. Calls back with true when the photo is
+     * saved locally, false when the picked image could not be
+     * read at all.
+     */
+    fun setProfilePhoto(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) { readAndCompressPhoto(uri) }
+                if (bytes == null) { onResult(false); return@launch }
+                val localPath = withContext(Dispatchers.IO) { savePhotoBytesToCache(bytes) }
+                if (localPath == null) { onResult(false); return@launch }
+                var url = _state.value.parentPhotoUrl
+                val uid = FirebaseProfileSync.currentUid()
+                if (uid != null) {
+                    url = FirebaseProfileSync.uploadProfilePhoto(uid, bytes) ?: url
+                }
+                prefs.setProfilePhoto(url, localPath)
+                onResult(true)
+            } catch (e: Exception) { onResult(false) }
+        }
+    }
+
+    /** Downscales a picked image to at most 1024px and compresses it to JPEG, so uploads stay small. */
+    private fun readAndCompressPhoto(uri: Uri): ByteArray? {
+        return try {
+            val resolver = getApplication<Application>().contentResolver
+            val input = resolver.openInputStream(uri) ?: return null
+            val original = BitmapFactory.decodeStream(input)
+            input.close()
+            if (original == null) return null
+            val maxSide = 1024
+            val scale = minOf(1f, maxSide / maxOf(original.width, original.height).toFloat())
+            val scaled = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    original,
+                    (original.width * scale).toInt(),
+                    (original.height * scale).toInt(),
+                    true
+                )
+            } else original
+            val out = java.io.ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            out.toByteArray()
+        } catch (e: Exception) { null }
+    }
+
+    /** Writes photo bytes to the app private cache file and returns its path, or null when the write failed. */
+    private fun savePhotoBytesToCache(bytes: ByteArray): String? {
+        return try {
+            val file = java.io.File(getApplication<Application>().filesDir, "parent_photo.jpg")
+            file.writeBytes(bytes)
+            file.absolutePath
+        } catch (e: Exception) { null }
+    }
+
+    /**
+     * Round 10 item 77: restores the PIN hash from the parent
+     * account when this phone has none, so a reinstall asks for
+     * the existing PIN instead of a fresh setup. No local PIN
+     * means no restore is needed.
+     */
+    private suspend fun restorePinFromCloud() {
+        try {
+            if (storedPinHash != null) return
+            val uid = FirebaseProfileSync.currentUid() ?: return
+            val (hash, salt) = FirebaseProfileSync.fetchPinFromCloud(uid) ?: return
+            prefs.storePinHash(hash, salt)
+            storedPinHash = hash
+            storedPinSalt = salt
+            _state.update { it.copy(pinSet = true) }
+        } catch (e: Exception) { /* Offline or no rules: local state stays truthful. */ }
+    }
+
+    /**
+     * Round 10 item 76: downloads the profile photo from the
+     * account when the saved URL is newer than the cached copy,
+     * so a fresh phone shows the photo after sign in.
+     */
+    private suspend fun refreshPhotoFromCloud() {
+        try {
+            val uid = FirebaseProfileSync.currentUid() ?: return
+            val url = FirebaseProfileSync.fetchProfilePhotoUrl(uid) ?: return
+            if (url == _state.value.parentPhotoUrl) return
+            val localPath = downloadPhotoToCache(url) ?: return
+            prefs.setProfilePhoto(url, localPath)
+        } catch (e: Exception) { /* Offline or no rules: the cached photo stays. */ }
+    }
+
+    private suspend fun downloadPhotoToCache(url: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 15000
+            connection.readTimeout = 15000
+            val bytes = connection.inputStream.use { it.readBytes() }
+            connection.disconnect()
+            savePhotoBytesToCache(bytes)
+        } catch (e: Exception) { null }
+    }
+
+    /**
+     * Round 10 item 78: submits an ID card photo plus a selfie
+     * for a PIN reset. Both are compressed, uploaded to the
+     * parent's own Firebase Storage folder, and a pending request
+     * is written to Firestore. The request waits for review: it
+     * does NOT reset the PIN by itself. Calls back with true when
+     * the request was submitted, false when sign in, the photos,
+     * or the upload failed.
+     */
+    fun submitVerification(idUri: Uri, selfieUri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val uid = FirebaseProfileSync.currentUid()
+                if (uid == null) { onResult(false); return@launch }
+                val idBytes = withContext(Dispatchers.IO) { readAndCompressPhoto(idUri) }
+                val selfieBytes = withContext(Dispatchers.IO) { readAndCompressPhoto(selfieUri) }
+                if (idBytes == null || selfieBytes == null) { onResult(false); return@launch }
+                val ok = FirebaseProfileSync.submitVerificationRequest(uid, idBytes, selfieBytes)
+                onResult(ok)
+            } catch (e: Exception) { onResult(false) }
         }
     }
 
@@ -778,7 +1009,9 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 val appName = existing?.appName
                     ?: _state.value.installedApps.firstOrNull { a -> a.packageName == packageName }?.appName
                     ?: _state.value.topApps.firstOrNull { a -> a.packageName == packageName }?.appName
-                    ?: packageName
+                    // Round 10 item 75: never store a raw package
+                    // name as the app name in a rule.
+                    ?: AppNames.cleanPackageName(packageName)
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
                         packageName, subjectId, appName,
@@ -858,6 +1091,14 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     fun setAllowedLearningPackages(packages: Set<String>) {
         _state.update { it.copy(allowedLearningPackages = packages) }
         viewModelScope.launch { prefs.setAllowedLearningPackages(packages) }
+    }
+
+    /** Round 10 item 83: the parent adds or removes their own blocked websites. */
+    fun addBlockedSite(site: String) {
+        viewModelScope.launch { prefs.addBlockedSite(site) }
+    }
+    fun removeBlockedSite(site: String) {
+        viewModelScope.launch { prefs.removeBlockedSite(site) }
     }
 
     /** Restriction right now, from real state and the current time. Null means no restriction. */
@@ -959,7 +1200,9 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             }
             val pm = getApplication<Application>().packageManager
             val foregroundName = foreground?.let {
-                try { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() } catch (e: Exception) { it }
+                // Round 10 item 75: never show a raw package name
+                // as the current app name.
+                try { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() } catch (e: Exception) { AppNames.cleanPackageName(it) }
             }
             val blocked = _state.value.blockedPackages
             _state.update { s ->
@@ -1044,7 +1287,9 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 db.appRuleDao().upsert(
                     kidfort.rarestudio.com.data.local.AppRule(
                         packageName, subjectId,
-                        existing?.appName ?: app?.appName ?: packageName,
+                        // Round 10 item 75: never store a raw
+                        // package name as the app name in a rule.
+                        existing?.appName ?: app?.appName ?: AppNames.cleanPackageName(packageName),
                         !blocked, existing?.dailyLimitMinutes
                     )
                 )
@@ -1217,6 +1462,39 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             s.topApps.associate { it.packageName to it.appName }
         val report = Reports.generateWeeklyReport(subjectId, s.usageHistory, s.alerts, s.blockedAttempts, appNames)
         _state.update { it.copy(weeklyReport = report) }
+        // Round 10 item 81: reels by platform. The per-platform
+        // rows come from real UsageStats foreground seconds today,
+        // one row per platform (TikTok, Facebook, Facebook Lite,
+        // YouTube), so the report shows how many reels were
+        // watched on each. The count is the same 30 second estimate
+        // the Reels screen uses, and the limit is the shared reels
+        // limit for the quota status.
+        viewModelScope.launch {
+            try {
+                val secondsByPackage = withContext(Dispatchers.IO) {
+                    UsageStatsHelper(getApplication()).todayUsageSeconds()
+                }
+                val reels = ReelsSettings(getApplication())
+                val limit = reels.limit(subjectId)
+                fun row(id: String, name: String, primary: String, packages: List<String>): PlatformReels {
+                    val seconds = packages.sumOf { secondsByPackage[it] ?: 0 }
+                    return PlatformReels(id, name, primary, seconds / 30, seconds / 60)
+                }
+                val rows = listOf(
+                    row("tiktok", "TikTok", "com.zhiliaoapp.musically", listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.aweme")),
+                    row("facebook", "Facebook", "com.facebook.katana", listOf("com.facebook.katana")),
+                    row("facebook_lite", "Facebook Lite", "com.facebook.lite", listOf("com.facebook.lite")),
+                    row("youtube", "YouTube", "com.google.android.youtube", listOf("com.google.android.youtube"))
+                )
+                _state.update {
+                    it.copy(
+                        weeklyPlatformReels = rows,
+                        weeklyReelsTotal = rows.sumOf { r -> r.reelsWatched },
+                        weeklyReelsLimit = limit
+                    )
+                }
+            } catch (e: Exception) { /* No Usage Access: the report keeps working without the reels rows. */ }
+        }
     }
 
     fun recordBlockedAttempt() {

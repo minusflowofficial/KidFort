@@ -80,14 +80,16 @@ class ForegroundWatchService : Service() {
             Notification.Builder(this, CHANNEL_ID)
                 .setContentTitle("KidFort protection is on")
                 .setContentText("App rules, screen time and bedtime are being enforced.")
-                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setSmallIcon(NotificationIcons.smallIconRes())
+                .setLargeIcon(NotificationIcons.largeIcon(this))
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
                 .setContentTitle("KidFort protection is on")
                 .setContentText("App rules, screen time and bedtime are being enforced.")
-                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setSmallIcon(NotificationIcons.smallIconRes())
+                .setLargeIcon(NotificationIcons.largeIcon(this))
                 .build()
         }
         startForeground(NOTIFICATION_ID, notification)
@@ -176,8 +178,11 @@ class ForegroundWatchService : Service() {
                     )
                     ReelsCounterOverlay.show(
                         this,
-                        getString(R.string.overlay_reels_watched, watched),
-                        limitReached = false
+                        watched = watched,
+                        left = -1,
+                        limit = 0,
+                        secondsToday = reelsSettings.secondsToday(subjectId),
+                        mode = "watched"
                     )
                 } catch (e: Exception) { /* Counter is best effort. */ }
             } else {
@@ -206,8 +211,11 @@ class ForegroundWatchService : Service() {
                     )
                     ReelsCounterOverlay.show(
                         this,
-                        getString(R.string.overlay_reels_watched, watched),
-                        limitReached = false
+                        watched = watched,
+                        left = -1,
+                        limit = 0,
+                        secondsToday = reelsSettings.secondsToday(subjectId),
+                        mode = "watched"
                     )
                 } catch (e: Exception) { /* Counter is best effort. */ }
             } else {
@@ -251,7 +259,18 @@ class ForegroundWatchService : Service() {
             // count limit is set, time form when only a time limit
             // is set, watched-only when no limit is set at all.
             if (isReels) {
-                ReelsCounterOverlay.show(this, overlayText(rules), limitReached = false)
+                ReelsCounterOverlay.show(
+                    this,
+                    watched = rules.reelsWatched,
+                    left = rules.reelsLeft,
+                    limit = if (rules.reelsLimit > 0) rules.reelsLimit else rules.reelsTimeLimitMinutes,
+                    secondsToday = rules.reelsSecondsToday,
+                    mode = when {
+                        rules.reelsLimit > 0 -> "count"
+                        rules.reelsTimeLimitMinutes > 0 -> "time"
+                        else -> "watched"
+                    }
+                )
             } else {
                 ReelsCounterOverlay.hide()
             }
@@ -279,7 +298,11 @@ class ForegroundWatchService : Service() {
             packageManager.getApplicationLabel(
                 packageManager.getApplicationInfo(foreground, 0)
             ).toString()
-        } catch (e: PackageManager.NameNotFoundException) { foreground }
+        } catch (e: PackageManager.NameNotFoundException) {
+            // Round 10 item 75: never show a raw package name on
+            // the block screen.
+            kidfort.rarestudio.com.util.AppNames.cleanPackageName(foreground)
+        }
         val shown = EnforcementActions.showBlockScreen(
             this, appName, reason, rules.blockDetail(reason, foreground), parentUnlock, foreground
         )
@@ -314,25 +337,6 @@ class ForegroundWatchService : Service() {
             val admin = android.content.ComponentName(this, KidFortDeviceAdminReceiver::class.java)
             if (dpm.isAdminActive(admin)) dpm.lockNow()
         } catch (e: Exception) { /* Device lock is best effort. */ }
-    }
-
-    /** Text for the floating counter pill, from the live snapshot. */
-    private fun overlayText(rules: EnforcementSnapshot): String {
-        return if (rules.reelsLimit > 0) {
-            getString(
-                R.string.overlay_reels_count,
-                rules.reelsWatched,
-                rules.reelsLeft.coerceAtLeast(0)
-            )
-        } else if (rules.reelsTimeLimitMinutes > 0) {
-            getString(
-                R.string.overlay_reels_time,
-                ReelsGate.minutesWatched(rules.reelsSecondsToday),
-                rules.reelsTimeLimitMinutes
-            )
-        } else {
-            getString(R.string.overlay_reels_watched, rules.reelsWatched)
-        }
     }
 
     override fun onDestroy() {

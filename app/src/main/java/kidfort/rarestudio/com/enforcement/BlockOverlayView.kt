@@ -49,6 +49,16 @@ object BlockOverlayView {
             TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics
         ).toInt()
 
+    /**
+     * Round 10 item 80: the status bar height in pixels, so the
+     * top row never sits under the battery, time or signal icons.
+     * Falls back to 24dp when the system dimension is missing.
+     */
+    private fun statusBarHeight(context: Context): Int {
+        val resId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resId > 0) context.resources.getDimensionPixelSize(resId) else dp(context, 24f)
+    }
+
     /** Shows the full-screen block overlay. Returns false when the overlay permission is missing. */
     fun show(
         context: Context,
@@ -100,7 +110,12 @@ object BlockOverlayView {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             val pad = dp(appContext, 20f)
-            setPadding(pad, pad, pad, 0)
+            // Round 10 item 80: the overlay window draws under
+            // the status bar, so the top row used to sit under
+            // the battery, time and signal icons. Pad the top by
+            // the real status bar height, so the shield, the name
+            // and the warning icon stay inside their own limits.
+            setPadding(pad, pad + statusBarHeight(appContext), pad, 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -120,9 +135,11 @@ object BlockOverlayView {
             setImageDrawable(
                 ContextCompat.getDrawable(appContext, R.drawable.ic_launcher_foreground)
             )
+            // Round 10 item 65: no 1.66x zoom any more. The old
+            // zoom cropped a black square out of the OLD png; the
+            // new png is a full-bleed maroon tile, so zooming
+            // would cut the shield edges off.
             scaleType = ImageView.ScaleType.CENTER_CROP
-            scaleX = 1.66f
-            scaleY = 1.66f
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT

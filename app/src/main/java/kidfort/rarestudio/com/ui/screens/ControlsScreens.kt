@@ -23,8 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -233,6 +236,84 @@ fun ControlsScreen(
                 KidFortSecondaryButton(
                     text = stringResource(R.string.reels),
                     onClick = onOpenReels
+                )
+            }
+            // Round 10 item 83: Web Filter. Adult, porn and
+            // gambling sites are blocked device-wide through the
+            // VPN DNS filter, in the browser and inside apps. A
+            // blocked site shows the same neutral KidFort block
+            // screen as every other block and sends an alert to
+            // the parent. The parent adds their own blocked
+            // sites here. Honest limit, shown on screen: sites
+            // using private DNS, DNS over HTTPS, cached records
+            // or IPv6 are not covered by this filter.
+            KidFortCard {
+                Text(stringResource(R.string.web_filter), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.web_filter_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+                Spacer(Modifier.height(12.dp))
+                var newSite by remember { mutableStateOf("") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = newSite,
+                        onValueChange = { newSite = it },
+                        placeholder = { Text(stringResource(R.string.blocked_site_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    GradientButton(
+                        text = stringResource(R.string.add_blocked_site),
+                        onClick = {
+                            if (newSite.isNotBlank()) {
+                                viewModel.addBlockedSite(newSite)
+                                newSite = ""
+                            }
+                        }
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.your_blocked_sites),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(4.dp))
+                if (state.customBlockedSites.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_blocked_sites_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                } else {
+                    for (site in state.customBlockedSites) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                site,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { viewModel.removeBlockedSite(site) }) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.remove_blocked_site, site)
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.web_filter_limits_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalKidFortColors.current.textMuted
                 )
             }
         }

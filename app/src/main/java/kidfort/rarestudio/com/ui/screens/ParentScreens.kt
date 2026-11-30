@@ -1,5 +1,6 @@
 package kidfort.rarestudio.com.ui.screens
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,6 +10,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
@@ -91,9 +94,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.InstalledAppUi
+import kidfort.rarestudio.com.enforcement.BiometricUnlock
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.LocationTrackingService
 import kidfort.rarestudio.com.enforcement.PermissionActions
@@ -110,10 +117,12 @@ import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.OutlineButton
+import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import kidfort.rarestudio.com.util.AppNames
 import kidfort.rarestudio.com.util.ScreenTime
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -135,6 +144,13 @@ private data class HomeBanner(val title: String, val subtitle: String, val icon:
  * reference tiles are Screen Time ("Daily limits and schedules"),
  * App Controls ("Block and approve apps"), Reels and Video
  * ("Content filtering") and Live Location ("Real-time tracking").
+ *
+ * Round 10 item 64: the icons are bigger and premium now. The old
+ * 40dp box with a 22dp plain outline icon looked flat and cheap.
+ * The icon box is 52dp with a maroon tint fill and a maroon hairline
+ * border, the icon is a 28dp filled maroon icon, the tile is 128dp
+ * tall and the label is titleMedium, so the tiles read as premium
+ * feature cards, not plain list rows.
  */
 @Composable
 private fun HomeBigCard(
@@ -145,31 +161,36 @@ private fun HomeBigCard(
     modifier: Modifier = Modifier
 ) {
     KidFortCard(
-        modifier = modifier.height(118.dp),
+        modifier = modifier.height(128.dp),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(KidFortRed.copy(alpha = 0.10f)),
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(KidFortRed.copy(alpha = 0.12f))
+                    .border(
+                        width = 1.dp,
+                        color = KidFortRed.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(16.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = KidFortRed,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -343,6 +364,7 @@ private fun MiniBarChart() {
 private fun PremiumDrawerContent(
     parentName: String,
     parentEmail: String,
+    parentPhotoLocalPath: String? = null,
     planName: String,
     appVersion: String,
     themePreference: String,
@@ -381,6 +403,12 @@ private fun PremiumDrawerContent(
         // black shield square, "KidFort" in bold black and
         // "Parental Control Suite" below it, bell at the right.
         // No gradient, no red header.
+        //
+        // Round 10 item 65/66: the black square with a generic
+        // white outline shield was a different icon from the
+        // user's new shield, which is why the sidebar icon looked
+        // strange. The header now shows the user's own shield
+        // (ShieldIcon, the new maroon icon) directly.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -389,20 +417,7 @@ private fun PremiumDrawerContent(
                 .padding(top = 20.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1A1A1E)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shield,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
+            ShieldIcon(sizeDp = 44)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -438,21 +453,13 @@ private fun PremiumDrawerContent(
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(KidFortRed.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = KidFortRed
-                        )
-                    }
+                    // Round 10 item 76: the saved parent photo, or
+                    // the initial-letter circle when no photo is set.
+                    ParentPhotoAvatar(
+                        displayName = displayName,
+                        localPath = parentPhotoLocalPath,
+                        sizeDp = 44
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -688,8 +695,9 @@ fun HomeScreen(
         drawerState = drawerState,
         drawerContent = {
             PremiumDrawerContent(
-                parentName = state.parentName,
+                parentName = state.parentDisplayName,
                 parentEmail = state.parentEmail,
+                parentPhotoLocalPath = state.parentPhotoLocalPath,
                 planName = state.plan.name,
                 appVersion = installedVersion,
                 themePreference = themePreference,
@@ -779,17 +787,32 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.hello_parent),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.home_protections_active_device),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Round 10 item 76: the saved parent photo next
+                    // to the greeting, or the initial circle.
+                    ParentPhotoAvatar(
+                        displayName = state.parentDisplayName,
+                        localPath = state.parentPhotoLocalPath,
+                        sizeDp = 48,
+                        onDarkBackground = true
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            // Round 10 item 69: greet by the account name,
+                            // never a generic "Hello, Parent!".
+                            stringResource(R.string.hello_name, state.parentDisplayName),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.home_protections_active_device),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                }
             }
             Column(modifier = Modifier.padding(top = 184.dp).padding(horizontal = 16.dp)) {
             // Round 9 item 52, new reference: when no child is
@@ -1364,10 +1387,97 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
+            // Round 10 item 81: reels by platform. One row per
+            // platform with its real brand icon, reels count,
+            // reels time and quota status, plus the total above.
+            GlassCard {
+                Text(stringResource(R.string.reels_by_platform), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.total_reels_today_0, state.weeklyReelsTotal),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (state.weeklyReelsLimit > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        if (state.weeklyReelsTotal >= state.weeklyReelsLimit) {
+                            stringResource(R.string.reels_quota_completed_title)
+                        } else {
+                            stringResource(R.string.reels_left_today_0, state.weeklyReelsLimit - state.weeklyReelsTotal)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                state.weeklyPlatformReels.forEach { platform ->
+                    val installed = appIcons[platform.packageName]
+                        ?: if (platform.platformId == "tiktok") appIcons["com.ss.android.ugc.aweme"] else null
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (installed?.icon != null) {
+                            Image(
+                                bitmap = installed.icon,
+                                contentDescription = platform.platformName,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(
+                                        KidFortRed.copy(alpha = 0.12f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    platform.platformName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = KidFortRed
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            platform.platformName,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            stringResource(R.string.platform_reels_0_1, platform.reelsWatched, platform.reelsMinutes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.refreshWeeklyReport() })
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/**
+ * Round 10 item 71: fires the Android system uninstall prompt for
+ * one app. Only ever called after the parent PIN and the biometric
+ * check in the Apps screen gate, never directly from a button.
+ * Honest limit: on a normal install this cannot stop Android from
+ * uninstalling once Device Admin is removed; Device Admin active
+ * makes Android refuse the uninstall until the admin is removed,
+ * and removing the admin posts a tamper alert.
+ */
+private fun fireAppUninstall(context: Context, packageName: String) {
+    val intent = android.content.Intent(
+        android.content.Intent.ACTION_DELETE,
+        android.net.Uri.parse("package:$packageName")
+    )
+    context.startActivity(intent)
 }
 
 /** Button 3, Apps (PRD FR-15 to FR-17, FR-18, FR-19).
@@ -1400,6 +1510,13 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
     // wrote 60 and never let the parent pick a value.
     var limitTarget by remember { mutableStateOf<InstalledAppUi?>(null) }
     var limitInput by remember { mutableStateOf("60") }
+    // Round 10 item 71: uninstall is PIN gated, then biometric
+    // gated. The old Uninstall button fired the Android system
+    // uninstall prompt at once, so any app uninstalled directly.
+    var uninstallTarget by remember { mutableStateOf<InstalledAppUi?>(null) }
+    var uninstallPin by remember { mutableStateOf("") }
+    var uninstallPinError by remember { mutableStateOf<String?>(null) }
+    val uninstallActivity = context as? FragmentActivity
     val visibleApps = state.installedApps.filter { app ->
         (tab == 0 || app.blocked) &&
             (search.isBlank() || app.appName.contains(search, ignoreCase = true))
@@ -1428,6 +1545,79 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                 },
                 dismissButton = {
                     OutlineButton(text = stringResource(R.string.cancel), onClick = { limitTarget = null })
+                }
+            )
+        }
+        // Round 10 item 71: the uninstall PIN gate. PIN first,
+        // then the system biometric prompt, and only then the
+        // Android uninstall prompt. Without a parent PIN set,
+        // nothing uninstalls from here at all.
+        val uninstallApp = uninstallTarget
+        if (uninstallApp != null) {
+            AlertDialog(
+                onDismissRequest = { uninstallTarget = null; uninstallPin = ""; uninstallPinError = null },
+                title = { Text(stringResource(R.string.uninstall_pin_title)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.uninstall_pin_text, uninstallApp.appName))
+                        Spacer(Modifier.height(12.dp))
+                        if (!state.pinSet) {
+                            Text(
+                                stringResource(R.string.uninstall_no_pin),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = uninstallPin,
+                                onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) uninstallPin = it },
+                                label = { Text(stringResource(R.string.four_digit_pin)) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (uninstallPinError != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(uninstallPinError!!, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    GradientButton(text = stringResource(R.string.lock_unlock), onClick = {
+                        if (!state.pinSet) return@GradientButton
+                        viewModel.verifyPin(uninstallPin) { ok, message ->
+                            if (!ok) {
+                                uninstallPinError = message ?: context.getString(R.string.uninstall_pin_wrong)
+                                uninstallPin = ""
+                                return@verifyPin
+                            }
+                            val activity = uninstallActivity
+                            if (activity != null && BiometricUnlock.canUseBiometrics(activity)) {
+                                BiometricUnlock.prompt(
+                                    activity,
+                                    onSuccess = {
+                                        fireAppUninstall(context, uninstallApp.packageName)
+                                        uninstallTarget = null
+                                        uninstallPin = ""
+                                        uninstallPinError = null
+                                    },
+                                    onError = {
+                                        uninstallPinError = context.getString(R.string.uninstall_biometric_failed)
+                                    }
+                                )
+                            } else {
+                                fireAppUninstall(context, uninstallApp.packageName)
+                                uninstallTarget = null
+                                uninstallPin = ""
+                                uninstallPinError = null
+                            }
+                        }
+                    })
+                },
+                dismissButton = {
+                    OutlineButton(text = stringResource(R.string.cancel), onClick = { uninstallTarget = null; uninstallPin = ""; uninstallPinError = null })
                 }
             )
         }
@@ -1541,11 +1731,11 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                 OutlineButton(
                                     text = stringResource(R.string.uninstall),
                                     onClick = {
-                                        val intent = android.content.Intent(
-                                            android.content.Intent.ACTION_DELETE,
-                                            android.net.Uri.parse("package:" + app.packageName)
-                                        )
-                                        context.startActivity(intent)
+                                        // Round 10 item 71: PIN, then
+                                        // biometric, then uninstall.
+                                        uninstallTarget = app
+                                        uninstallPin = ""
+                                        uninstallPinError = null
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1572,8 +1762,14 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                         Spacer(Modifier.height(8.dp))
                         for (req in state.installRequests) {
                             KidFortCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                                Text(req.appName, style = MaterialTheme.typography.titleMedium)
-                                Text(req.packageName, style = MaterialTheme.typography.bodyMedium, color = LocalKidFortColors.current.textMuted)
+                                // Round 10 item 75: the install
+                                // request shows the real app name,
+                                // never a raw package string. When
+                                // the stored name is missing or is
+                                // the package name itself, clean it.
+                                val requestName = if (req.appName.isNotBlank() && req.appName != req.packageName) req.appName
+                                    else AppNames.displayName(context, req.packageName)
+                                Text(requestName, style = MaterialTheme.typography.titleMedium)
                                 Text(stringResource(R.string.status_0, req.status), style = MaterialTheme.typography.bodyMedium)
                                 if (req.status == "PENDING") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

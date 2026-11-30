@@ -1,5 +1,7 @@
 package kidfort.rarestudio.com.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,11 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -479,25 +481,28 @@ fun OnboardingCanvas(
 }
 
 /**
- * Item 36 fix: the KidFort shield icon, with NO black background.
+ * Round 10 item 65/66: the KidFort shield icon, the user's own
+ * image, everywhere.
  *
- * The icon PNG (ic_launcher_foreground, 432x432) has a solid BLACK
- * rounded square baked into the artwork: it spans x 72..359 and
- * y 72..359, and the white rounded square with the red shield sits
- * inside it at about x 85..344. The old ShieldIcon showed the raw
- * PNG on a dark tile, so on the Home top bar it rendered as a
- * black circle (see the Run #59 screenshot) and on light screens
- * as a black patch.
+ * The user uploaded a new maroon shield icon (Secure_Learning_
+ * Shield_Icon.png) and it now IS ic_launcher_foreground.png on
+ * GitHub. It is a full-bleed maroon rounded square, 1254x1254,
+ * with the shield, the children and the padlock filling the
+ * frame. There is no black square baked in any more, so the old
+ * item 36 fix, zooming 1.66x to crop a black square out of the
+ * OLD png, is wrong for this image: it would cut the shield edges
+ * off and show only the middle of the artwork. That zoom is why
+ * the app kept showing a strange different icon in the app
+ * viewer, the sidebar and the splash, while the launcher (which
+ * points at ic_launcher_foreground_safe.xml) showed yet another
+ * one, the clean vector.
  *
- * The fix is a trim, not a new asset: the image is zoomed 1.66x
- * (432 / 260) so only the central 260x260 white square is visible
- * and the black square is cropped out entirely. The white square
- * itself has rounded corners, so the zoomed view still carries tiny
- * black corner triangles (about 5 percent of the pixels); those are
- * removed by the 28 percent rounded-corner clip, which is rounder
- * than the artwork's own corners. No dark tile, no border, no black
- * anywhere. The same PNG is still used for the launcher adaptive
- * icon, which is untouched by this change.
+ * Now one image is used in all four places: the PNG is shown
+ * whole, ContentScale.Crop, with only the 28 percent rounded
+ * corner clip, so the launcher icon, the in-app shield, the
+ * sidebar icon and the app-switcher icon are all the same shield
+ * the user gave. The adaptive icon foreground
+ * (ic_launcher_foreground_safe.xml) points at this same PNG.
  */
 @Composable
 fun ShieldIcon(
@@ -514,11 +519,29 @@ fun ShieldIcon(
             painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "KidFort",
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(scaleX = 1.66f, scaleY = 1.66f)
+            modifier = Modifier.fillMaxSize()
         )
     }
+}
+
+/**
+ * Round 10 item 65: the user's wide KidFort logo
+ * (KidFort_Parental_Control_Shield.png, now kidfort_logo.png):
+ * shield plus "KidFort PARENTAL CONTROL APP". Used on white
+ * surfaces where the full logo belongs, for example the drawer
+ * header. ContentScale.Fit, so the whole logo shows, never
+ * cropped.
+ */
+@Composable
+fun KidFortWideLogo(
+    modifier: Modifier = Modifier
+) {
+    Image(
+        painter = painterResource(id = R.drawable.kidfort_logo),
+        contentDescription = "KidFort",
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+    )
 }
 
 /**
@@ -544,4 +567,61 @@ fun KidFortWordmark(
         modifier = modifier,
         maxLines = 1
     )
+}
+
+/**
+ * Round 10 item 76: the parent photo avatar. Shows the cached
+ * photo from [localPath] when one exists, otherwise the
+ * initial-letter circle, so every place that shows the parent
+ * (drawer, Profile, Home greeting) uses the same avatar and the
+ * photo survives restarts because the file is cached locally
+ * and the URL is backed up in Firebase.
+ */
+@Composable
+fun rememberPhotoBitmap(path: String?): Bitmap? {
+    return remember(path) {
+        if (path.isNullOrBlank()) return@remember null
+        try {
+            val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+            BitmapFactory.decodeFile(path, options)
+        } catch (e: Exception) { null }
+    }
+}
+
+@Composable
+fun ParentPhotoAvatar(
+    displayName: String,
+    localPath: String?,
+    sizeDp: Int,
+    modifier: Modifier = Modifier,
+    onDarkBackground: Boolean = false
+) {
+    val bitmap = rememberPhotoBitmap(localPath)
+    Box(
+        modifier = modifier
+            .size(sizeDp.dp)
+            .clip(CircleShape)
+            .background(
+                if (onDarkBackground) Color.White.copy(alpha = 0.2f)
+                else KidFortRed.copy(alpha = 0.12f)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = displayName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "P",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = if (onDarkBackground) Color.White else KidFortRed
+            )
+        }
+    }
 }

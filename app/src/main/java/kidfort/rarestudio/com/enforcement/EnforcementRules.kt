@@ -78,7 +78,7 @@ data class EnforcementSnapshot(
      */
     fun blockDetail(reason: String, packageName: String): String? = when (reason) {
         "REELS_LIMIT" -> when {
-            !reelsAllowed -> "Reels are turned off by the parent."
+            !reelsAllowed -> "Reels are turned off by system control."
             ReelsGate.isTimeLimitReached(reelsTimeLimitMinutes, reelsSecondsToday) ->
                 "Reels time used today: ${ReelsGate.minutesWatched(reelsSecondsToday)} of $reelsTimeLimitMinutes minutes."
             else -> "Reels watched today: $reelsWatched of ${reelsLimit + reelsBonusToday}. " +

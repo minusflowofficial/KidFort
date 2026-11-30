@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import kidfort.rarestudio.com.ui.screens.PairingScreen
 import kidfort.rarestudio.com.ui.screens.PermissionChecklistScreen
 import kidfort.rarestudio.com.ui.screens.PinSetupScreen
 import kidfort.rarestudio.com.ui.screens.PinUnlockScreen
+import kidfort.rarestudio.com.ui.screens.ResetPinScreen
 import kidfort.rarestudio.com.ui.screens.PrivacyPolicyScreen
 import kidfort.rarestudio.com.ui.screens.ProfileScreen
 import kidfort.rarestudio.com.ui.screens.ReelsScreen
@@ -158,7 +160,12 @@ class MainActivity : FragmentActivity() {
                     WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
                     WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
                 }
-                KidFortNav(viewModel = viewModel)
+                KidFortNav(
+                    viewModel = viewModel,
+                    // Round 10 item 72: the block screen bell
+                    // opens Alerts. Read once here, at launch.
+                    pendingOpenScreen = intent.getStringExtra("open_screen")
+                )
             }
         }
     }
@@ -230,7 +237,7 @@ private fun KidFortBottomNav(
 }
 
 @Composable
-fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
+fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: String? = null) {
     val navController = rememberNavController()
     val state by viewModel.state.collectAsState()
     val backStack by navController.currentBackStackEntryAsState()
@@ -238,6 +245,20 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
     val parentRoutes = BottomNavItem.entries.map { it.route }
     val showBottomBar = currentRoute in parentRoutes
     var backendUrl by remember { mutableStateOf("") }
+    // Round 10 item 72: the block screen bell deep link. When
+    // MainActivity was opened with open_screen=alerts, go to
+    // Alerts once the parent is inside (Home is showing). Alerts
+    // is a parent screen, so this only fires after the PIN
+    // unlock. Consumed once, so later trips to Home stay Home.
+    var alertsDeepLinkDone by remember { mutableStateOf(false) }
+    LaunchedEffect(currentRoute) {
+        if (!alertsDeepLinkDone && pendingOpenScreen == "alerts" &&
+            currentRoute == Screen.ParentHome.route
+        ) {
+            alertsDeepLinkDone = true
+            navController.navigateToTab(Screen.Alerts.route)
+        }
+    }
     // Real biometric unlock: only a successful system prompt
     // unlocks Parent Mode. A failed or cancelled prompt leaves
     // the user on the PIN screen. Never unlocks from a tap alone.
@@ -423,11 +444,23 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel()) {
                             }
                         }
                     },
+                    onForgotPin = { navController.navigate(Screen.ResetPin.route) },
                     onBack = {
                         if (!navController.navigateUp()) {
                             navController.navigate(Screen.Onboarding.route)
                         }
                     }
+                )
+            }
+            // Round 10 item 78: PIN reset. Biometrics pass straight
+            // to PIN setup; the ID and selfie path waits for review.
+            composable(Screen.ResetPin.route) {
+                ResetPinScreen(
+                    viewModel = viewModel,
+                    onBiometricVerified = {
+                        navController.navigate(Screen.PinSetup.route)
+                    },
+                    onBack = { navController.navigateUp() }
                 )
             }
             composable(Screen.Pairing.route) {

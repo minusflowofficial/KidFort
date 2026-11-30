@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Item 63: adaptive-icon safe foreground. This used to shrink
-     the old foreground PNG (ic_launcher_foreground.png) by 13dp
-     on every side, which only kept its baked-in black square
-     inside the safe zone: the black square still showed in the
-     app drawer, with a small squashed shield inside it. It now
-     points at the clean vector shield (ic_shield_clean.xml),
-     drawn for the safe zone with no black background at all, so
-     the launcher icon is a clean white tile with a maroon
-     fortress shield and padlock. The old PNG is retired from the
-     launcher path; it still exists as a file and still feeds the
-     in-app ShieldIcon zoom, and the legacy mipmap PNGs still
-     carry the black square (replace them by browser upload, see
-     the round 9 report). Text XML only: no PNG is changed. -->
+<!-- Round 10 item 65/66: adaptive-icon safe foreground. This used
+     to point at the clean vector shield (ic_shield_clean.xml),
+     which is why the launcher icon was a flat vector drawing and
+     NOT the maroon shield icon the user gave, while the in-app
+     shield showed something else again. The user uploaded a new
+     maroon shield icon (Secure_Learning_Shield_Icon.png) and it
+     now IS ic_launcher_foreground.png on GitHub, a full-bleed
+     maroon rounded square with the shield filling the frame, so
+     it is used directly as the adaptive-icon foreground. The
+     launcher icon, the in-app shield, the sidebar icon and the
+     app-switcher icon are now all the same image the user gave.
+     The vector file stays in the project unused; the legacy
+     mipmap PNGs still carry the old black-square icon and must be
+     replaced by a browser upload (see the round 10 report), but
+     on minSdk 26 every device uses this adaptive icon. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_shield_clean" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
 </layer-list>

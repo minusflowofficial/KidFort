@@ -147,12 +147,17 @@ object ReelsGate {
      */
     suspend fun syncSecondsFromUsageStats(context: android.content.Context, childId: String) {
         try {
-            val usage = UsageStatsHelper(context).todayUsage()
-            val reelsMinutes = usage
-                .filter { isReelsApp(it.packageName) }
-                .sumOf { it.minutes }
-            if (reelsMinutes > 0) {
-                ReelsSettings(context).setSecondsAtLeast(childId, reelsMinutes * 60)
+            // Round 10 item 68: seconds, not minutes. The old
+            // version used todayUsage, which rounds to whole
+            // minutes, so a Facebook session under a minute
+            // reconciled to 0 and reels were never counted on
+            // social media when the watch service was dead.
+            val usage = UsageStatsHelper(context).todayUsageSeconds()
+            val reelsSeconds = usage
+                .filter { (packageName, _) -> isReelsApp(packageName) }
+                .values.sum()
+            if (reelsSeconds > 0) {
+                ReelsSettings(context).setSecondsAtLeast(childId, reelsSeconds)
             }
         } catch (e: Exception) { /* No Usage Access: nothing to reconcile from. */ }
     }

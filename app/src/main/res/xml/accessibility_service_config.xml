@@ -15,4 +15,4 @@
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="100"
-    android:packageNames="com.zhiliaoapp.musically,com.facebook.katana,com.facebook.lite,com.google.android.youtube" />
+    android:packageNames="com.zhiliaoapp.musically,com.ss.android.ugc.aweme,com.facebook.katana,com.facebook.lite,com.google.android.youtube" />

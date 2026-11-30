@@ -79,6 +79,9 @@ dependencies {
     // Round 9 item 61: Firestore for the $0 backend step.
     // Location sync, safe zones and the pairing link live here.
     implementation(libs.firebase.firestore.ktx)
+    // Round 10 item 76/78: Firebase Storage for the parent
+    // profile photo and for ID card plus selfie verification.
+    implementation(libs.firebase.storage.ktx)
     // Google sign in: Credential Manager plus the Play services
     // Google ID provider. No Analytics.
     implementation(libs.androidx.credentials)

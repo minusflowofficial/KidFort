@@ -9,6 +9,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.data.local.KidFortPreferences
+import kidfort.rarestudio.com.MainActivity
 import kidfort.rarestudio.com.enforcement.BiometricUnlock
 import kidfort.rarestudio.com.ui.theme.KidFortTheme
 import kidfort.rarestudio.com.util.PinSecurity
@@ -70,7 +71,8 @@ class BlockScreenActivity : FragmentActivity() {
                     parentUnlock = parentUnlock,
                     pinSet = pinSetState.value,
                     onUnlockPin = { pin, onResult -> tryUnlockWithPin(pin, onResult) },
-                    onUnlockBiometric = { tryUnlockWithBiometric() }
+                    onUnlockBiometric = { tryUnlockWithBiometric() },
+                    onOpenAlerts = { openAlerts() }
                 )
             }
         }
@@ -124,6 +126,22 @@ class BlockScreenActivity : FragmentActivity() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(home)
+        finish()
+    }
+
+    /**
+     * Round 10 item 72: the bell on the block screen opens the
+     * Alerts screen. MainActivity reads the "open_screen" extra
+     * and navigates to Alerts after its start routing, so the
+     * bell works even when the app has to pass the PIN screen
+     * first.
+     */
+    private fun openAlerts() {
+        val alerts = Intent(this, MainActivity::class.java).apply {
+            putExtra("open_screen", "alerts")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        startActivity(alerts)
         finish()
     }
 }
