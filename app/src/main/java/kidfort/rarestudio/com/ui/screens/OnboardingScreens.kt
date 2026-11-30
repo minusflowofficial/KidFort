@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -332,10 +334,15 @@ fun LanguageScreen(
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     OnboardingCanvas {
+        // Item 42: no outer scroll on this screen. The header is
+        // fixed, the language list takes the remaining height and
+        // scrolls on its own, and the Continue button sits in a
+        // fixed footer at the bottom, always visible, never
+        // scrolling away to the end of the 64-language list.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.Start
         ) {
@@ -364,10 +371,23 @@ fun LanguageScreen(
                 }
             }
             Spacer(Modifier.height(24.dp))
-            AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
-                LanguagePicker(showContinue = true, onContinue = onContinue)
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeEnter(150),
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            ) {
+                LanguagePicker(
+                    modifier = Modifier.fillMaxSize(),
+                    fillAvailableHeight = true
+                )
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(16.dp))
+            GradientButton(
+                text = stringResource(R.string.continue_action),
+                onClick = onContinue,
+                heightDp = 56
+            )
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

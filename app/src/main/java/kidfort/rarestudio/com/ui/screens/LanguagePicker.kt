@@ -50,11 +50,20 @@ import kidfort.rarestudio.com.R
  * Item 15: on the onboarding language screen the picker shows a
  * Continue button ([showContinue]) that goes to the separate mode
  * screen. In Settings the button is hidden, as before.
+ *
+ * Item 42: when the picker fills the available height
+ * ([fillAvailableHeight]) the language list itself scrolls and
+ * takes the remaining space, while the Continue button is NOT
+ * rendered here at all: the Language screen renders it in a
+ * fixed footer below the picker, so it is always visible and
+ * never scrolls away to the end of the 64-language list.
  */
 @Composable
 fun LanguagePicker(
+    modifier: Modifier = Modifier,
     showContinue: Boolean = false,
-    onContinue: () -> Unit = {}
+    onContinue: () -> Unit = {},
+    fillAvailableHeight: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -72,7 +81,7 @@ fun LanguagePicker(
             }
         }
     }
-    Column {
+    Column(modifier = modifier) {
         Text(stringResource(R.string.choose_language), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
@@ -95,7 +104,17 @@ fun LanguagePicker(
             color = LocalKidFortColors.current.textMuted
         )
         Spacer(Modifier.height(8.dp))
-        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 480.dp)) {
+        // Item 42: when the picker fills the available height the
+        // list takes the remaining space and scrolls on its own, so
+        // the screen's fixed Continue footer never moves. Otherwise
+        // the list keeps its old capped height (Settings use).
+        LazyColumn(
+            modifier = if (fillAvailableHeight) {
+                Modifier.fillMaxWidth().weight(1f)
+            } else {
+                Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 480.dp)
+            }
+        ) {
             items(filtered, key = { it.code }) { language ->
                 val isSelected = selected == language.code
                 Row(

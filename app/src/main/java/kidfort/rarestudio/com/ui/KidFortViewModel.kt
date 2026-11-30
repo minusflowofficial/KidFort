@@ -848,14 +848,30 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                             val label = try {
                                 pm.getApplicationLabel(info).toString()
                             } catch (e: Exception) { info.packageName }
-                            // Item 30: the real brand icon from
+                            // Item 41: the real brand icon from
                             // PackageManager, so the Apps rows show
                             // the YouTube, TikTok, Instagram and
                             // other icons exactly as the reference
                             // screens do, not an initial letter.
+                            // Root cause found in the build Azhar
+                            // Bhai tested (Run #59): this loader
+                            // never called getApplicationIcon at
+                            // all, so every row fell back to the
+                            // initial letter. The icon is now
+                            // loaded for every app, with a fallback
+                            // chain so one bad icon can never blank
+                            // the row: info.loadIcon first (the
+                            // canonical API, handles adaptive
+                            // icons), then getApplicationIcon.
+                            // 144px so the 48dp row icon stays
+                            // crisp on xxhdpi screens.
                             val iconBitmap = try {
-                                pm.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap()
-                            } catch (e: Exception) { null }
+                                info.loadIcon(pm).toBitmap(144, 144).asImageBitmap()
+                            } catch (e: Exception) {
+                                try {
+                                    pm.getApplicationIcon(info).toBitmap(144, 144).asImageBitmap()
+                                } catch (e2: Exception) { null }
+                            }
                             InstalledAppUi(
                                 packageName = info.packageName,
                                 appName = label,
