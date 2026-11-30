@@ -3,6 +3,7 @@ package kidfort.rarestudio.com.enforcement
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.ui.screens.BlockScreenActivity
 
 /**
