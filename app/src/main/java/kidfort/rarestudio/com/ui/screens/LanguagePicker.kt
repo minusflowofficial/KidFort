@@ -2,6 +2,7 @@ package kidfort.rarestudio.com.ui.screens
 
 import android.app.Activity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,10 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,6 +101,13 @@ fun LanguagePicker(
             onValueChange = { query = it },
             label = { Text(stringResource(R.string.search_language)) },
             singleLine = true,
+            // Round 13 item 93: solid field background, so the
+            // search box is opaque like every other row.
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
@@ -121,11 +134,24 @@ fun LanguagePicker(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        // Selected language gets a red-tinted pill
-                        // background, so the choice is visible at a
-                        // glance instead of only a small red word.
+                        // Round 13 item 93: every row is SOLID.
+                        // The old rows were transparent, and the
+                        // selected row was only a 10 percent alpha
+                        // tint over the pink gradient behind the
+                        // list, so the whole picker looked
+                        // transparent and washed out. Solid
+                        // surface in both themes now, and the
+                        // selected row gets a solid fill plus a
+                        // maroon border and a check icon, so the
+                        // choice is unmistakable.
                         .background(
-                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                            color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh
+                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                        )
+                        .border(
+                            width = if (isSelected) 1.dp else 0.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary
                             else androidx.compose.ui.graphics.Color.Transparent,
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
                         )
@@ -152,11 +178,19 @@ fun LanguagePicker(
                         )
                     }
                     if (isSelected) {
-                        Text(
-                            stringResource(R.string.selected_2),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                stringResource(R.string.selected_2),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }

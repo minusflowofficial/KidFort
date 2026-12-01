@@ -24,12 +24,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +52,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -334,7 +337,17 @@ fun LanguageScreen(
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
-    OnboardingCanvas {
+    // Round 13 item 93: solid background, no gradient canvas.
+    // The old Language screen sat on OnboardingCanvas, a white
+    // to pink gradient with faint red circles, and the picker
+    // rows were transparent, so the whole list looked
+    // transparent and washed out. Solid white in light mode,
+    // solid black in dark mode, nothing showing through.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         // Item 42: no outer scroll on this screen. The header is
         // fixed, the language list takes the remaining height and
         // scrolls on its own, and the Continue button sits in a
@@ -740,6 +753,15 @@ fun PinSetupScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
+    // Round 13 item 92: one save path shared by the Save button
+    // and the keyboard Done key, so both always do the same thing.
+    fun savePin() {
+        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return }
+        viewModel.setPin(pin) { saved ->
+            if (saved) onDone()
+            else error = context.getString(R.string.could_not_save_the_pin_try_again)
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -776,7 +798,8 @@ fun PinSetupScreen(
                     label = { Text(stringResource(R.string.four_digit_pin)) },
                     leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { savePin() }),
                     visualTransformation = PasswordVisualTransformation(),
                     shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -788,13 +811,7 @@ fun PinSetupScreen(
                 Spacer(Modifier.height(14.dp))
                 GradientButton(
                     text = stringResource(R.string.save_pin_and_continue),
-                    onClick = {
-                        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return@GradientButton }
-                        viewModel.setPin(pin) { saved ->
-                            if (saved) onDone()
-                            else error = context.getString(R.string.could_not_save_the_pin_try_again)
-                        }
-                    },
+                    onClick = { savePin() },
                     heightDp = 56
                 )
                 Spacer(Modifier.height(14.dp))
@@ -846,8 +863,30 @@ fun PinUnlockScreen(
     val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var verifying by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
+    // Round 13 item 92: one submit path shared by the Unlock
+    // button, the keyboard Done key and the 4th digit. The old
+    // screen only verified when the Unlock button was tapped:
+    // typing the 4th digit did nothing at all, and the keyboard
+    // Done key did nothing either, so entering the code felt
+    // dead. The verifying flag stops double submits while the
+    // DataStore read runs.
+    fun submitPin() {
+        if (verifying) return
+        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return }
+        error = null
+        verifying = true
+        viewModel.verifyPin(pin) { ok, message ->
+            verifying = false
+            if (ok) onUnlocked()
+            else { error = message; pin = "" }
+        }
+    }
+    LaunchedEffect(pin) {
+        if (pin.length == 4 && !verifying) submitPin()
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -884,7 +923,8 @@ fun PinUnlockScreen(
                     label = { Text("PIN") },
                     leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitPin() }),
                     visualTransformation = PasswordVisualTransformation(),
                     shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -893,17 +933,16 @@ fun PinUnlockScreen(
                     Spacer(Modifier.height(14.dp))
                     Text(error!!, color = MaterialTheme.colorScheme.error)
                 }
+                if (verifying) {
+                    Spacer(Modifier.height(14.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                }
                 Spacer(Modifier.height(14.dp))
                 GradientButton(
                     text = stringResource(R.string.unlock),
-                    onClick = {
-                        if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return@GradientButton }
-                        viewModel.verifyPin(pin) { ok, message ->
-                            if (ok) onUnlocked()
-                            else { error = message; pin = "" }
-                        }
-                    },
-                    heightDp = 56
+                    onClick = { submitPin() },
+                    heightDp = 56,
+                    enabled = !verifying
                 )
                 Spacer(Modifier.height(14.dp))
                 OrDivider()

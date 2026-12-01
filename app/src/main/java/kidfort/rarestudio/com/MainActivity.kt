@@ -2,6 +2,7 @@ package kidfort.rarestudio.com
 
 import android.content.Context
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -281,14 +282,30 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
     // unlocks Parent Mode. A failed or cancelled prompt leaves
     // the user on the PIN screen. Never unlocks from a tap alone.
     val activity = LocalContext.current as? FragmentActivity
+    // Round 13 item 92: a biometric tap must never do nothing
+    // silently. The old code swallowed every prompt error, so
+    // when no biometric was enrolled the button looked dead.
+    // Now an unavailable biometric and a failed prompt both
+    // tell the parent why, with a Toast, and the PIN stays as
+    // the way in.
     val promptBiometrics: (onSuccess: () -> Unit) -> Unit = { onSuccess ->
         val act = activity
         if (act != null) {
-            BiometricUnlock.prompt(
-                act,
-                onSuccess = onSuccess,
-                onError = { /* The prompt shows its own error; stay on the PIN screen. */ }
-            )
+            if (!BiometricUnlock.canUseBiometrics(act)) {
+                Toast.makeText(
+                    act,
+                    act.getString(R.string.biometric_not_set_up_use_pin),
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                BiometricUnlock.prompt(
+                    act,
+                    onSuccess = onSuccess,
+                    onError = { message ->
+                        Toast.makeText(act, message, Toast.LENGTH_LONG).show()
+                    }
+                )
+            }
         }
     }
     /** True when this install already has a parent unlock method. */
