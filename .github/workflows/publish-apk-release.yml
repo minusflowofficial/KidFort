@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46516625759'
+        default: '46562143342'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run114'
+        default: 'v1.0.0-run118'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #114 - KidFort fix round 11b: replace unresolved All features grid icons Assessment, Security, School, Star with BarChart, Shield, Edit, CreditCard" --notes "Debug APK for KidFort Run #114 (Android CI run 46516625759). KidFort fix round 11b: replace unresolved All features grid icons Assessment, Security, School, Star with BarChart, Shield, Edit, CreditCard. Commit 4bf642338a27f8cd36ee48030c9cdc5365dc2f77."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #118 - KidFort fix round 12b (items 90-91): Show Reels Counter ON/OFF option, persisted in DataStore, watch service gates the pill on it; fix Build #116 Components.kt missing Arrangement import" --notes "Debug APK for KidFort Run #118 (Android CI run 46562143342). KidFort fix round 12b (items 90-91): Show Reels Counter ON/OFF option, persisted in DataStore, watch service gates the pill on it; fix Build #116 Components.kt missing Arrangement import. Commit 15ebc2ccb709a4d856df0d0c0e31726f4fb6a2a5."
