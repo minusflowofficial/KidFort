@@ -161,16 +161,16 @@ class ForegroundWatchService : Service() {
         } catch (e: Exception) { null } ?: ReelsSettings.SELF_ID
         val reelsSettings = ReelsSettings(applicationContext)
         if (foreground.startsWith("kidfort.rarestudio.com")) {
-            // Round 9 item 53: the counter must NOT vanish just
-            // because KidFort is in the foreground. That was the
-            // "Show Counter" bug: the parent tapped "Show counter
-            // now" inside KidFort, and this very branch hid the
-            // pill on the next 3 second poll, so it showed once at
-            // the top and then disappeared. When the counter is
-            // pinned, keep showing it with the live count while
-            // KidFort is open. Only hide it when it is not pinned.
-            val pinned = try { reelsSettings.isCounterPinned() } catch (e: Exception) { false }
-            if (pinned) {
+            // Round 12b item 90: the counter is now controlled by
+            // the "Show Reels Counter" ON/OFF option on the Reels
+            // screen, persisted in DataStore. When it is ON, keep
+            // showing the pill with the live count while KidFort is
+            // open, so the parent sees it right after turning it
+            // on. When it is OFF, hide it. The old pinned flag is
+            // kept for the "Show counter now" preview, but the
+            // toggle is the master switch.
+            val counterEnabled = try { reelsSettings.isCounterEnabled() } catch (e: Exception) { true }
+            if (counterEnabled) {
                 try {
                     val watched = ReelsGate.effectiveReelsWatched(
                         reelsSettings.secondsToday(subjectId),
@@ -203,7 +203,10 @@ class ForegroundWatchService : Service() {
             // No rule is set at all, but a reels app is open: still
             // show the live counter with the seconds just recorded,
             // instead of showing nothing until a limit exists.
-            if (isReels) {
+            // Round 12b item 90: only when the "Show Reels
+            // Counter" option is ON. When it is OFF, hide the pill.
+            val counterEnabled = try { reelsSettings.isCounterEnabled() } catch (e: Exception) { true }
+            if (isReels && counterEnabled) {
                 try {
                     val watched = ReelsGate.effectiveReelsWatched(
                         reelsSettings.secondsToday(subjectId),
@@ -258,7 +261,10 @@ class ForegroundWatchService : Service() {
             // premium counter pill at the top. Count form when a
             // count limit is set, time form when only a time limit
             // is set, watched-only when no limit is set at all.
-            if (isReels) {
+            // Round 12b item 90: only when the "Show Reels
+            // Counter" option is ON. When it is OFF, no pill.
+            val counterEnabled = try { reelsSettings.isCounterEnabled() } catch (e: Exception) { true }
+            if (isReels && counterEnabled) {
                 ReelsCounterOverlay.show(
                     this,
                     watched = rules.reelsWatched,

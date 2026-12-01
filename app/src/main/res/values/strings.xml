@@ -536,6 +536,10 @@
     <string name="hide_counter">Hide counter</string>
     <string name="counter_visible_now">The counter chip is showing now. Open a reels app to see it float at the top.</string>
     <string name="counter_needs_overlay">The counter needs Display over other apps. Grant it to see the floating counter.</string>
+    <string name="show_reels_counter">Show Reels Counter</string>
+    <string name="show_reels_counter_desc">When on, a pill floats at the top of TikTok, Facebook and YouTube and counts reels live. When off, no counter shows.</string>
+    <string name="counter_enabled_on">Counter is on. Open TikTok, Facebook or YouTube and the pill will float at the top and count reels live.</string>
+    <string name="counter_enabled_off">Counter is off. No pill will show over social media apps.</string>
     <string name="open_overlay_settings">Open overlay settings</string>
     <string name="blocked_apps_0">Blocked apps: %1$d</string>
     <string name="alerts_count_0">Alerts: %1$d</string>

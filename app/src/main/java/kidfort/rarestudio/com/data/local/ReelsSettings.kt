@@ -179,6 +179,32 @@ class ReelsSettings(private val context: Context) {
     }
 
     /**
+     * Round 12b item 90: the "Show Reels Counter" ON/OFF option.
+     * Root cause of "counter still not shown": there was no
+     * user-controlled switch at all. The pill only appeared when
+     * the hidden "Show counter now" button had been tapped once
+     * (the pinned flag) and the watch service happened to be
+     * alive. The parent had no way to turn the counter on or off
+     * themselves. This flag is the master switch: ON means the
+     * pill floats at the top of every social media app (TikTok,
+     * Facebook, Facebook Lite, YouTube) and counts reels live;
+     * OFF means no pill is shown anywhere. Persisted in DataStore,
+     * so the choice survives restart. Default ON, so the counter
+     * shows without the parent having to find the switch first.
+     */
+    private fun counterEnabledKey() = booleanPreferencesKey("reels_counter_enabled")
+
+    val counterEnabledFlow: Flow<Boolean> =
+        context.reelsDataStore.data.map { it[counterEnabledKey()] ?: true }
+
+    suspend fun isCounterEnabled(): Boolean =
+        context.reelsDataStore.data.map { it[counterEnabledKey()] ?: true }.first()
+
+    suspend fun setCounterEnabled(enabled: Boolean) {
+        context.reelsDataStore.edit { it[counterEnabledKey()] = enabled }
+    }
+
+    /**
      * Item 28: the reels DAILY TIME limit, in minutes per day, next
      * to the reels COUNT limit. 0 means no time limit is set. When
      * the time spent in reels apps today reaches this, the reels

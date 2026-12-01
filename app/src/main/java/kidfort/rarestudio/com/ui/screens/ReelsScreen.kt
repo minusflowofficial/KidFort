@@ -623,6 +623,12 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
     val scope = rememberCoroutineScope()
     val limit by settings.limitFlow(childId).collectAsState(initial = 0)
     val counterPinned by settings.counterPinnedFlow.collectAsState(initial = false)
+    // Round 12b item 90: the "Show Reels Counter" ON/OFF option.
+    // The parent controls the pill themselves now: ON means the
+    // pill floats at the top of TikTok, Facebook and YouTube and
+    // counts reels live; OFF means no pill anywhere. Persisted in
+    // DataStore, so the choice survives restart.
+    val counterEnabled by settings.counterEnabledFlow.collectAsState(initial = true)
     var secondsToday by remember { mutableStateOf(0) }
     var scrollToday by remember { mutableStateOf(0) }
     var bonusToday by remember { mutableStateOf(0) }
@@ -645,6 +651,58 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
     val overlayGranted = PermissionActions.isGranted(context, PermissionKey.OVERLAY)
     GlassCard {
         Text(stringResource(R.string.counter_status), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        // Round 12b item 90: the "Show Reels Counter" ON/OFF
+        // option, right at the top of the counter card, so the
+        // parent can turn the floating pill on or off themselves.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.show_reels_counter),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.show_reels_counter_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Switch(
+                checked = counterEnabled,
+                onCheckedChange = { enabled ->
+                    scope.launch {
+                        settings.setCounterEnabled(enabled)
+                        if (enabled) {
+                            settings.setCounterPinned(true)
+                            // The pill is drawn by the watch
+                            // service, so make sure it is running
+                            // the moment the parent turns the
+                            // counter on, even if Android killed it.
+                            try {
+                                kidfort.rarestudio.com.enforcement.ForegroundWatchService.start(context)
+                            } catch (e: Exception) { /* Service start is best effort. */ }
+                            counterShown = true
+                        } else {
+                            settings.setCounterPinned(false)
+                            ReelsCounterOverlay.hide()
+                            counterShown = false
+                        }
+                    }
+                }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(
+                if (counterEnabled) R.string.counter_enabled_on else R.string.counter_enabled_off
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
         Spacer(Modifier.height(8.dp))
         if (quotaCompleted) {
             // Round 9 item 55: the quota completed banner, in the
@@ -715,10 +773,12 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                             secondsToday = secondsToday,
                             mode = if (limit > 0) "count" else "watched"
                         )
-                        // Round 9 item 53: pin the counter, so the
-                        // watch service keeps it visible instead of
-                        // hiding it on its next poll.
+                        // Round 12b item 90: showing the counter
+                        // now also turns the "Show Reels Counter"
+                        // option ON, so the pill keeps coming back
+                        // on every social media app, not just once.
                         scope.launch { settings.setCounterPinned(true) }
+                        scope.launch { settings.setCounterEnabled(true) }
                         counterShown = true
                     },
                     modifier = Modifier.weight(1f)
@@ -727,7 +787,11 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
                     text = stringResource(R.string.hide_counter),
                     onClick = {
                         ReelsCounterOverlay.hide()
+                        // Round 12b item 90: hiding the counter
+                        // also turns the "Show Reels Counter"
+                        // option OFF, so the pill stays away.
                         scope.launch { settings.setCounterPinned(false) }
+                        scope.launch { settings.setCounterEnabled(false) }
                         counterShown = false
                     },
                     modifier = Modifier.weight(1f)
