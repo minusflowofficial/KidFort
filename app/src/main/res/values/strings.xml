@@ -662,6 +662,19 @@
     <string name="home_study_subtitle">Study apps only</string>
     <string name="home_my_plan_subtitle">Plan and subscription</string>
     <string name="protection_active">Protection Active</string>
+    <!-- Round 12, items 2, 86, 87: Home banner slider, admin tamper warning, PIN messages. No em dashes. -->
+    <string name="home_banner_open">Open</string>
+    <string name="home_banner_protection_subtitle">Rules, blocking and monitoring</string>
+    <string name="home_banner_child_title">Add Your First Child</string>
+    <string name="home_banner_child_subtitle">Pair a child phone and set rules in minutes</string>
+    <string name="home_banner_child_button">Add child</string>
+    <string name="home_banner_reels_title">Reels and Video</string>
+    <string name="home_banner_reels_subtitle">Daily reels quota and content filter</string>
+    <string name="home_banner_reels_button">Open reels</string>
+    <string name="admin_removed_warning">Protection was turned off on this phone. Sign in with your PIN and fingerprint to turn it back on.</string>
+    <string name="admin_removed_open_permissions">Turn protection back on</string>
+    <string name="no_pin_set_use_fingerprint_or_set_pin">No PIN is set yet. Use fingerprint or set a 4 digit PIN first.</string>
+    <string name="set_pin_first_then_fingerprint">Set a 4 digit PIN first, then fingerprint will work with it.</string>
     <string name="drawer_parental_control_suite">Parental Control Suite</string>
     <string name="drawer_parent_account">Parent Account</string>
     <string name="drawer_manage_profile">Manage profile</string>

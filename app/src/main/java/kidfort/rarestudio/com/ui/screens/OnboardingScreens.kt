@@ -800,9 +800,25 @@ fun PinSetupScreen(
                 Spacer(Modifier.height(14.dp))
                 OrDivider()
                 Spacer(Modifier.height(14.dp))
+                // Round 12 item 87: fingerprint is an ADD-ON to a
+                // PIN, never a replacement for it. The old button
+                // skipped PIN creation entirely, so no PIN was ever
+                // stored and every typed 4 digit PIN failed at
+                // unlock ("no PIN set"), leaving fingerprint as the
+                // only way in. Now the button saves the typed PIN
+                // first, then enables fingerprint with it.
                 KidFortSecondaryButton(
                     text = stringResource(R.string.use_fingerprint_or_face_instead),
-                    onClick = onBiometric,
+                    onClick = {
+                        if (pin.length != 4) {
+                            error = context.getString(R.string.set_pin_first_then_fingerprint)
+                            return@KidFortSecondaryButton
+                        }
+                        viewModel.setPin(pin) { saved ->
+                            if (saved) onBiometric()
+                            else error = context.getString(R.string.could_not_save_the_pin_try_again)
+                        }
+                    },
                     heightDp = 56
                 )
                 Spacer(Modifier.height(14.dp))

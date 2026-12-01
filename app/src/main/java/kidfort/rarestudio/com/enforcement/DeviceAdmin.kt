@@ -22,15 +22,18 @@ class KidFortDeviceAdminReceiver : DeviceAdminReceiver() {
         // Tamper alert, Milestone 2: Device Admin was disabled, so
         // protection is weakened. Stored in Room and posted as a
         // notification on this phone; remote delivery still needs
-        // the backend. The child id is unknown here, so the alert
-        // is stored against the first child by AlertNotifier's
-        // caller path below through the stored children list.
+        // the backend. Round 12 item 86: the old code dropped the
+        // alert entirely when no child existed yet
+        // (firstOrNull() ?: return), which is exactly the user's
+        // phone: no child added, so no alert ever appeared. The
+        // alert now falls back to the "parent" id, and the Alerts
+        // feed shows every alert, so it is always visible.
         try {
             val db = kidfort.rarestudio.com.data.local.KidFortDatabase.get(context)
             CoroutineScope(Dispatchers.IO).launch {
                 val childId = try {
                     db.childDao().observeChildren().first().firstOrNull()?.id
-                } catch (e: Exception) { null } ?: return@launch
+                } catch (e: Exception) { null } ?: "parent"
                 AlertNotifier.postAlert(
                     context, childId, "TAMPER",
                     UninstallProtection.tamperTitle(UninstallProtection.TamperReason.DEVICE_ADMIN_DISABLED),

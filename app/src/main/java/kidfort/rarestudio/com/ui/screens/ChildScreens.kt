@@ -198,6 +198,7 @@ fun ChildHomeScreen(viewModel: KidFortViewModel, onParentMode: () -> Unit = {}) 
             Text(stringResource(R.string.this_phone_is_locked_by_your_parent), style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -549,5 +550,6 @@ fun BlockScreenContent(
             }
         }
         Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(96.dp))
     }
 }

@@ -2,10 +2,11 @@ package kidfort.rarestudio.com.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// KidFort identity: deep maroon primary, from the new reference
-// image (item 52/56, round 9). The reference Home top, buttons,
-// icons and highlights are all the same deep maroon, not bright
-// red, so the whole app uses this one maroon everywhere.
+// Round 12 correction: the user wants the REFERENCE STYLE
+// (slider, cards, pills, rounded corners, no cut-off), NOT a
+// 100 percent black copy. Default theme stays WHITE (light),
+// both themes exist, and the dark theme is pure black like the
+// reference app. Maroon stays the accent in both themes.
 val KidFortRed = Color(0xFF7A0E1E)
 val KidFortRedDark = Color(0xFF5A0A16)
 val KidFortRedLight = Color(0xFFB03A4B)
@@ -15,10 +16,12 @@ val KidFortWhite = Color(0xFFFFFFFF)
 // RareVid design tokens, cloned from RareVid-UI (Gemini Neon / Flow).
 // Monochrome canvas and surfaces, hairline borders, no colour accent
 // except KidFort red as primary. Dark tokens first, light mirrors them.
-val CanvasDark = Color(0xFF09090B)
-val SurfaceElevated = Color(0xFF1A1A1E)
-val SurfaceHigh = Color(0xFF242429)
-val CardDark = Color(0xFF121215)
+// Round 12: dark canvas is pure black #000000, like the reference
+// app, with near-black cards #141416 and #1C1C1F.
+val CanvasDark = Color(0xFF000000)
+val SurfaceElevated = Color(0xFF1C1C1F)
+val SurfaceHigh = Color(0xFF26262A)
+val CardDark = Color(0xFF141416)
 val TextPrimary = Color(0xFFF5F5F7)
 val GreyText = Color(0xFFA1A1AA)
 val TextMuted = Color(0xFF63636B)

@@ -316,6 +316,7 @@ fun ControlsScreen(
                     color = LocalKidFortColors.current.textMuted
                 )
             }
+            Spacer(Modifier.height(96.dp))
         }
     }
 }
@@ -644,6 +645,7 @@ fun LiveScreen(
                     color = LocalKidFortColors.current.textMuted
                 )
             }
+            Spacer(Modifier.height(96.dp))
         }
     }
 }

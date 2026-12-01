@@ -259,6 +259,24 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
             navController.navigateToTab(Screen.Alerts.route)
         }
     }
+    // Round 12 item 86: Device Admin removal gate. When the
+    // admin was removed in Android Settings, force a PIN plus
+    // biometric sign in before Home can be used. Once per
+    // warning episode, so unlocking does not loop back to the
+    // PIN screen. The check runs every time Home is reached,
+    // so a removal while the app was in the background is
+    // caught on return.
+    var adminGateDone by remember { mutableStateOf(false) }
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == Screen.ParentHome.route) viewModel.checkDeviceAdminState()
+    }
+    LaunchedEffect(state.adminRemovedWarning, currentRoute) {
+        if (state.adminRemovedWarning && !adminGateDone && currentRoute == Screen.ParentHome.route) {
+            adminGateDone = true
+            navController.navigate(Screen.PinUnlock.route)
+        }
+        if (!state.adminRemovedWarning) adminGateDone = false
+    }
     // Real biometric unlock: only a successful system prompt
     // unlocks Parent Mode. A failed or cancelled prompt leaves
     // the user on the PIN screen. Never unlocks from a tap alone.
@@ -529,6 +547,7 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                     // never embedded in Home.
                     onControlsClick = { navController.navigate(Screen.Controls.route) },
                     onLiveClick = { navController.navigate(Screen.Live.route) },
+                    onOpenPermissions = { navController.navigate(Screen.Permissions.route) },
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
                     onOpenPrivacyPolicy = { navController.navigate(Screen.PrivacyPolicy.route) },
                     onOpenTerms = { navController.navigate(Screen.Terms.route) },

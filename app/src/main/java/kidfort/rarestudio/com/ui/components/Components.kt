@@ -2,13 +2,18 @@ package kidfort.rarestudio.com.ui.components
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -26,6 +31,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -50,12 +56,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -151,14 +159,14 @@ fun GlassCard(
 }
 
 /**
- * Round 11 item 85: a faux-3D icon chip. Compose has no real 3D,
- * so the depth comes from layers: a soft drop shadow under the
- * chip, a vertical maroon gradient (light at the top, deep maroon
- * at the bottom), a white gloss strip across the top, and the white
- * icon drawn twice, once offset down in dark maroon as its own
- * shadow. The result reads as a raised glossy 3D button instead
- * of a flat tint square. Used by the Home tiles, the Alerts rows
- * and the Set up protection rows.
+ * Round 12 item 89: the faux-3D chip is GONE. Round 11 added a
+ * gradient plus gloss plus shadow chip, and the user has now said
+ * clearly to drop the 3D style and follow the reference app
+ * instead: flat, clean, no depth, no gloss, no shadow drama.
+ * This chip is now a flat solid maroon rounded square with a
+ * plain white icon. Same name and signature, so every call site
+ * (Home tiles, Alerts rows, Set up protection rows, Profile
+ * rows, banner, feature cards) keeps compiling unchanged.
  */
 @Composable
 fun ThreeDIconChip(
@@ -171,37 +179,10 @@ fun ThreeDIconChip(
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
-            .shadow(elevation = 6.dp, shape = shape, clip = false)
             .clip(shape)
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(KidFortRedLight, KidFortRed, KidFortRedDark)
-                )
-            ),
+            .background(KidFortRed),
         contentAlignment = Alignment.Center
     ) {
-        // Gloss: a soft white highlight across the top half.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height((sizeDp * 0.45f).dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.35f),
-                            Color.White.copy(alpha = 0.0f)
-                        )
-                    )
-                )
-        )
-        // Icon shadow, offset down, then the white icon on top.
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = KidFortRedDark.copy(alpha = 0.55f),
-            modifier = Modifier.size(iconSizeDp.dp).offset(y = 1.5.dp)
-        )
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -264,12 +245,9 @@ fun KidFortPrimaryButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(heightDp.dp)
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(KidFortRed, KidFortRedDark)
-                    ),
-                    shape = CircleShape
-                ),
+                // Round 12 item 89: flat solid maroon, no gradient,
+                // no 3D drama. Reference app buttons are flat pills.
+                .background(color = KidFortRed, shape = CircleShape),
             enabled = enabled,
             shape = CircleShape,
             interactionSource = interaction,
@@ -634,13 +612,180 @@ fun KidFortWordmark(
 }
 
 /**
- * Round 10 item 76: the parent photo avatar. Shows the cached
- * photo from [localPath] when one exists, otherwise the
- * initial-letter circle, so every place that shows the parent
- * (drawer, Profile, Home greeting) uses the same avatar and the
- * photo survives restarts because the file is cached locally
- * and the URL is backed up in Firebase.
+ * Round 12 item 4: bottom spacer for every scrollable screen.
+ * The user reports content cut off at the bottom. The Scaffold
+ * bottom bar padding alone is not enough: a scroll container
+ * that ends flush at the screen edge leaves its last row half
+ * hidden behind the system navigation bar. Every screen ends
+ * with this spacer, 96.dp of scrollable space plus the system
+ * navigation bar inset, so the last row always scrolls fully
+ * into view. No em dashes.
  */
+@Composable
+fun ScreenBottomSpacer() {
+    Spacer(
+        modifier = Modifier
+            .height(96.dp)
+            .navigationBarsPadding()
+    )
+}
+
+/** One page of the Home banner slider: title, subtitle, pill button text, icon. */
+data class HomeBannerPage(
+    val title: String,
+    val subtitle: String,
+    val buttonText: String,
+    val icon: ImageVector
+)
+
+/**
+ * Round 12 items 2 and 3: the Home top slider, copied from the
+ * reference app style. A dark rounded card (24.dp) with a flat
+ * maroon icon chip on the right, a bold white title, a grey
+ * subtitle and a white pill button, with slider dots below it.
+ * The page auto-advances every 4 seconds and the dots are
+ * tappable. The card is dark in BOTH themes, like the reference
+ * banner, so it reads as a banner on the white default theme too.
+ * Item 89: flat, no 3D, no gloss, no shadow.
+ */
+@Composable
+fun HomeBannerSlider(
+    pages: List<HomeBannerPage>,
+    onButtonClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (pages.isEmpty()) return
+    var index by remember { mutableIntStateOf(0) }
+    val safeIndex = index.coerceIn(0, pages.lastIndex)
+    LaunchedEffect(safeIndex) {
+        kotlinx.coroutines.delay(4000)
+        index = (safeIndex + 1) % pages.size
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        AnimatedContent(
+            targetState = safeIndex,
+            transitionSpec = {
+                (slideInHorizontally(animationSpec = tween(300)) { it } + fadeIn(tween(300)))
+                    .togetherWith(slideOutHorizontally(animationSpec = tween(300)) { -it } + fadeOut(tween(300)))
+            },
+            label = "home_banner"
+        ) { pageIndex ->
+            val page = pages[pageIndex]
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF141416))
+                    .clickable { onButtonClick(pageIndex) }
+                    .padding(20.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = page.title,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = page.subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = page.buttonText,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.Black
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    ThreeDIconChip(icon = page.icon, sizeDp = 64, iconSizeDp = 32)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            pages.forEachIndexed { dotIndex, _ ->
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 3.dp)
+                        .size(width = if (dotIndex == safeIndex) 20.dp else 8.dp, height = 8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (dotIndex == safeIndex) Color.White else Color.White.copy(alpha = 0.4f)
+                        )
+                        .clickable { index = dotIndex }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Round 12 item 3: the reference-style feature card. Text on
+ * the left (bold label, grey subtitle), a tilted flat icon
+ * visual on the right, rounded 24.dp corners, like the
+ * reference app cards (Create Image, Image to Video). Works in
+ * both themes: the card surface follows the theme, the icon
+ * chip is flat maroon. Item 89: flat, no 3D, no gloss.
+ */
+@Composable
+fun ReferenceFeatureCard(
+    label: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    KidFortCard(
+        modifier = modifier.height(128.dp),
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    rotationZ = 8f
+                    scaleX = 1.05f
+                    scaleY = 1.05f
+                }
+            ) {
+                ThreeDIconChip(icon = icon, sizeDp = 64, iconSizeDp = 32)
+            }
+        }
+    }
+}
+
 @Composable
 fun rememberPhotoBitmap(path: String?): Bitmap? {
     return remember(path) {

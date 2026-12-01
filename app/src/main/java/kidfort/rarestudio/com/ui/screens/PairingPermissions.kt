@@ -131,6 +131,7 @@ fun PairingScreen(onPaired: () -> Unit, viewModel: KidFortViewModel? = null) {
             }
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -354,6 +355,7 @@ fun PermissionChecklistScreen(
             )
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -445,6 +447,7 @@ fun PairingCodeScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 

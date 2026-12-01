@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -117,6 +118,10 @@ import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
+import kidfort.rarestudio.com.ui.components.HomeBannerPage
+import kidfort.rarestudio.com.ui.components.HomeBannerSlider
+import kidfort.rarestudio.com.ui.components.ReferenceFeatureCard
+import kidfort.rarestudio.com.ui.components.ScreenBottomSpacer
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
@@ -141,19 +146,11 @@ private data class HomeBanner(val title: String, val subtitle: String, val icon:
  * with a tilted stacked icon visual on the right. No subtitle.
  */
 /**
- * Round 9 item 52, new reference image: a Home tile. Small maroon
- * icon in a light tint rounded square at the top left, bold label
- * below it, and a small grey subtitle, on a white card. The
- * reference tiles are Screen Time ("Daily limits and schedules"),
- * App Controls ("Block and approve apps"), Reels and Video
- * ("Content filtering") and Live Location ("Real-time tracking").
- *
- * Round 10 item 64: the icons are bigger and premium now. The old
- * 40dp box with a 22dp plain outline icon looked flat and cheap.
- * The icon box is 52dp with a maroon tint fill and a maroon hairline
- * border, the icon is a 28dp filled maroon icon, the tile is 128dp
- * tall and the label is titleMedium, so the tiles read as premium
- * feature cards, not plain list rows.
+ * Round 12 items 3 and 89: the Home tile is now the reference
+ * app style. Text on the left, a tilted flat maroon icon visual
+ * on the right, rounded 24.dp corners. Flat, clean, no 3D depth,
+ * no gloss, no shadow. Delegates to ReferenceFeatureCard, the
+ * one shared reference-style card.
  */
 @Composable
 private fun HomeBigCard(
@@ -163,30 +160,13 @@ private fun HomeBigCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    KidFortCard(
-        modifier = modifier.height(128.dp),
+    ReferenceFeatureCard(
+        label = label,
+        subtitle = subtitle,
+        icon = icon,
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Round 11 item 85: the tile icon is a faux-3D chip,
-            // gradient plus gloss plus shadow, not a flat tint.
-            ThreeDIconChip(icon = icon, sizeDp = 52, iconSizeDp = 28)
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalKidFortColors.current.textMuted
-            )
-        }
-    }
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -660,6 +640,7 @@ private fun PremiumDrawerContent(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -684,6 +665,9 @@ fun HomeScreen(
     // Item 17: Controls and Live open on their own screens.
     onControlsClick: () -> Unit = {},
     onLiveClick: () -> Unit = {},
+    // Round 12 item 86: re-enable Device Admin after it was
+    // removed in Android Settings.
+    onOpenPermissions: () -> Unit = {},
     // Menu entries (item 23): the hamburger menu opens these.
     onOpenSubscription: () -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit = {},
@@ -775,15 +759,12 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
+                            // Round 12 item 89: flat white box, no
+                            // shadow, no gradient, no 3D drama.
                             modifier = Modifier
                                 .size(40.dp)
-                                .shadow(elevation = 6.dp, shape = RoundedCornerShape(12.dp), clip = false)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    brush = Brush.verticalGradient(
-                                        colors = listOf(Color.White, Color(0xFFE8E8EC))
-                                    )
-                                ),
+                                .background(Color.White),
                             contentAlignment = Alignment.Center
                         ) {
                             ShieldIcon(sizeDp = 28)
@@ -960,6 +941,80 @@ fun HomeScreen(
             }
             }
             Spacer(Modifier.height(12.dp))
+            // Round 12 item 86: Device Admin was removed in
+            // Android Settings after being active. A solid maroon
+            // warning banner with a white pill button to turn
+            // protection back on. It stays until the admin is
+            // granted again.
+            if (state.adminRemovedWarning) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(KidFortRed)
+                        .padding(16.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.admin_removed_warning),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .clickable { onOpenPermissions() }
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.admin_removed_open_permissions),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.Black
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            // Round 12 item 2: the Home top slider, copied from
+            // the reference app style. A dark banner card with a
+            // white pill button and dots below it. Three pages:
+            // protection status, add a child, reels. The button
+            // opens the matching screen.
+            HomeBannerSlider(
+                pages = listOf(
+                    HomeBannerPage(
+                        title = if (state.protectionEnabled) stringResource(R.string.protection_active)
+                        else stringResource(R.string.protection_is_off),
+                        subtitle = stringResource(R.string.home_banner_protection_subtitle),
+                        buttonText = stringResource(R.string.home_banner_open),
+                        icon = Icons.Filled.Shield
+                    ),
+                    HomeBannerPage(
+                        title = stringResource(R.string.home_banner_child_title),
+                        subtitle = stringResource(R.string.home_banner_child_subtitle),
+                        buttonText = stringResource(R.string.home_banner_child_button),
+                        icon = Icons.Filled.People
+                    ),
+                    HomeBannerPage(
+                        title = stringResource(R.string.home_banner_reels_title),
+                        subtitle = stringResource(R.string.home_banner_reels_subtitle),
+                        buttonText = stringResource(R.string.home_banner_reels_button),
+                        icon = Icons.Filled.PlayCircle
+                    )
+                ),
+                onButtonClick = { page ->
+                    when (page) {
+                        0 -> onControlsClick()
+                        1 -> onChildrenClick()
+                        else -> onReelsClick()
+                    }
+                }
+            )
+            Spacer(Modifier.height(16.dp))
             HomeBigCardRow(
                 leftLabel = stringResource(R.string.screen_time), leftSubtitle = stringResource(R.string.home_screen_time_subtitle), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
                 rightLabel = stringResource(R.string.home_app_controls), rightSubtitle = stringResource(R.string.home_app_controls_subtitle), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
@@ -1073,6 +1128,7 @@ fun HomeScreen(
             Spacer(Modifier.height(16.dp))
         }
         }
+        Spacer(Modifier.height(96.dp))
     }
     }
 }
@@ -1324,6 +1380,7 @@ fun ScreenTimeScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -1525,6 +1582,7 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
             OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.refreshWeeklyReport() })
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -1686,7 +1744,12 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                 }
             )
         }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    // Round 12 item 4: 96.dp of bottom padding, so the last app
+    // row is never cut off behind the bottom nav or system bar.
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 96.dp)
+    ) {
             item {
                 KidFortTopBar(title = stringResource(R.string.apps), onBackClick = onBack)
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -1852,6 +1915,7 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                     Spacer(Modifier.height(24.dp))
                 }
             }
+            item { Spacer(Modifier.height(96.dp)) }
         }
     }
 }
@@ -2150,6 +2214,7 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
             }
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 
@@ -2198,12 +2263,16 @@ fun AlertsScreen(
     val blockedCount = state.alerts.count { it.type == "BLOCKED_WEB" }
     val batteryCount = state.alerts.count { it.type == "LOW_BATTERY" }
     val shownAlerts = if (filter == null) state.alerts else state.alerts.filter { it.type == filter }
-    // Round 11 items 2 and 85: clean white background, no light
-    // grey canvas, so the rows read on white like the reference.
+    // Round 11 items 2 and 85: clean background, no light grey
+    // canvas, so the rows read like the reference. Round 12:
+    // the background follows the theme (white by default, black
+    // in dark mode), never a hardcoded white, and the list has
+    // 96.dp of bottom padding so the last row is never cut off.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 96.dp)
     ) {
         item {
             KidFortTopBar(title = stringResource(R.string.alerts), onBackClick = onBack)
@@ -2306,6 +2375,7 @@ fun AlertsScreen(
             }
         }
         item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(96.dp)) }
     }
 }
 

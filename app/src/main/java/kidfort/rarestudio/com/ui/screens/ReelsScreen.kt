@@ -110,6 +110,7 @@ fun ReelsScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
             ReelsFilterCard(settings = settings)
             Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(96.dp))
     }
 }
 

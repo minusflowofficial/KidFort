@@ -50,6 +50,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -167,6 +168,11 @@ data class KidFortUiState(
      * Google), so Home can greet the parent by name. */
     val authDisplayName: String? = null,
     val authLoading: Boolean = false,
+    /** Round 12 item 86: Device Admin was removed in Android
+     * Settings after being active. The app must force a PIN plus
+     * biometric sign in and show the turn-protection-back-on
+     * banner until the admin is granted again. */
+    val adminRemovedWarning: Boolean = false,
     /** Round 10 item 68: live reels numbers, refreshed every 3
      * seconds by the ViewModel ticker, so the Reels screen moves
      * in real time while a reels app is open. */
@@ -276,17 +282,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
         // PIN state is restored from DataStore, so a returning
         // parent is asked to unlock, never to create a new PIN.
+        // Round 12 item 87: hash and salt are read TOGETHER in
+        // one combined flow. Two separate collectors raced: the
+        // hash could arrive while the salt was still null, so
+        // pinSet flipped false and a correct PIN was rejected.
         viewModelScope.launch {
-            prefs.pinHash.collect { hash ->
-                storedPinHash = hash
-                _state.update { it.copy(pinSet = hash != null && storedPinSalt != null) }
-            }
-        }
-        viewModelScope.launch {
-            prefs.pinSalt.collect { salt ->
-                storedPinSalt = salt
-                _state.update { it.copy(pinSet = salt != null && storedPinHash != null) }
-            }
+            combine(prefs.pinHash, prefs.pinSalt) { hash, salt -> hash to salt }
+                .collect { (hash, salt) ->
+                    storedPinHash = hash
+                    storedPinSalt = salt
+                    _state.update { it.copy(pinSet = hash != null && salt != null) }
+                }
         }
         viewModelScope.launch {
             prefs.biometricUnlockEnabled.collect { enabled ->
@@ -586,13 +592,16 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * Saving a PIN also unlocks, so setup flows straight on.
      */
     fun setPin(pin: String, onResult: (Boolean) -> Unit) {
-        if (!PinSecurity.isValidPin(pin)) {
+        // Round 12 item 87: trim stray whitespace first, so a
+        // PIN typed with a trailing space still saves and verifies.
+        val cleanPin = pin.trim()
+        if (!PinSecurity.isValidPin(cleanPin)) {
             onResult(false)
             return
         }
         viewModelScope.launch {
             val salt = PinSecurity.generateSalt()
-            val hash = PinSecurity.hashPin(pin, salt)
+            val hash = PinSecurity.hashPin(cleanPin, salt)
             prefs.storePinHash(hash, salt)
             // Round 10 item 77: back the PIN hash up to the parent
             // account, so it survives a reinstall. Only the salted
@@ -755,31 +764,42 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             onResult(false, s(R.string.too_many_wrong_attempts_try_again_in_0_second, seconds))
             return
         }
-        val hash = storedPinHash
-        val salt = storedPinSalt
-        if (hash == null || salt == null) {
-            onResult(false, s(R.string.no_pin_is_set_create_a_pin_first))
-            return
-        }
-        if (!PinSecurity.isValidPin(pin)) {
+        // Round 12 item 87: trim, then read the hash and salt
+        // straight from DataStore, not from the in-memory copies.
+        // The in-memory copies are only filled by a collector
+        // that may not have fired yet on a fresh process, so a
+        // correct 4 digit PIN was rejected as "no PIN set" and
+        // the user could only get in with fingerprint.
+        val cleanPin = pin.trim()
+        if (!PinSecurity.isValidPin(cleanPin)) {
             onResult(false, s(R.string.enter_a_4_digit_pin))
             return
         }
-        if (PinSecurity.verifyPin(pin, salt, hash)) {
-            _state.update { it.copy(unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L) }
-            onResult(true, null)
-            return
-        }
-        val attempts = _state.value.pinUnlockFailedAttempts + 1
-        if (attempts >= MAX_PIN_ATTEMPTS) {
-            _state.update {
-                it.copy(pinUnlockFailedAttempts = attempts, pinLockedUntilMillis = now + PIN_LOCKOUT_MILLIS)
+        viewModelScope.launch {
+            val hash = try { prefs.pinHash.first() } catch (e: Exception) { null } ?: storedPinHash
+            val salt = try { prefs.pinSalt.first() } catch (e: Exception) { null } ?: storedPinSalt
+            if (hash == null || salt == null) {
+                onResult(false, s(R.string.no_pin_set_use_fingerprint_or_set_pin))
+                return@launch
             }
-            onResult(false, s(R.string.wrong_pin_too_many_wrong_attempts_locked_for))
-        } else {
-            _state.update { it.copy(pinUnlockFailedAttempts = attempts) }
-            val left = MAX_PIN_ATTEMPTS - attempts
-            onResult(false, s(R.string.wrong_pin_0_1_left, left, if (left == 1) "attempt" else "attempts"))
+            storedPinHash = hash
+            storedPinSalt = salt
+            if (PinSecurity.verifyPin(cleanPin, salt, hash)) {
+                _state.update { it.copy(unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L) }
+                onResult(true, null)
+                return@launch
+            }
+            val attempts = _state.value.pinUnlockFailedAttempts + 1
+            if (attempts >= MAX_PIN_ATTEMPTS) {
+                _state.update {
+                    it.copy(pinUnlockFailedAttempts = attempts, pinLockedUntilMillis = now + PIN_LOCKOUT_MILLIS)
+                }
+                onResult(false, s(R.string.wrong_pin_too_many_wrong_attempts_locked_for))
+            } else {
+                _state.update { it.copy(pinUnlockFailedAttempts = attempts) }
+                val left = MAX_PIN_ATTEMPTS - attempts
+                onResult(false, s(R.string.wrong_pin_0_1_left, left, if (left == 1) "attempt" else "attempts"))
+            }
         }
     }
 
@@ -790,6 +810,47 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      */
     fun unlockWithBiometrics() {
         _state.update { it.copy(unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L) }
+    }
+
+    /**
+     * Round 12 item 86: notices when Device Admin was removed
+     * in Android Settings. Removing the admin there asks for no
+     * PIN and no biometric, so this is the only gate left: when
+     * the admin was active before and is inactive now, raise the
+     * tamper alert, lock Parent Mode and show the warning banner
+     * until the admin is granted again. When the admin is active,
+     * remember that, so a later removal is caught. A phone that
+     * never had the admin is not warned. Honest limit: on a
+     * normal install Android cannot stop the removal itself
+     * without Device Owner, so detection plus forced re-sign-in
+     * is the strongest available protection.
+     */
+    fun checkDeviceAdminState() {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val nowActive = UninstallProtection.isDeviceAdminActive(app)
+            if (nowActive) {
+                prefs.setDeviceAdminWasActive(true)
+                if (_state.value.adminRemovedWarning) {
+                    _state.update { it.copy(adminRemovedWarning = false) }
+                }
+                return@launch
+            }
+            val wasActive = try { prefs.deviceAdminWasActive.first() } catch (e: Exception) { false }
+            if (!wasActive) return@launch
+            prefs.setDeviceAdminWasActive(false)
+            try {
+                val childId = try {
+                    KidFortDatabase.get(app).childDao().observeChildren().first().firstOrNull()?.id
+                } catch (e: Exception) { null } ?: "parent"
+                AlertNotifier.postAlert(
+                    app, childId, "TAMPER",
+                    UninstallProtection.tamperTitle(UninstallProtection.TamperReason.DEVICE_ADMIN_DISABLED),
+                    app.getString(R.string.protection_was_weakened_on_the_child_phone_ch)
+                )
+            } catch (e: Exception) { /* Alert failed: the warning banner below still shows. */ }
+            _state.update { it.copy(adminRemovedWarning = true, unlocked = false) }
+        }
     }
 
     /** Locks Parent Mode again, for example when leaving Child Mode to unlock as a parent. */

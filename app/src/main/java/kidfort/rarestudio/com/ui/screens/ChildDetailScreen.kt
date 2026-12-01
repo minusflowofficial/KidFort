@@ -291,6 +291,7 @@ fun ChildDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(96.dp))
         }
     }
 }

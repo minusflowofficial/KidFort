@@ -23,6 +23,12 @@ class KidFortPreferences(private val context: Context) {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
         val BIOMETRIC_UNLOCK_ENABLED = booleanPreferencesKey("biometric_unlock_enabled")
+        // Round 12 item 86: remembers that Device Admin was once
+        // active on this phone. If it later turns inactive without
+        // the app, the admin was removed in Android Settings, which
+        // needs no PIN by itself, so the app must notice it, alert
+        // the parent and force a PIN plus biometric sign in again.
+        val DEVICE_ADMIN_WAS_ACTIVE = booleanPreferencesKey("device_admin_was_active")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val LOCAL_ONLY = booleanPreferencesKey("local_only")
         val LANGUAGE = stringPreferencesKey("language") // one of the 64 codes in LocaleHelper.SUPPORTED
@@ -181,6 +187,12 @@ class KidFortPreferences(private val context: Context) {
     }
     suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
         context.dataStore.edit { it[BIOMETRIC_UNLOCK_ENABLED] = enabled }
+    }
+
+    /** Round 12 item 86: Device Admin was active on this phone before. */
+    val deviceAdminWasActive: Flow<Boolean> = context.dataStore.data.map { it[DEVICE_ADMIN_WAS_ACTIVE] ?: false }
+    suspend fun setDeviceAdminWasActive(active: Boolean) {
+        context.dataStore.edit { it[DEVICE_ADMIN_WAS_ACTIVE] = active }
     }
 
     /** Round 9 item 57: the Bedtime / Study Time lock latch. */

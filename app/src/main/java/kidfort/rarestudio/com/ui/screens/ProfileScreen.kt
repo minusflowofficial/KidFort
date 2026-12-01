@@ -65,6 +65,7 @@ import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
+import kidfort.rarestudio.com.ui.components.ThreeDIconChip
 import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
 import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
@@ -290,6 +291,7 @@ fun ProfileScreen(
                 Spacer(Modifier.height(24.dp))
             }
         }
+        Spacer(Modifier.height(96.dp))
     }
 
     if (showDeleteDialog) {
@@ -317,7 +319,7 @@ fun ProfileScreen(
     }
 }
 
-/** One icon row in the Profile list: icon, label, optional subtitle, chevron, hairline divider. */
+/** One icon row in the Profile list: icon, label, optional subtitle, chevron, hairline divider. Round 12 item 88: the row icon is now a flat maroon chip with a white icon, like every other row icon in the app. No old flat black icon remains. Item 89: flat, no 3D, no gloss. */
 @Composable
 private fun ProfileRow(
     icon: ImageVector,
@@ -335,12 +337,7 @@ private fun ProfileRow(
                 .padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp)
-            )
+            ThreeDIconChip(icon = icon, sizeDp = 48, iconSizeDp = 24, cornerDp = 14)
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
