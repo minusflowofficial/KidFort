@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46588849556'
+        default: '46592575962'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run120'
+        default: 'v1.0.0-run122'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #120 - KidFort fix round 13 (items 92-93): PIN auto-submit on 4th digit, keyboard Done, visible biometric errors; solid language picker, no transparency" --notes "Debug APK for KidFort Run #120 (Android CI run 46588849556). KidFort fix round 13 (items 92-93): PIN auto-submit on 4th digit, keyboard Done, visible biometric errors; solid language picker, no transparency. Commit bac3dbded65aafd27c46d98489a4f43481bff221."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #122 - KidFort fix round 14 (items 94-96): prominent Forgot PIN reset, biometric STRONG or WEAK with no pre-gate, screenshots allowed" --notes "Debug APK for KidFort Run #122 (Android CI run 46592575962). KidFort fix round 14 (items 94-96): prominent Forgot PIN reset, biometric STRONG or WEAK with no pre-gate, screenshots allowed. Commit b5e6b35eb7188c2e1afe86a7a7bfa7d129c0d79b."
