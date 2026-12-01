@@ -761,13 +761,23 @@ fun PinSetupScreen(
     val state by viewModel.state.collectAsState()
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    // Round 15 item 97: saving state. The old screen had none:
+    // while the save was stuck behind the cloud backup the
+    // button looked dead with no feedback at all, and every
+    // extra tap stacked another save. Now the buttons disable
+    // and a spinner shows until the save reports back.
+    var saving by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     // Round 13 item 92: one save path shared by the Save button
     // and the keyboard Done key, so both always do the same thing.
     fun savePin() {
+        if (saving) return
         if (pin.length != 4) { error = context.getString(R.string.enter_a_4_digit_pin); return }
+        error = null
+        saving = true
         viewModel.setPin(pin) { saved ->
+            saving = false
             if (saved) onDone()
             else error = context.getString(R.string.could_not_save_the_pin_try_again)
         }
@@ -822,8 +832,25 @@ fun PinSetupScreen(
                 GradientButton(
                     text = stringResource(R.string.save_pin_and_continue),
                     onClick = { savePin() },
+                    enabled = !saving,
                     heightDp = 56
                 )
+                if (saving) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.saving_your_pin),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                }
                 Spacer(Modifier.height(14.dp))
                 OrDivider()
                 Spacer(Modifier.height(14.dp))
@@ -837,11 +864,18 @@ fun PinSetupScreen(
                 KidFortSecondaryButton(
                     text = stringResource(R.string.use_fingerprint_or_face_instead),
                     onClick = {
+                        // Round 15 item 97: same saving guard as
+                        // the Save button, so a second tap cannot
+                        // stack another save while one is running.
+                        if (saving) return@KidFortSecondaryButton
                         if (pin.length != 4) {
                             error = context.getString(R.string.set_pin_first_then_fingerprint)
                             return@KidFortSecondaryButton
                         }
+                        error = null
+                        saving = true
                         viewModel.setPin(pin) { saved ->
+                            saving = false
                             if (saved) onBiometric()
                             else error = context.getString(R.string.could_not_save_the_pin_try_again)
                         }

@@ -150,6 +150,7 @@
     <string name="continue_with_google">Continue with Google</string>
     <string name="controls">Controls</string>
     <string name="could_not_save_the_pin_try_again">Could not save the PIN. Try again.</string>
+    <string name="saving_your_pin">Saving your PIN...</string>
     <string name="could_not_send_the_reset_email">Could not send the reset email.</string>
     <string name="create_a_parent_account_with_your_email_you_w">Create a parent account with your email. You will use it to sign in on this phone, then set your parent PIN.</string>
     <string name="create_a_zone_with_a_name_a_point_and_a_radiu">Create a zone with a name, a point and a radius. No default zones are created for you.</string>

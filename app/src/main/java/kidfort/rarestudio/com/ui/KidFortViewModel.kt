@@ -590,6 +590,20 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
      * stored, logged, or kept in state. Calls back with true when
      * the hash was stored, false when the PIN is not 4 digits.
      * Saving a PIN also unlocks, so setup flows straight on.
+     *
+     * Round 15 item 97: the success callback used to sit behind
+     * the Firebase cloud backup, an unbounded Firestore await
+     * with no timeout. When that write could not reach the
+     * backend it hung, so onResult(true) never fired: the PIN
+     * was already stored locally, but the setup screen looked
+     * completely dead, no error, no navigation, and every extra
+     * tap only stacked another hung save. The cloud backup is
+     * best effort and now runs after the callback, in its own
+     * coroutine, so it can never block setup. The local write is
+     * also wrapped, so a storage failure reports false instead
+     * of dying silently, and the just saved PIN is read back
+     * from DataStore and verified before success is reported,
+     * so a PIN that saves can never fail to unlock afterwards.
      */
     fun setPin(pin: String, onResult: (Boolean) -> Unit) {
         // Round 12 item 87: trim stray whitespace first, so a
@@ -600,22 +614,47 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         viewModelScope.launch {
-            val salt = PinSecurity.generateSalt()
-            val hash = PinSecurity.hashPin(cleanPin, salt)
-            prefs.storePinHash(hash, salt)
-            // Round 10 item 77: back the PIN hash up to the parent
-            // account, so it survives a reinstall. Only the salted
-            // hash leaves the phone, never the plain PIN.
             try {
-                val uid = FirebaseProfileSync.currentUid()
-                if (uid != null) FirebaseProfileSync.savePinToCloud(uid, hash, salt)
-            } catch (e: Exception) { /* Offline or no rules: the local PIN still works. */ }
-            storedPinHash = hash
-            storedPinSalt = salt
-            _state.update {
-                it.copy(pinSet = true, unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L)
+                val salt = PinSecurity.generateSalt()
+                val hash = PinSecurity.hashPin(cleanPin, salt)
+                prefs.storePinHash(hash, salt)
+                // Round 15 item 97: prove the save before
+                // reporting it. Read the hash and salt back from
+                // DataStore and check the typed PIN against them,
+                // exactly as unlock does, so a saved PIN can never
+                // be rejected at unlock.
+                val savedHash = try { prefs.pinHash.first() } catch (e: Exception) { null }
+                val savedSalt = try { prefs.pinSalt.first() } catch (e: Exception) { null }
+                if (savedHash == null || savedSalt == null ||
+                    !PinSecurity.verifyPin(cleanPin, savedSalt, savedHash)
+                ) {
+                    onResult(false)
+                    return@launch
+                }
+                storedPinHash = savedHash
+                storedPinSalt = savedSalt
+                _state.update {
+                    it.copy(pinSet = true, unlocked = true, pinUnlockFailedAttempts = 0, pinLockedUntilMillis = 0L)
+                }
+                onResult(true)
+                // Round 10 item 77, round 15 item 97: back the PIN
+                // hash up to the parent account, so it survives a
+                // reinstall. Only the salted hash leaves the phone,
+                // never the plain PIN. Best effort, in its own
+                // coroutine after success is reported: a slow or
+                // unreachable backend can never stall setup again.
+                viewModelScope.launch {
+                    try {
+                        val uid = FirebaseProfileSync.currentUid()
+                        if (uid != null) FirebaseProfileSync.savePinToCloud(uid, hash, salt)
+                    } catch (e: Exception) { /* Offline or no rules: the local PIN still works. */ }
+                }
+            } catch (e: Exception) {
+                // Round 15 item 97: a storage failure used to kill
+                // this coroutine silently, so the setup screen
+                // looked dead with no error at all. Report it.
+                onResult(false)
             }
-            onResult(true)
         }
     }
 
