@@ -66,9 +66,8 @@ import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
-import kidfort.rarestudio.com.ui.components.KidFortWordmark
+import kidfort.rarestudio.com.ui.components.KidFortWideLogo
 import kidfort.rarestudio.com.ui.components.OutlineButton
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.AppUpdate
 import kidfort.rarestudio.com.util.UpdateCheckResult
@@ -147,7 +146,7 @@ fun SettingsScreen(
             // title, then the search bar, then grouped sections.
             Text(
                 stringResource(R.string.settings),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(12.dp))
@@ -258,8 +257,8 @@ fun SettingsScreen(
                                     checked = pushEnabled,
                                     onCheckedChange = { scope.launch { prefs.setPushNotificationsEnabled(it) } },
                                     colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = KidFortRed
+                                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
@@ -277,8 +276,8 @@ fun SettingsScreen(
                                     checked = biometricEnabled,
                                     onCheckedChange = { scope.launch { prefs.setBiometricUnlockEnabled(it) } },
                                     colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = KidFortRed
+                                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
@@ -308,7 +307,15 @@ fun SettingsScreen(
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            title = { KidFortWordmark(style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
+            // Round 16 item 100: the About dialog shows the
+            // user's updated wide logo image, not a typed name.
+            title = {
+                KidFortWideLogo(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                )
+            },
             text = {
                 Text(stringResource(R.string.version_0, installedVersion) + "\n" + context.packageName)
             },
@@ -319,12 +326,12 @@ fun SettingsScreen(
     }
 }
 
-/** Round 9 item 52, new reference: a small grey caps section label, like PREFERENCES, MAINTENANCE, SYSTEM. */
+/** Round 9 item 52, new reference: a small grey caps section label, like PREFERENCES, MAINTENANCE, SYSTEM. Light-theme reference match: labelSmall, 11sp Medium, never Bold. */
 @Composable
 private fun SettingsSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.labelSmall,
         color = LocalKidFortColors.current.textMuted
     )
 }
@@ -352,7 +359,7 @@ private fun SettingsRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = KidFortRed,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(Modifier.width(14.dp))

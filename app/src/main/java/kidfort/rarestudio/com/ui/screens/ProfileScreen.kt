@@ -67,7 +67,6 @@ import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ThreeDIconChip
 import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
 
@@ -147,7 +146,7 @@ fun ProfileScreen(
                         .align(Alignment.BottomEnd)
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(KidFortRed)
+                        .background(MaterialTheme.colorScheme.primary)
                         .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
                         .clickable { photoPicker.launch("image/*") },
                     contentAlignment = Alignment.Center
@@ -155,7 +154,7 @@ fun ProfileScreen(
                     Icon(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = stringResource(R.string.edit_profile),
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
                     )
                 }

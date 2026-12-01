@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.BiometricUnlock
@@ -69,13 +70,8 @@ import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.OnboardingCanvas
 import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.ShieldIcon
-import kidfort.rarestudio.com.ui.components.onboardingGradientBrush
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
-import kidfort.rarestudio.com.ui.theme.CanvasDark
-import kidfort.rarestudio.com.ui.theme.GreyText
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
-import kidfort.rarestudio.com.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 
@@ -120,25 +116,24 @@ fun SplashScreen(onFinished: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasDark)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Shield icon only: the wide logo is never shown on
-            // Splash. Item 36: ShieldIcon now crops the black
-            // square out of the PNG, so the clean white shield
-            // shows on the black canvas with no black patch. It
-            // fades in first, then the texts follow.
+            // Shield only, in greyscale like the Calm Monochrome
+            // Studio mockup. The wide logo is never shown on
+            // Splash. It fades in first, then the texts follow.
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(animationSpec = tween(300))
             ) {
                 ShieldIcon(
                     sizeDp = 180,
-                    modifier = Modifier.scale(logoScale)
+                    modifier = Modifier.scale(logoScale),
+                    monochrome = true
                 )
             }
             Spacer(Modifier.height(24.dp))
@@ -150,11 +145,11 @@ fun SplashScreen(onFinished: () -> Unit) {
                         initialOffsetY = { it / 4 }
                     )
             ) {
-                // Item 38: wordmark, "Kid" in TextPrimary (near-white,
-                // since Splash sits on black) and "Fort" in red.
+                // Monochrome wordmark in the current theme colour,
+                // like the mockup: "KidFort" in bold near-black.
                 KidFortWordmark(
                     style = MaterialTheme.typography.headlineMedium,
-                    kidColor = TextPrimary
+                    kidColor = MaterialTheme.colorScheme.onSurface
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -168,16 +163,18 @@ fun SplashScreen(onFinished: () -> Unit) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "MinusFlow",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = GreyText,
+                        "MINUSFLOW",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 3.sp
+                        ),
+                        color = LocalKidFortColors.current.textMuted,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         stringResource(R.string.screen_time_apps_location_and_sos_for_your_ki),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = GreyText,
+                        color = LocalKidFortColors.current.textMuted,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -277,14 +274,14 @@ fun OnboardingScreen(
                     // Online" in red, exactly like the kit.
                     Text(
                         stringResource(R.string.keep_your),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Text(
                         stringResource(R.string.child_safe_online),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                        color = KidFortRed,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(12.dp))
@@ -300,7 +297,7 @@ fun OnboardingScreen(
             AnimatedVisibility(visible = visible, enter = fadeEnter(250)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
-                        modifier = Modifier.size(8.dp).background(KidFortRed, shape = CircleShape)
+                        modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, shape = CircleShape)
                     )
                     Box(
                         modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.outlineVariant, shape = CircleShape)
@@ -377,7 +374,7 @@ fun LanguageScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.choose_your_language),
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(8.dp))
@@ -425,12 +422,7 @@ private fun WelcomeIllustration() {
             .fillMaxWidth()
             .height(240.dp)
             .background(
-                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    colors = listOf(
-                        androidx.compose.ui.graphics.Color(0xFFFFF1F2),
-                        androidx.compose.ui.graphics.Color(0xFFFFE4E6)
-                    )
-                ),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = RoundedCornerShape(28.dp)
             )
     ) {
@@ -440,14 +432,14 @@ private fun WelcomeIllustration() {
                 .align(Alignment.TopStart)
                 .padding(start = 24.dp, top = 20.dp)
                 .size(72.dp)
-                .background(KidFortRed.copy(alpha = 0.08f), shape = CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = CircleShape)
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 16.dp)
                 .size(56.dp)
-                .background(KidFortRed.copy(alpha = 0.08f), shape = CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = CircleShape)
         )
         // Father: taller figure on the left.
         Column(
@@ -471,11 +463,13 @@ private fun WelcomeIllustration() {
                 )
             }
             Spacer(Modifier.height(6.dp))
-            // Body, red shirt.
+            // Body, dark shirt, monochrome like the rest of the
+            // interface. The figures keep their skin and hair
+            // tones: they depict people, like photos keep colour.
             Box(
                 modifier = Modifier
                     .size(width = 104.dp, height = 84.dp)
-                    .background(KidFortRed, shape = RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(24.dp))
             )
         }
         // Son: smaller figure on the right, slightly lower.
@@ -499,10 +493,11 @@ private fun WelcomeIllustration() {
                 )
             }
             Spacer(Modifier.height(6.dp))
+            // Son's shirt, monochrome grey like the father's.
             Box(
                 modifier = Modifier
                     .size(width = 80.dp, height = 64.dp)
-                    .background(androidx.compose.ui.graphics.Color(0xFFF87171), shape = RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant, shape = RoundedCornerShape(20.dp))
             )
         }
         // Tablet between them.
@@ -511,13 +506,13 @@ private fun WelcomeIllustration() {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 52.dp)
                 .size(width = 72.dp, height = 48.dp)
-                .background(androidx.compose.ui.graphics.Color(0xFF1F2937), shape = RoundedCornerShape(8.dp)),
+                .background(MaterialTheme.colorScheme.onSurface, shape = RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 60.dp, height = 36.dp)
-                    .background(androidx.compose.ui.graphics.Color(0xFF3B82F6), shape = RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(4.dp))
             )
         }
         // Red shield badge overlapping the top right, like the
@@ -530,13 +525,13 @@ private fun WelcomeIllustration() {
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(24.dp)
-                    .background(KidFortRed, shape = CircleShape),
+                    .background(MaterialTheme.colorScheme.primary, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = androidx.compose.ui.graphics.Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -554,7 +549,7 @@ private fun GlobeIcon(sizeDp: Int) {
         modifier = Modifier.size(sizeDp.dp)
     ) {
         val radius = size.minDimension / 2f
-        drawCircle(color = KidFortRed, radius = radius, center = center)
+        drawCircle(color = MaterialTheme.colorScheme.onSurface, radius = radius, center = center)
         val white = androidx.compose.ui.graphics.Color.White
         // Vertical meridian (tall ellipse) and equator.
         drawArc(
@@ -621,7 +616,7 @@ fun ModeSelectScreen(
                     Spacer(Modifier.height(24.dp))
                     Text(
                         stringResource(R.string.who_is_using_this_phone),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
@@ -730,7 +725,7 @@ private fun PinDot(filled: Boolean) {
             .scale(scale)
             .clip(androidx.compose.foundation.shape.CircleShape)
             .background(
-                if (filled) KidFortRed
+                if (filled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surfaceContainerHigh
             )
     )
@@ -785,7 +780,7 @@ fun PinSetupScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(onboardingGradientBrush())
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.Start
@@ -797,7 +792,7 @@ fun PinSetupScreen(
             Column {
                 Text(
                     stringResource(R.string.create_your_parent_pin),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
@@ -958,7 +953,7 @@ fun PinUnlockScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(onboardingGradientBrush())
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.Start
@@ -970,13 +965,13 @@ fun PinUnlockScreen(
             Column {
                 Text(
                     stringResource(R.string.welcome_back_parent),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.parent_mode_opens_only_with_your_pin_or_biome),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = LocalKidFortColors.current.textMuted
                 )
             }

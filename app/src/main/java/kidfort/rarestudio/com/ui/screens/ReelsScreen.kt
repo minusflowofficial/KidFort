@@ -48,7 +48,6 @@ import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -131,13 +130,13 @@ private fun ReelsHeaderCard() {
                 modifier = Modifier
                     .size(64.dp)
                     .clip(MaterialTheme.shapes.large)
-                    .background(KidFortRed),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Movie,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -706,26 +705,26 @@ private fun ReelsCounterCard(settings: ReelsSettings, childId: String) {
         Spacer(Modifier.height(8.dp))
         if (quotaCompleted) {
             // Round 9 item 55: the quota completed banner, in the
-            // reference maroon, so the parent sees at once that no
-            // more reels can be watched today.
+            // primary pill colour, so the parent sees at once that
+            // no more reels can be watched today.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.medium)
-                    .background(KidFortRed)
+                    .background(MaterialTheme.colorScheme.primary)
                     .padding(12.dp)
             ) {
                 Column {
                     Text(
                         stringResource(R.string.reels_quota_completed_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         stringResource(R.string.reels_quota_completed_text),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                     )
                 }
             }

@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,9 +37,6 @@ import kidfort.rarestudio.com.ui.components.AnimatedCardEntrance
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
-import kidfort.rarestudio.com.ui.theme.KidFortRed
-import kidfort.rarestudio.com.ui.theme.KidFortRedDark
-import kidfort.rarestudio.com.ui.theme.KidFortRedLight
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.Subscription
 import androidx.compose.ui.platform.LocalContext
@@ -100,9 +96,7 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
-                                        brush = Brush.horizontalGradient(
-                                            listOf(KidFortRed, KidFortRedDark)
-                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
                                         shape = MaterialTheme.shapes.small
                                     )
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -110,7 +104,7 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                                 Text(
                                     stringResource(R.string.most_popular_for_families),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
@@ -141,15 +135,15 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                             // used to show only a plain white line
                             // of text, with no Subscribed state at
                             // all. Now it is unmistakable: a solid
-                            // maroon banner with a white check, the
+                            // primary pill banner with a check, the
                             // SUBSCRIBED badge and the Current Plan
-                            // and Active status, in premium maroon.
+                            // and Active status.
                             Spacer(Modifier.height(4.dp))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(KidFortRed)
+                                    .background(MaterialTheme.colorScheme.primary)
                                     .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +157,7 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                                         Icon(
                                             imageVector = Icons.Filled.Check,
                                             contentDescription = null,
-                                            tint = KidFortRed,
+                                            tint = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -172,12 +166,12 @@ fun SubscriptionScreen(viewModel: KidFortViewModel) {
                                         Text(
                                             stringResource(R.string.subscribed_badge),
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = Color.White
+                                            color = MaterialTheme.colorScheme.onPrimary
                                         )
                                         Text(
                                             stringResource(R.string.current_plan_badge) + " • " + stringResource(R.string.plan_status_active),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White.copy(alpha = 0.9f)
+                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
                                         )
                                     }
                                 }
@@ -259,8 +253,10 @@ private fun FrostedCard(
     featured: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val fill = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
-    val borderColor = if (featured) KidFortRedLight.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
+    // Round 16 item 99: opaque monochrome card, 1.dp border,
+    // no translucency, no gradient.
+    val fill = MaterialTheme.colorScheme.surfaceContainerLow
+    val borderColor = if (featured) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier = Modifier
             .fillMaxWidth()

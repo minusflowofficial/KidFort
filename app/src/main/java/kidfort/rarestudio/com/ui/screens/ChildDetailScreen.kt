@@ -38,7 +38,6 @@ import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.ScreenTime
 
@@ -110,13 +109,13 @@ fun ChildDetailScreen(
                     Box(
                         modifier = Modifier
                             .size(52.dp)
-                            .background(KidFortRed.copy(alpha = 0.12f), shape = CircleShape),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             child.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                             style = MaterialTheme.typography.titleLarge,
-                            color = KidFortRed
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -139,7 +138,7 @@ fun ChildDetailScreen(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .background(
-                                        color = if (online) Color(0xFF22C55E) else Color(0xFF9CA3AF),
+                                        color = if (online) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted,
                                         shape = CircleShape
                                     )
                             )
@@ -147,7 +146,7 @@ fun ChildDetailScreen(
                             Text(
                                 if (online) stringResource(R.string.active) else stringResource(R.string.offline),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (online) Color(0xFF16A34A) else LocalKidFortColors.current.textMuted
+                                color = if (online) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted
                             )
                         }
                     }

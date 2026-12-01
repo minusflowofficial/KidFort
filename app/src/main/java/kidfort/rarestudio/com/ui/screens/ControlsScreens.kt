@@ -107,6 +107,31 @@ fun ControlsScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Light-theme reference match: the Protection master
+            // switch moved here from the Home card. Turning it
+            // off pauses rules, blocking and monitoring.
+            KidFortCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.protection),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (state.protectionEnabled) stringResource(R.string.monitoring_is_active)
+                            else stringResource(R.string.protection_paused_rules_not_enforced),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    Switch(
+                        checked = state.protectionEnabled,
+                        onCheckedChange = { viewModel.setProtectionEnabled(it) }
+                    )
+                }
+            }
             KidFortCard {
                 Text(stringResource(R.string.controls), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
@@ -402,7 +427,7 @@ fun LiveScreen(
                         modifier = Modifier
                             .size(10.dp)
                             .background(
-                                color = if (state.liveViewStatus == LiveViewStatus.SHARING) Color(0xFF22C55E) else Color(0xFFF59E0B),
+                                color = if (state.liveViewStatus == LiveViewStatus.SHARING) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted,
                                 shape = CircleShape
                             )
                     )
@@ -553,7 +578,7 @@ fun LiveScreen(
                         Box(
                             modifier = Modifier
                                 .background(
-                                    color = Color(0xFF7A0E1E),
+                                    color = MaterialTheme.colorScheme.primary,
                                     shape = RoundedCornerShape(6.dp)
                                 )
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -562,7 +587,7 @@ fun LiveScreen(
                             Text(
                                 stringResource(R.string.live_view_live),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         Spacer(Modifier.width(8.dp))
@@ -605,7 +630,7 @@ fun LiveScreen(
                             modifier = Modifier
                                 .size(72.dp)
                                 .background(
-                                    color = Color(0xFFF9E9EB),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -613,7 +638,7 @@ fun LiveScreen(
                             Icon(
                                 Icons.Filled.Cast,
                                 contentDescription = null,
-                                tint = Color(0xFF7A0E1E),
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(36.dp)
                             )
                         }

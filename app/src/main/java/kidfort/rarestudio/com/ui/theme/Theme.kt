@@ -13,11 +13,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// KidFort theme, cloned from RareVid's DreamVidTheme (Gemini Neon).
-// Monochrome canvas and surfaces, KidFort red as primary, hairline
-// borders, zero drop shadows. Both themes exist: Dark is the RareVid
-// black canvas #09090B, Light is the #F8F8FA canvas. The user picks
-// Dark, Light or System in Settings; Light is the default.
+// KidFort theme, Calm Monochrome Studio (RareVid Theme Guide,
+// locked 30 Nov 2026). Monochrome canvas and surfaces, hairline
+// borders, zero drop shadows, white-pill primary in dark and
+// dark-pill primary in light. Both themes exist: Dark is the
+// RareVid canvas #09090B, Light is the #F8F8FA canvas. The user
+// picks Dark, Light or System in Settings; Light is the default.
 enum class KidFortThemePreference {
     DARK, LIGHT, SYSTEM;
 
@@ -30,8 +31,11 @@ enum class KidFortThemePreference {
     }
 }
 private val KidFortDarkScheme = darkColorScheme(
-    primary = KidFortRed,
-    onPrimary = KidFortWhite,
+    // Round 16 item 99, RareVid guide: the primary button is a
+    // white pill with black text in the dark theme, and a dark
+    // pill with white text in the light theme. No colour accent.
+    primary = Color.White,
+    onPrimary = Color(0xFF09090B),
     secondary = SurfaceElevated,
     onSecondary = TextPrimary,
     background = CanvasDark,
@@ -50,8 +54,10 @@ private val KidFortDarkScheme = darkColorScheme(
 )
 
 private val KidFortLightScheme = lightColorScheme(
-    primary = KidFortRed,
-    onPrimary = KidFortWhite,
+    // Round 16 item 99, RareVid guide: primary flips in light
+    // theme, dark pill with white text.
+    primary = Color(0xFF09090B),
+    onPrimary = Color.White,
     secondary = SurfaceElevatedLight,
     onSecondary = TextPrimaryLight,
     background = CanvasLight,

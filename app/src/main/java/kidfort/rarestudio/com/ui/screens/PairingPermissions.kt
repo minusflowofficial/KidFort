@@ -65,7 +65,6 @@ import kidfort.rarestudio.com.ui.components.KidFortTopBar
 import kidfort.rarestudio.com.ui.components.OutlineButton
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.ThreeDIconChip
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.PairingCode
 import kidfort.rarestudio.com.util.QrCode
@@ -311,13 +310,14 @@ fun PermissionChecklistScreen(
                             }
                         }
                         Spacer(Modifier.width(12.dp))
-                        // Status circle: red with a white check when
-                        // granted, an empty outline circle when not.
+                        // Status circle: primary pill colour with an
+                        // onPrimary check when granted, an empty
+                        // outline circle when not.
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .background(
-                                    color = if (granted) KidFortRed
+                                    color = if (granted) MaterialTheme.colorScheme.primary
                                     else androidx.compose.ui.graphics.Color.Transparent,
                                     shape = CircleShape
                                 )
@@ -334,7 +334,7 @@ fun PermissionChecklistScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = stringResource(R.string.granted),
-                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

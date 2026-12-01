@@ -44,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -58,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import kidfort.rarestudio.com.R
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.enforcement.LiveViewStatus
 import kidfort.rarestudio.com.enforcement.ScreenMirror
 import kidfort.rarestudio.com.enforcement.ScreenMirrorService
@@ -269,7 +267,7 @@ fun BlockScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF2F2F2))
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -289,11 +287,7 @@ fun BlockScreenContent(
                     .fillMaxWidth()
                     .height(300.dp)
                     .clip(RoundedCornerShape(bottomStart = 48.dp, bottomEnd = 48.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF7A0E1E), Color(0xFF9E2438))
-                        )
-                    )
+                    .background(Color(0xFF121215))
             ) {
                 Row(
                     modifier = Modifier
@@ -374,7 +368,7 @@ fun BlockScreenContent(
                     Text(
                         appName.firstOrNull()?.toString() ?: "K",
                         style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                        color = KidFortRed
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -388,8 +382,7 @@ fun BlockScreenContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .shadow(8.dp, RoundedCornerShape(24.dp))
-                .background(Color.White, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp))
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -399,7 +392,7 @@ fun BlockScreenContent(
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 ),
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             if (reasonText != null) {
@@ -407,7 +400,7 @@ fun BlockScreenContent(
                 Text(
                     reasonText,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF333333),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
             }
@@ -416,7 +409,7 @@ fun BlockScreenContent(
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF666666),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -425,7 +418,7 @@ fun BlockScreenContent(
                 Text(
                     stringResource(R.string.lock_parent_unlock_text),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color(0xFF333333),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
@@ -460,7 +453,7 @@ fun BlockScreenContent(
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = KidFortRed),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -468,7 +461,7 @@ fun BlockScreenContent(
                     ) {
                         Text(
                             stringResource(R.string.lock_unlock),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -482,7 +475,7 @@ fun BlockScreenContent(
                     Text(
                         stringResource(R.string.lock_no_pin_set),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF666666),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -498,26 +491,26 @@ fun BlockScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .background(Color.White, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
                     .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
                 Text(
                     stringResource(R.string.block_details_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.block_app_label) + ": " + appName,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF333333)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 if (reasonText != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         reasonText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF333333)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (detail != null) {
@@ -525,7 +518,7 @@ fun BlockScreenContent(
                     Text(
                         detail,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF666666)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -534,7 +527,7 @@ fun BlockScreenContent(
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = onBack,
-                colors = ButtonDefaults.buttonColors(containerColor = KidFortRed),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -543,7 +536,7 @@ fun BlockScreenContent(
             ) {
                 Text(
                     stringResource(R.string.block_go_home),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )

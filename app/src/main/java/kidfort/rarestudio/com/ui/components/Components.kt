@@ -33,9 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -64,44 +62,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import kidfort.rarestudio.com.ui.theme.KidFortRed
-import kidfort.rarestudio.com.ui.theme.KidFortRedDark
-import kidfort.rarestudio.com.ui.theme.KidFortRedLight
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import androidx.compose.ui.res.stringResource
 import kidfort.rarestudio.com.R
 
 /**
- * KidFortCard, the ONE shared card: frosted glassmorphism, 24.dp
- * radius, a translucent surface over the canvas with a 1.dp
- * hairline border (24 percent when selected) and a soft shadow,
- * so every screen built on it feels premium instead of flat.
- * Colours stay the RareVid monochrome tokens with KidFort red
- * as the only accent.
- *
- * Item 14 fix (Run #52 feedback): the card used a TRANSLUCENT
- * fill (alpha 0.72 / 0.85) with a 6.dp shadow. On the light
- * theme that fill is near-white over a near-white canvas, so the
- * card rendered as a weird white patch / double rectangle inside
- * its own border (see the "Set up protection" screenshot). The
- * fill is now fully OPAQUE and the shadow is gone, as in the
- * earlier RareVid design language: solid surface, hairline
- * border, zero drop shadows. The card is only "glass" when it
- * sits on the tinted gradient canvas (OnboardingCanvas), never
- * on flat white.
+ * KidFortCard, the ONE shared card, Calm Monochrome Studio
+ * (RareVid Theme Guide): 16.dp corners, 1.dp thin border, no
+ * shadow, 14.dp inside padding, opaque monochrome surface.
+ * Selected state uses the stronger border (white 24 percent in
+ * dark, black 24 percent in light).
  */
 @Composable
 fun KidFortCard(
@@ -109,8 +89,8 @@ fun KidFortCard(
     onClick: (() -> Unit)? = null,
     elevated: Boolean = false,
     selected: Boolean = false,
-    shape: Shape = MaterialTheme.shapes.large,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val containerColor = if (elevated) {
@@ -160,14 +140,11 @@ fun GlassCard(
 }
 
 /**
- * Round 12 item 89: the faux-3D chip is GONE. Round 11 added a
- * gradient plus gloss plus shadow chip, and the user has now said
- * clearly to drop the 3D style and follow the reference app
- * instead: flat, clean, no depth, no gloss, no shadow drama.
- * This chip is now a flat solid maroon rounded square with a
- * plain white icon. Same name and signature, so every call site
- * (Home tiles, Alerts rows, Set up protection rows, Profile
- * rows, banner, feature cards) keeps compiling unchanged.
+ * Round 16 item 99: the icon chip follows the RareVid guide.
+ * Flat monochrome icon box, pressed grey #242429 in dark and
+ * #E4E4E9 in light, icon in the main text colour. No colour,
+ * no gradient, no gloss, no shadow. Same name and signature,
+ * so every call site keeps compiling unchanged.
  */
 @Composable
 fun ThreeDIconChip(
@@ -181,13 +158,13 @@ fun ThreeDIconChip(
         modifier = Modifier
             .size(sizeDp.dp)
             .clip(shape)
-            .background(KidFortRed),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(iconSizeDp.dp)
         )
     }
@@ -220,10 +197,11 @@ fun AnimatedCardEntrance(
 }
 
 /**
- * KidFortPrimaryButton, cloned from RareVid's DreamVidPrimaryButton:
- * full-width pill, 54.dp height, red gradient (KidFort red to deep
- * red) with white text, labelLarge SemiBold. Press scale 0.96 is
- * built in, so every primary button animates.
+ * KidFortPrimaryButton, Calm Monochrome Studio (RareVid guide):
+ * full-width pill, 54.dp height, white fill with black text in
+ * the dark theme and dark fill with white text in the light
+ * theme, labelLarge SemiBold. One primary button per screen.
+ * Press scale 0.96 is built in, so every primary button animates.
  */
 @Composable
 fun KidFortPrimaryButton(
@@ -245,15 +223,12 @@ fun KidFortPrimaryButton(
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(heightDp.dp)
-                // Round 12 item 89: flat solid maroon, no gradient,
-                // no 3D drama. Reference app buttons are flat pills.
-                .background(color = KidFortRed, shape = CircleShape),
+                .height(heightDp.dp),
             enabled = enabled,
             shape = CircleShape,
             interactionSource = interaction,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -270,7 +245,7 @@ fun KidFortPrimaryButton(
     }
 }
 
-/** Backwards-compatible name: GradientButton is now a red pill. */
+/** Backwards-compatible name: GradientButton is now the monochrome primary pill. */
 @Composable
 fun GradientButton(
     text: String,
@@ -336,12 +311,12 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * KidFortFilterChip, cloned from RareVid's DreamVidFilterChip:
- * 36.dp pill. Selected is a solid pill in the foreground colour
- * (white on the dark theme, black on the light theme) with the
- * canvas colour text, as in RareVid's Tools and Profile tabs.
- * Unselected is surface container bg with muted text and a 1.dp
- * hairline border.
+ * KidFortFilterChip, Calm Monochrome Studio (RareVid guide):
+ * 36.dp pill. Selected is the raised surface #1A1A1E in dark
+ * (#F1F1F4 in light) with the stronger border, white at 24
+ * percent in dark and black at 24 percent in light. Unselected
+ * is surface container bg with muted text and a 1.dp hairline
+ * border. No colour accent.
  */
 @Composable
 fun KidFortFilterChip(
@@ -350,16 +325,13 @@ fun KidFortFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Item 30 (showcase): the selected tab is a solid red pill
-    // with white text, exactly as the reference screens show it
-    // (All Apps, Daily Limit). The old dark pill did not match.
     Surface(
         onClick = onClick,
         modifier = modifier.height(36.dp),
         shape = CircleShape,
-        color = if (selected) KidFortRed else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -368,7 +340,7 @@ fun KidFortFilterChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }
@@ -412,8 +384,9 @@ fun KidFortTopBar(
 }
 
 /**
- * Progress ring for time remaining, restyled to the RareVid tokens:
- * track is surfaceContainerHigh, progress is KidFort red, no shadow.
+ * Progress ring, Calm Monochrome Studio: track is
+ * surfaceContainerHigh, progress is the primary pill colour,
+ * no shadow.
  */
 @Composable
 fun ProgressRing(
@@ -437,7 +410,7 @@ fun ProgressRing(
         CircularProgressIndicator(
             progress = { animated },
             modifier = Modifier.size(180.dp),
-            color = KidFortRed,
+            color = MaterialTheme.colorScheme.primary,
             strokeWidth = 12.dp,
             strokeCap = StrokeCap.Round
         )
@@ -452,73 +425,22 @@ fun ProgressRing(
     }
 }
 
-/** The onboarding gradient, shared by OnboardingCanvas and screens that cannot use the canvas wrapper. */
-@Composable
-fun onboardingGradientBrush(): Brush {
-    val isDark = LocalKidFortColors.current.isDark
-    return if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF09090B),
-                Color(0xFF160A0D),
-                Color(0xFF09090B)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFFFFFFFF),
-                Color(0xFFFFF1F2),
-                Color(0xFFFFE4E6)
-            )
-        )
-    }
-}
-
 /**
- * Item 14 fix: the onboarding / setup canvas.
- *
- * The old screens used a flat Material background (near-white
- * #F8F8FA in light mode) with translucent cards on top, which is
- * exactly the weird white background in the Run #52 screenshots:
- * flat white, white cards, white patches. This canvas is a real
- * tinted gradient instead (white to a soft red tint in light
- * mode, black to a deep red-black in dark mode) with two large,
- * very faint red circles, so the opaque KidFortCards on top read
- * as glass over colour, the way the earlier design did.
+ * Round 16 item 99: the onboarding canvas is a solid monochrome
+ * canvas, no gradient, no tint circles, per the RareVid guide.
+ * The old pink/red gradient and faint red circles are gone.
+ * Kept as a wrapper so every call site keeps compiling.
  */
 @Composable
 fun OnboardingCanvas(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val isDark = LocalKidFortColors.current.isDark
-    val gradient = onboardingGradientBrush()
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(gradient)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        // Decorative tint circles, faint on purpose: they give the
-        // gradient depth without ever sitting under text.
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .offset(x = 140.dp, y = (-80).dp)
-                .background(
-                    color = KidFortRed.copy(alpha = if (isDark) 0.16f else 0.10f),
-                    shape = CircleShape
-                )
-        )
-        Box(
-            modifier = Modifier
-                .size(220.dp)
-                .offset(x = (-90).dp, y = 560.dp)
-                .background(
-                    color = KidFortRed.copy(alpha = if (isDark) 0.12f else 0.08f),
-                    shape = CircleShape
-                )
-        )
         content()
     }
 }
@@ -550,7 +472,12 @@ fun OnboardingCanvas(
 @Composable
 fun ShieldIcon(
     sizeDp: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Light-theme reference match: on Splash and the Home top
+    // bar the shield renders in greyscale, exactly like the
+    // Calm Monochrome Studio mockup. Everywhere else the
+    // shield keeps its full colour.
+    monochrome: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -562,6 +489,9 @@ fun ShieldIcon(
             painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "KidFort",
             contentScale = ContentScale.Crop,
+            colorFilter = if (monochrome) {
+                ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+            } else null,
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -588,12 +518,11 @@ fun KidFortWideLogo(
 }
 
 /**
- * Item 38: the KidFort wordmark. "Kid" is black (onSurface in the
- * current theme, so it stays readable in dark mode) and "Fort" is
- * KidFort red, exactly like the reference images. Use this
- * everywhere the name is shown instead of a single-colour Text.
- * On a dark background (Splash) pass kidColor = TextPrimary
- * (near-white), since black text on black is unreadable.
+ * Round 16 item 99: the wordmark is monochrome now, per the
+ * RareVid guide. The old "Kid black / Fort red" split (item 38)
+ * is superseded: no colour accent in the interface. The name
+ * reads in one colour, the current onSurface. The shield logo
+ * image still carries the brand colour.
  */
 @Composable
 fun KidFortWordmark(
@@ -602,11 +531,9 @@ fun KidFortWordmark(
     kidColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = kidColor)) { append("Kid") }
-            withStyle(SpanStyle(color = KidFortRed)) { append("Fort") }
-        },
+        text = "KidFort",
         style = style,
+        color = kidColor,
         modifier = modifier,
         maxLines = 1
     )
@@ -676,7 +603,7 @@ fun HomeBannerSlider(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF141416))
+                    .background(Color(0xFF121215))
                     .clickable { onButtonClick(pageIndex) }
                     .padding(20.dp)
             ) {
@@ -736,12 +663,12 @@ fun HomeBannerSlider(
 }
 
 /**
- * Round 12 item 3: the reference-style feature card. Text on
- * the left (bold label, grey subtitle), a tilted flat icon
- * visual on the right, rounded 24.dp corners, like the
- * reference app cards (Create Image, Image to Video). Works in
- * both themes: the card surface follows the theme, the icon
- * chip is flat maroon. Item 89: flat, no 3D, no gloss.
+ * Light-theme reference match: the Home tile is a white card
+ * with the title and subtitle stacked top-left and the icon in
+ * a monochrome rounded square at the bottom-right, exactly like
+ * the Calm Monochrome Studio mockup (Screen Time, App Controls,
+ * Reels and Video, Live Location). 16.dp corners, no tilt, no
+ * shadow. The All features grid reuses the same tile.
  */
 @Composable
 fun ReferenceFeatureCard(
@@ -754,34 +681,23 @@ fun ReferenceFeatureCard(
     KidFortCard(
         modifier = modifier.height(128.dp),
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalKidFortColors.current.textMuted
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    rotationZ = 8f
-                    scaleX = 1.05f
-                    scaleY = 1.05f
-                }
-            ) {
-                ThreeDIconChip(icon = icon, sizeDp = 64, iconSizeDp = 32)
+        Column(modifier = Modifier.fillMaxSize()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalKidFortColors.current.textMuted
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ThreeDIconChip(icon = icon, sizeDp = 48, iconSizeDp = 24, cornerDp = 12)
             }
         }
     }
@@ -813,7 +729,7 @@ fun ParentPhotoAvatar(
             .clip(CircleShape)
             .background(
                 if (onDarkBackground) Color.White.copy(alpha = 0.2f)
-                else KidFortRed.copy(alpha = 0.12f)
+                else MaterialTheme.colorScheme.surfaceContainerHigh
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -830,7 +746,7 @@ fun ParentPhotoAvatar(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = if (onDarkBackground) Color.White else KidFortRed
+                color = if (onDarkBackground) Color.White else MaterialTheme.colorScheme.onSurface
             )
         }
     }

@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Round 10 item 65/66: adaptive-icon safe foreground. This used
-     to point at the clean vector shield (ic_shield_clean.xml),
-     which is why the launcher icon was a flat vector drawing and
-     NOT the maroon shield icon the user gave, while the in-app
-     shield showed something else again. The user uploaded a new
-     maroon shield icon (Secure_Learning_Shield_Icon.png) and it
-     now IS ic_launcher_foreground.png on GitHub, a full-bleed
-     maroon rounded square with the shield filling the frame, so
-     it is used directly as the adaptive-icon foreground. The
-     launcher icon, the in-app shield, the sidebar icon and the
-     app-switcher icon are now all the same image the user gave.
-     The vector file stays in the project unused; the legacy
-     mipmap PNGs still carry the old black-square icon and must be
-     replaced by a browser upload (see the round 10 report), but
-     on minSdk 26 every device uses this adaptive icon. -->
+<!-- Round 16 item 98: the app-drawer icon looked zoomed.
+     The adaptive-icon foreground viewport is 108dp and the
+     launcher masks everything outside the 66dp safe zone, so a
+     full-bleed PNG (the new maroon shield fills its whole frame)
+     gets its edges cropped and reads as zoomed. The PNG is now
+     inset by 21dp on every side, so the artwork sits inside the
+     66dp safe zone and shows fully, never cropped. The in-app
+     ShieldIcon is untouched: it shows the same PNG whole. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_foreground" />
+    <item
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:insetLeft="21dp"
+        android:insetTop="21dp"
+        android:insetRight="21dp"
+        android:insetBottom="21dp" />
 </layer-list>

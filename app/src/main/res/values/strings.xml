@@ -569,6 +569,7 @@
     <string name="everything_is_under_control">Everything is under control.</string>
     <string name="online">Online</string>
     <string name="last_active_now">Last active now</string>
+    <string name="protection">Protection</string>
     <string name="protection_is_on">Protection is ON</string>
     <string name="protection_is_off">Protection is OFF</string>
     <string name="monitoring_and_rules_are_active">Monitoring and rules are active.</string>
@@ -668,6 +669,8 @@
     <string name="home_study_subtitle">Study apps only</string>
     <string name="home_my_plan_subtitle">Plan and subscription</string>
     <string name="protection_active">Protection Active</string>
+    <string name="active_security">Active Security</string>
+    <string name="active_security_subtitle">Rules, blocking and monitoring</string>
     <!-- Round 12, items 2, 86, 87: Home banner slider, admin tamper warning, PIN messages. No em dashes. -->
     <string name="home_banner_open">Open</string>
     <string name="home_banner_protection_subtitle">Rules, blocking and monitoring</string>

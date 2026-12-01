@@ -91,7 +91,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -114,12 +113,9 @@ import kidfort.rarestudio.com.ui.components.AnimatedCardEntrance
 import kidfort.rarestudio.com.ui.components.GlassCard
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
-import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.KidFortFilterChip
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.components.KidFortTopBar
-import kidfort.rarestudio.com.ui.components.HomeBannerPage
-import kidfort.rarestudio.com.ui.components.HomeBannerSlider
 import kidfort.rarestudio.com.ui.components.ReferenceFeatureCard
 import kidfort.rarestudio.com.ui.components.ScreenBottomSpacer
 import kidfort.rarestudio.com.ui.components.ShieldIcon
@@ -128,7 +124,6 @@ import kidfort.rarestudio.com.ui.components.ParentPhotoAvatar
 import kidfort.rarestudio.com.ui.components.ThreeDIconChip
 import kidfort.rarestudio.com.ui.components.ProgressRing
 import kidfort.rarestudio.com.ui.navigation.Screen
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
 import kidfort.rarestudio.com.util.AppNames
 import kidfort.rarestudio.com.util.ScreenTime
@@ -278,7 +273,7 @@ private fun HomeBigActionRow(
 private fun DrawerSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.labelSmall,
         color = LocalKidFortColors.current.textMuted,
         modifier = Modifier
             .fillMaxWidth()
@@ -312,7 +307,7 @@ private fun DrawerRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = KidFortRed,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(24.dp)
         )
         Spacer(Modifier.width(14.dp))
@@ -345,11 +340,11 @@ private fun MiniBarChart() {
     ) {
         val heights = listOf(8.dp, 14.dp, 10.dp, 18.dp, 12.dp)
         val colors = listOf(
-            KidFortRed,
-            Color(0xFFF59E0B),
-            Color(0xFF22C55E),
-            KidFortRed,
-            Color(0xFF71717A)
+            MaterialTheme.colorScheme.onSurface,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            LocalKidFortColors.current.textMuted,
+            MaterialTheme.colorScheme.onSurface,
+            MaterialTheme.colorScheme.onSurfaceVariant
         )
         heights.forEachIndexed { index, height ->
             Box(
@@ -402,47 +397,10 @@ private fun PremiumDrawerContent(
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
     ) {
-        // Round 9 item 52, new reference: white header with a
-        // black shield square, "KidFort" in bold black and
-        // "Parental Control Suite" below it, bell at the right.
-        // No gradient, no red header.
-        //
-        // Round 10 item 65/66: the black square with a generic
-        // white outline shield was a different icon from the
-        // user's new shield, which is why the sidebar icon looked
-        // strange. The header now shows the user's own shield
-        // (ShieldIcon, the new maroon icon) directly.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 20.dp)
-                .padding(top = 20.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ShieldIcon(sizeDp = 44)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "KidFort",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.drawer_parental_control_suite),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalKidFortColors.current.textMuted
-                )
-            }
-            IconButton(onClick = { onCloseThen(onAlertsClick) }, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    imageVector = Icons.Filled.Notifications,
-                    contentDescription = stringResource(R.string.alerts),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
+        // Light-theme reference match: the drawer has no logo
+        // header. It starts with the Parent Account card, like
+        // the mockup. The updated wide logo stays visible in
+        // the Settings About dialog instead.
         // Round 9 item 52, new reference: Parent Account card.
         // Avatar, "Parent Account", email, pencil to edit, and a
         // "Manage profile" row below a divider.
@@ -468,7 +426,7 @@ private fun PremiumDrawerContent(
                         Text(
                             text = stringResource(R.string.drawer_parent_account),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             ),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -485,7 +443,7 @@ private fun PremiumDrawerContent(
                         Icon(
                             imageVector = Icons.Filled.Edit,
                             contentDescription = null,
-                            tint = KidFortRed,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -593,7 +551,7 @@ private fun PremiumDrawerContent(
             Icon(
                 imageVector = if (effectiveDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
                 contentDescription = null,
-                tint = KidFortRed,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(Modifier.width(14.dp))
@@ -610,8 +568,8 @@ private fun PremiumDrawerContent(
                     onThemePreferenceChange(if (it) "dark" else "light")
                 },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = KidFortRed
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
@@ -728,102 +686,82 @@ fun HomeScreen(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        // Round 9 item 52: Home top like the new reference image.
-        // Deep maroon header with rounded bottom corners: white
-        // shield square and white "KidFort" name, white bell,
-        // "Hello, Parent!" in white, and the subtitle in white.
-        // On maroon the name is white, not Kid black / Fort red,
-        // or it would be unreadable; the wordmark colours stay on
-        // white surfaces. There is no hamburger in the reference:
-        // the drawer opens with a left-edge swipe, or by tapping
-        // the shield and name at the top. The child card overlaps
-        // the header bottom, like the reference.
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(208.dp)
-                    .background(
-                        KidFortRed,
-                        shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
-                    )
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp)
+        // Light-theme reference match: Home has no dark header.
+        // The top row, greeting and cards all sit on the theme
+        // background, dark text on white in the light theme, like
+        // the Calm Monochrome Studio mockup. The shield is
+        // greyscale here, like the mockup. Tapping the shield
+        // and name opens the drawer, the bell opens Alerts.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.clickable { drawerScope.launch { drawerState.open() } },
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.clickable { drawerScope.launch { drawerState.open() } },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            // Round 12 item 89: flat white box, no
-                            // shadow, no gradient, no 3D drama.
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ShieldIcon(sizeDp = 28)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "KidFort",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onAlertsClick, modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.TopEnd) {
-                            Icon(
-                                imageVector = Icons.Filled.Notifications,
-                                contentDescription = stringResource(R.string.alerts),
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            if (unreadAlerts > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .background(Color.White, shape = CircleShape)
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Round 10 item 76: the saved parent photo next
-                    // to the greeting, or the initial circle.
-                    ParentPhotoAvatar(
-                        displayName = state.parentDisplayName,
-                        localPath = state.parentPhotoLocalPath,
-                        sizeDp = 48,
-                        onDarkBackground = true
+                ShieldIcon(sizeDp = 28, monochrome = true)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "KidFort",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onAlertsClick, modifier = Modifier.size(40.dp)) {
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = stringResource(R.string.alerts),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            // Round 10 item 69: greet by the account name,
-                            // never a generic "Hello, Parent!".
-                            stringResource(R.string.hello_name, state.parentDisplayName),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.home_protections_active_device),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f)
+                    if (unreadAlerts > 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(MaterialTheme.colorScheme.primary, shape = CircleShape)
                         )
                     }
                 }
             }
-            Column(modifier = Modifier.padding(top = 184.dp).padding(horizontal = 16.dp)) {
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Round 10 item 76: the saved parent photo next
+            // to the greeting, or the initial circle.
+            ParentPhotoAvatar(
+                displayName = state.parentDisplayName,
+                localPath = state.parentPhotoLocalPath,
+                sizeDp = 48
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    // Round 10 item 69: greet by the account name,
+                    // never a generic "Hello, Parent!".
+                    stringResource(R.string.hello_name, state.parentDisplayName),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.home_protections_active_device),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+        }
+        Column(modifier = Modifier.padding(top = 16.dp).padding(horizontal = 16.dp)) {
             // Round 9 item 52, new reference: when no child is
             // added yet, the card says "No Child Added Yet" with a
             // plus box and a full-width "+ Add child profile"
@@ -841,19 +779,19 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(KidFortRed.copy(alpha = 0.08f)),
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     "+",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = KidFortRed
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 stringResource(R.string.no_child_added_yet),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -861,15 +799,15 @@ fun HomeScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
                                 .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 stringResource(R.string.home_add_child_profile),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -891,13 +829,13 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(KidFortRed.copy(alpha = 0.12f)),
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             childInitial,
                             style = MaterialTheme.typography.titleMedium,
-                            color = KidFortRed
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -913,7 +851,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .background(
-                                            color = if (isOnline) Color(0xFF22C55E) else Color(0xFFF59E0B),
+                                            color = if (isOnline) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted,
                                             shape = CircleShape
                                         )
                                 )
@@ -942,23 +880,24 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(12.dp))
             // Round 12 item 86: Device Admin was removed in
-            // Android Settings after being active. A solid maroon
-            // warning banner with a white pill button to turn
-            // protection back on. It stays until the admin is
-            // granted again.
+            // Android Settings after being active. A warning
+            // banner with a white pill button to turn protection
+            // back on. It stays until the admin is granted again.
+            // Round 16 item 99: a warning uses the guide error
+            // red, the only colour allowed in the interface.
             if (state.adminRemovedWarning) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(KidFortRed)
+                        .background(MaterialTheme.colorScheme.error)
                         .padding(16.dp)
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.admin_removed_warning),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onError
                         )
                         Spacer(Modifier.height(12.dp))
                         Box(
@@ -971,50 +910,14 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.admin_removed_open_permissions),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = Color.Black
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
             }
-            // Round 12 item 2: the Home top slider, copied from
-            // the reference app style. A dark banner card with a
-            // white pill button and dots below it. Three pages:
-            // protection status, add a child, reels. The button
-            // opens the matching screen.
-            HomeBannerSlider(
-                pages = listOf(
-                    HomeBannerPage(
-                        title = if (state.protectionEnabled) stringResource(R.string.protection_active)
-                        else stringResource(R.string.protection_is_off),
-                        subtitle = stringResource(R.string.home_banner_protection_subtitle),
-                        buttonText = stringResource(R.string.home_banner_open),
-                        icon = Icons.Filled.Shield
-                    ),
-                    HomeBannerPage(
-                        title = stringResource(R.string.home_banner_child_title),
-                        subtitle = stringResource(R.string.home_banner_child_subtitle),
-                        buttonText = stringResource(R.string.home_banner_child_button),
-                        icon = Icons.Filled.People
-                    ),
-                    HomeBannerPage(
-                        title = stringResource(R.string.home_banner_reels_title),
-                        subtitle = stringResource(R.string.home_banner_reels_subtitle),
-                        buttonText = stringResource(R.string.home_banner_reels_button),
-                        icon = Icons.Filled.PlayCircle
-                    )
-                ),
-                onButtonClick = { page ->
-                    when (page) {
-                        0 -> onControlsClick()
-                        1 -> onChildrenClick()
-                        else -> onReelsClick()
-                    }
-                }
-            )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             HomeBigCardRow(
                 leftLabel = stringResource(R.string.screen_time), leftSubtitle = stringResource(R.string.home_screen_time_subtitle), leftIcon = Icons.Filled.DateRange, leftRoute = Screen.ScreenTime.route,
                 rightLabel = stringResource(R.string.home_app_controls), rightSubtitle = stringResource(R.string.home_app_controls_subtitle), rightIcon = Icons.Filled.GridView, rightRoute = Screen.Apps.route,
@@ -1039,7 +942,7 @@ fun HomeScreen(
             // Filter open Controls, where they live.
             Text(
                 text = stringResource(R.string.all_features),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(10.dp))
@@ -1068,65 +971,49 @@ fun HomeScreen(
                 rightLabel = stringResource(R.string.my_plan), rightSubtitle = stringResource(R.string.home_my_plan_subtitle), rightIcon = Icons.Filled.CreditCard, rightOnClick = onOpenSubscription
             )
             Spacer(Modifier.height(12.dp))
-            // Round 9 item 52, new reference: the Protection card
-            // is black, not red: white shield in a dark rounded
-            // square, "Protection Active" and "Monitoring active"
-            // in white and grey, with the real master switch.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = Color(0xFF1A1A1E),
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(14.dp)
+            // Light-theme reference match: the Active Security
+            // card. White card, "Active Security" and "Rules,
+            // blocking and monitoring", a grey "Open" pill and
+            // the shield in a monochrome rounded square. Open
+            // goes to System Controls, where the Protection
+            // master switch now lives.
+            KidFortCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onControlsClick
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF2A2A2E)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Shield,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            if (state.protectionEnabled) stringResource(R.string.protection_active)
-                            else stringResource(R.string.protection_is_off),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            stringResource(R.string.active_security),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            if (state.protectionEnabled) stringResource(R.string.monitoring_is_active)
-                            else stringResource(R.string.protection_paused_rules_not_enforced),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f)
+                            stringResource(R.string.active_security_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
                         )
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .padding(horizontal = 18.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.open),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
-                    Switch(
-                        checked = state.protectionEnabled,
-                        onCheckedChange = { viewModel.setProtectionEnabled(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            // Item 26, second UI kit: the Protection
-                            // switch is green when ON, like the kit.
-                            checkedTrackColor = Color(0xFF22C55E),
-                            uncheckedThumbColor = Color.White.copy(alpha = 0.7f),
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.25f)
-                        )
-                    )
+                    Spacer(Modifier.width(12.dp))
+                    ThreeDIconChip(icon = Icons.Filled.Shield, sizeDp = 64, iconSizeDp = 32, cornerDp = 16)
                 }
             }
             Spacer(Modifier.height(16.dp))
-        }
         }
         Spacer(Modifier.height(96.dp))
     }
@@ -1220,7 +1107,7 @@ fun ScreenTimeScreen(
                         Icon(
                             imageVector = Icons.Filled.DateRange,
                             contentDescription = null,
-                            tint = KidFortRed,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(12.dp))
@@ -1279,7 +1166,7 @@ fun ScreenTimeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Bedtime,
                                 contentDescription = null,
-                                tint = KidFortRed,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(Modifier.width(12.dp))
@@ -1306,7 +1193,7 @@ fun ScreenTimeScreen(
                         Icon(
                             imageVector = Icons.Filled.BarChart,
                             contentDescription = null,
-                            tint = KidFortRed,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(12.dp))
@@ -1481,7 +1368,7 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                                     modifier = Modifier
                                         .size(44.dp)
                                         .background(
-                                            KidFortRed.copy(alpha = 0.12f),
+                                            MaterialTheme.colorScheme.surfaceContainerHigh,
                                             shape = RoundedCornerShape(12.dp)
                                         ),
                                     contentAlignment = Alignment.Center
@@ -1489,7 +1376,7 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                                     Text(
                                         app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = KidFortRed
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -1552,7 +1439,7 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                                 modifier = Modifier
                                     .size(44.dp)
                                     .background(
-                                        KidFortRed.copy(alpha = 0.12f),
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
                                         shape = RoundedCornerShape(12.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -1560,7 +1447,7 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                                 Text(
                                     platform.platformName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = KidFortRed
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -1818,7 +1705,7 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                 modifier = Modifier
                                     .size(48.dp)
                                     .background(
-                                        KidFortRed.copy(alpha = 0.12f),
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
                                         shape = RoundedCornerShape(12.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -1826,7 +1713,7 @@ fun AppsScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                 Text(
                                     app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = KidFortRed
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -1991,19 +1878,19 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(KidFortRed.copy(alpha = 0.12f)),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 child?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = KidFortRed
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Icon(
                             imageVector = Icons.Filled.LocationOn,
                             contentDescription = null,
-                            tint = KidFortRed,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(40.dp)
                         )
                     }
@@ -2029,13 +1916,13 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .background(KidFortRed.copy(alpha = 0.12f)),
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     child.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = KidFortRed
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -2048,7 +1935,7 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
-                                            .background(Color(0xFF22C55E), shape = CircleShape)
+                                            .background(MaterialTheme.colorScheme.onSurface, shape = CircleShape)
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
@@ -2079,7 +1966,7 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                     Icon(
                         imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
-                        tint = KidFortRed,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.width(12.dp))
@@ -2123,7 +2010,7 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = KidFortRed,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.width(12.dp))
@@ -2178,7 +2065,7 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
                     Icon(
                         imageVector = Icons.Filled.History,
                         contentDescription = null,
-                        tint = KidFortRed,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.width(12.dp))
@@ -2226,9 +2113,9 @@ fun LocationScreen(viewModel: KidFortViewModel, onBack: (() -> Unit)? = null) {
 @Composable
 private fun MapCanvas() {
     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        drawRect(color = androidx.compose.ui.graphics.Color(0xFFE9EFE6))
+        drawRect(color = androidx.compose.ui.graphics.Color(0xFFE4E4E9))
         val road = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-        val roadEdge = androidx.compose.ui.graphics.Color(0xFFD5DDD2)
+        val roadEdge = androidx.compose.ui.graphics.Color(0xFFD4D4D8)
         // Horizontal streets.
         drawLine(color = road, start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.3f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.22f), strokeWidth = 26f)
         drawLine(color = road, start = androidx.compose.ui.geometry.Offset(0f, size.height * 0.62f), end = androidx.compose.ui.geometry.Offset(size.width, size.height * 0.7f), strokeWidth = 20f)
@@ -2341,13 +2228,13 @@ fun AlertsScreen(
         if (shownAlerts.isEmpty()) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    // Round 11 item 2: the empty state is a solid
-                    // maroon pill with white text, not a grey card.
+                    // Round 16 item 99: the empty state is a solid
+                    // primary pill with onPrimary text.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(KidFortRed)
+                            .background(MaterialTheme.colorScheme.primary)
                             .padding(vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -2355,7 +2242,7 @@ fun AlertsScreen(
                             if (filter == null) stringResource(R.string.no_alerts)
                             else stringResource(R.string.no_alerts_of_this_type),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -2412,13 +2299,13 @@ private fun AlertGroupRow(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .background(KidFortRed, shape = CircleShape),
+                        .background(MaterialTheme.colorScheme.primary, shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         count.toString(),
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
                 Spacer(Modifier.width(8.dp))

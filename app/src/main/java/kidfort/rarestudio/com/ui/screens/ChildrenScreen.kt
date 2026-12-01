@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import kidfort.rarestudio.com.ui.components.KidFortCard
-import kidfort.rarestudio.com.ui.theme.KidFortRed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -110,13 +109,13 @@ fun ChildrenScreen(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(CircleShape)
-                                .background(KidFortRed.copy(alpha = 0.12f)),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 child.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = KidFortRed
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(Modifier.width(12.dp))
@@ -143,7 +142,7 @@ fun ChildrenScreen(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .background(
-                                            color = if (online) Color(0xFF22C55E) else Color(0xFF9CA3AF),
+                                            color = if (online) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted,
                                             shape = CircleShape
                                         )
                                 )
@@ -151,7 +150,7 @@ fun ChildrenScreen(
                                 Text(
                                     if (online) stringResource(R.string.active) else stringResource(R.string.offline),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (online) Color(0xFF16A34A) else LocalKidFortColors.current.textMuted
+                                    color = if (online) MaterialTheme.colorScheme.onSurface else LocalKidFortColors.current.textMuted
                                 )
                             }
                         }
@@ -164,21 +163,21 @@ fun ChildrenScreen(
                     }
                 }
             }
-            // Item 24 (showcase): red outline "+ Add Child" pill.
+            // Item 24 (showcase): monochrome outline "+ Add Child" pill.
             androidx.compose.material3.OutlinedButton(
                 onClick = { showAddChildForm = true },
                 enabled = state.canAddChildNow,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = CircleShape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, KidFortRed),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = KidFortRed
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Text(
                     "+ " + stringResource(R.string.add_child),
                     style = MaterialTheme.typography.titleMedium,
-                    color = KidFortRed
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             if (!state.canAddChildNow) {
@@ -201,7 +200,7 @@ fun ChildrenScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .background(
-                                KidFortRed.copy(alpha = 0.12f),
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                             ),
                         contentAlignment = Alignment.Center
@@ -209,7 +208,7 @@ fun ChildrenScreen(
                         Icon(
                             imageVector = Icons.Filled.QrCode2,
                             contentDescription = null,
-                            tint = KidFortRed,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                     }
