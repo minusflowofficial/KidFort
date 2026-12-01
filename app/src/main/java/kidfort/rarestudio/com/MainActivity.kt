@@ -2,6 +2,7 @@ package kidfort.rarestudio.com
 
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -118,6 +119,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Round 14 item 96: screenshots are allowed in KidFort,
+        // so the parent can send a screenshot of any problem.
+        // No FLAG_SECURE is set anywhere in the app; clear it
+        // here as well, so it can never be on in this window.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // Milestone 2: enforcement must run even when the app is
         // not open. The watch service polls the foreground app and
         // shows the block screen; the location service records
@@ -282,30 +288,24 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
     // unlocks Parent Mode. A failed or cancelled prompt leaves
     // the user on the PIN screen. Never unlocks from a tap alone.
     val activity = LocalContext.current as? FragmentActivity
-    // Round 13 item 92: a biometric tap must never do nothing
-    // silently. The old code swallowed every prompt error, so
-    // when no biometric was enrolled the button looked dead.
-    // Now an unavailable biometric and a failed prompt both
-    // tell the parent why, with a Toast, and the PIN stays as
-    // the way in.
+    // Round 14 item 95: always attempt the system prompt and
+    // report its real error. The old code pre-checked
+    // canUseBiometrics (BIOMETRIC_STRONG only) and showed a
+    // Toast instead of the prompt, so on phones whose enrolled
+    // fingerprint is class 2 the button looked completely dead
+    // even though the prompt would have worked. The prompt
+    // itself now accepts STRONG or WEAK, and a failed or
+    // cancelled prompt leaves the user on the PIN screen.
     val promptBiometrics: (onSuccess: () -> Unit) -> Unit = { onSuccess ->
         val act = activity
         if (act != null) {
-            if (!BiometricUnlock.canUseBiometrics(act)) {
-                Toast.makeText(
-                    act,
-                    act.getString(R.string.biometric_not_set_up_use_pin),
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                BiometricUnlock.prompt(
-                    act,
-                    onSuccess = onSuccess,
-                    onError = { message ->
-                        Toast.makeText(act, message, Toast.LENGTH_LONG).show()
-                    }
-                )
-            }
+            BiometricUnlock.prompt(
+                act,
+                onSuccess = onSuccess,
+                onError = { message ->
+                    Toast.makeText(act, message, Toast.LENGTH_LONG).show()
+                }
+            )
         }
     }
     /** True when this install already has a parent unlock method. */
@@ -460,6 +460,9 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                             navController.navigate(Screen.Permissions.route)
                         }
                     },
+                    // Round 14 item 94: a PIN that is already set
+                    // can be reset from the setup screen too.
+                    onForgotPin = { navController.navigate(Screen.ResetPin.route) },
                     onBack = { navController.navigateUp() }
                 )
             }

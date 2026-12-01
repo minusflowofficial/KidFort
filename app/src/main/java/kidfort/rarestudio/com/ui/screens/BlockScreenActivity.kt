@@ -2,6 +2,7 @@ package kidfort.rarestudio.com.ui.screens
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,11 @@ class BlockScreenActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Round 14 item 96: screenshots are allowed in KidFort,
+        // so the parent can send a screenshot of any problem.
+        // No FLAG_SECURE is set anywhere in the app; clear it
+        // here as well, so it can never be on in this window.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // A proper full-screen popup: show even over the lock
         // screen and wake the screen, so the person opening the
         // blocked app sees at once that it is blocked, instead of

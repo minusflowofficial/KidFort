@@ -191,7 +191,7 @@
     <string name="features_may_change_as_the_app_is_developed_a">Features may change as the app is developed, and these terms may be updated. The current text is always shown here in the app. Continuing to use KidFort after a change means you accept the changed terms.</string>
     <string name="follows_your_phone_setting">Follows your phone setting.</string>
     <string name="forgot_password">Forgot password?</string>
-    <string name="forgot_pin_you_can_reset_it_after_verifying_y">Forgot PIN: you can reset it after verifying your website account, once the backend is connected. Until then, keep your PIN safe.</string>
+    <string name="forgot_pin_you_can_reset_it_after_verifying_y">Forgot your PIN? Use the Forgot PIN button on the unlock screen to reset it with your fingerprint, or with your ID card and selfie.</string>
     <string name="generate_a_new_code">Generate a new code</string>
     <string name="google_sign_in_is_not_available_here_try_agai">Google sign in is not available here. Try again.</string>
     <string name="google_sign_in_is_not_available_on_this_insta">Google sign in is not available on this install.</string>
@@ -743,6 +743,10 @@
     <string name="photo_upload_failed">Photo could not be saved. Check your connection and try again.</string>
     <string name="photo_needs_sign_in">Sign in first, then your photo is saved to your account.</string>
     <string name="forgot_pin">Forgot PIN?</string>
+    <!-- Round 14, items 94-95: prominent PIN reset entry and biometric status. No em dashes. -->
+    <string name="forgot_pin_reset_it">Forgot PIN? Reset it</string>
+    <string name="fingerprint_not_set_up_add_one_in_settings">Fingerprint is not set up on this phone. Add a fingerprint in Settings to use it.</string>
+    <string name="open_fingerprint_settings">Open fingerprint settings</string>
     <string name="reset_pin_title">Reset your PIN</string>
     <string name="reset_pin_desc">Choose how to prove it is you. Your PIN is reset only after one of these checks passes.</string>
     <string name="reset_with_biometric">Use fingerprint or face</string>

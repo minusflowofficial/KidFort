@@ -1,5 +1,8 @@
 package kidfort.rarestudio.com.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +60,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import kidfort.rarestudio.com.R
+import kidfort.rarestudio.com.enforcement.BiometricUnlock
 import kidfort.rarestudio.com.ui.KidFortViewModel
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
@@ -746,9 +752,13 @@ fun PinSetupScreen(
     viewModel: KidFortViewModel,
     onDone: () -> Unit,
     onBiometric: () -> Unit,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    // Round 14 item 94: a PIN that is already set can be reset
+    // from here too, so a returning parent is never stuck.
+    onForgotPin: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val state by viewModel.state.collectAsState()
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
@@ -838,6 +848,16 @@ fun PinSetupScreen(
                     },
                     heightDp = 56
                 )
+                // Round 14 item 94: when a PIN is already set, the
+                // parent can reach the reset flow from here too.
+                if (state.pinSet) {
+                    Spacer(Modifier.height(14.dp))
+                    KidFortSecondaryButton(
+                        text = stringResource(R.string.forgot_pin_reset_it),
+                        onClick = onForgotPin,
+                        heightDp = 56
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Text(
                     stringResource(R.string.forgot_pin_you_can_reset_it_after_verifying_y),
@@ -848,6 +868,20 @@ fun PinSetupScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Opens the system screen that enrolls a fingerprint or face, with a fallback to Security settings. */
+private fun openBiometricSettings(context: Context) {
+    val targets = listOf(
+        Intent(Settings.ACTION_BIOMETRIC_ENROLL),
+        Intent(Settings.ACTION_SECURITY_SETTINGS)
+    )
+    for (intent in targets) {
+        try {
+            context.startActivity(intent)
+            return
+        } catch (e: Exception) { /* Try the next one. */ }
     }
 }
 
@@ -952,12 +986,37 @@ fun PinUnlockScreen(
                     onClick = onBiometric,
                     heightDp = 56
                 )
-                Spacer(Modifier.height(8.dp))
-                // Round 10 item 78: PIN reset, only after
-                // biometric or ID and selfie verification.
-                TextButton(onClick = onForgotPin) {
-                    Text(stringResource(R.string.forgot_pin))
+                // Round 14 item 95: show the real biometric state
+                // instead of a dead button. When no fingerprint is
+                // enrolled, say so plainly and offer the Settings
+                // screen that enrolls one.
+                val biometricActivity = context as? FragmentActivity
+                val biometricAvailable = biometricActivity?.let {
+                    BiometricUnlock.canUseBiometrics(it)
+                } ?: false
+                if (biometricActivity != null && !biometricAvailable) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.fingerprint_not_set_up_add_one_in_settings),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted,
+                        textAlign = TextAlign.Center
+                    )
+                    TextButton(onClick = { openBiometricSettings(context) }) {
+                        Text(stringResource(R.string.open_fingerprint_settings))
+                    }
                 }
+                Spacer(Modifier.height(14.dp))
+                // Round 14 item 94: PIN reset is a full-width
+                // button now, not a tiny link at the bottom. The
+                // old TextButton was easy to miss, so the user saw
+                // no reset concept at all. It opens the reset flow
+                // (fingerprint, or ID card and selfie).
+                KidFortSecondaryButton(
+                    text = stringResource(R.string.forgot_pin_reset_it),
+                    onClick = onForgotPin,
+                    heightDp = 56
+                )
             }
         }
         Spacer(Modifier.height(24.dp))

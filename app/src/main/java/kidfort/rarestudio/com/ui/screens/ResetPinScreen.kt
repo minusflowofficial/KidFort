@@ -102,8 +102,15 @@ fun ResetPinScreen(
                 GradientButton(
                     text = stringResource(R.string.reset_with_biometric),
                     onClick = {
+                        // Round 14 item 95: always attempt the
+                        // system prompt. The old code pre-checked
+                        // canUseBiometrics (BIOMETRIC_STRONG only)
+                        // and refused to try at all, so on phones
+                        // whose enrolled fingerprint is class 2 the
+                        // reset-by-biometric path looked dead even
+                        // though the prompt would have worked.
                         val act = activity
-                        if (act == null || !BiometricUnlock.canUseBiometrics(act)) {
+                        if (act == null) {
                             message = context.getString(R.string.reset_biometric_failed)
                             return@GradientButton
                         }
