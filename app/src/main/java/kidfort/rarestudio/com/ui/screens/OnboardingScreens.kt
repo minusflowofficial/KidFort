@@ -545,11 +545,15 @@ private fun WelcomeIllustration() {
  */
 @Composable
 private fun GlobeIcon(sizeDp: Int) {
+    // Read the theme colour in @Composable scope first: the Canvas
+    // onDraw lambda is a DrawScope, not a @Composable context, so
+    // MaterialTheme.colorScheme cannot be called inside it.
+    val globeColor = MaterialTheme.colorScheme.onSurface
     androidx.compose.foundation.Canvas(
         modifier = Modifier.size(sizeDp.dp)
     ) {
         val radius = size.minDimension / 2f
-        drawCircle(color = MaterialTheme.colorScheme.onSurface, radius = radius, center = center)
+        drawCircle(color = globeColor, radius = radius, center = center)
         val white = androidx.compose.ui.graphics.Color.White
         // Vertical meridian (tall ellipse) and equator.
         drawArc(
