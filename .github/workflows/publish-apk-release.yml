@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46789729124'
+        default: '46971208843'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run128'
+        default: 'v1.0.0-run136'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #128 - KidFort fix round 16b: GlobeIcon reads theme colour outside Canvas draw scope (fixes @Composable-in-DrawScope build error)" --notes "Debug APK for KidFort Run #128 (Android CI run 46789729124). KidFort fix round 16b: GlobeIcon reads theme colour outside Canvas draw scope (fixes @Composable-in-DrawScope build error). Commit 62b31709aa8c9e1980b3d057c5d497af6284d6d9."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #136 - Add black and white launcher icon (round 17)" --notes "Debug APK for KidFort Run #136 (Android CI run 46971208843). Add black and white launcher icon (round 17). Commit 69d019f3d172e886854911f00a458a0e4c32f01e."
