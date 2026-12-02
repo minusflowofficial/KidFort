@@ -58,6 +58,11 @@ class KidFortVpnService : VpnService() {
      * when the filter starts and cached, because the packet loop
      * cannot read DataStore on every DNS query. */
     @Volatile private var customBlockedHosts: Set<String> = emptySet()
+    /** Round 17 item 106: the parent's category switches, cached
+     * when the filter starts, because the packet loop cannot read
+     * DataStore on every DNS query. */
+    @Volatile private var adultBlocked: Boolean = true
+    @Volatile private var gamblingBlocked: Boolean = true
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -74,14 +79,23 @@ class KidFortVpnService : VpnService() {
             else -> {
                 // Restarted by the system after the process died
                 // (START_STICKY with a null intent). Restore the
-                // persisted pause instead of silently leaving the
-                // internet open while the UI still says paused.
+                // persisted pause, and the persisted Web Filter too:
+                // round 17 item 106, the old code only restored the
+                // pause, so a filter that was on silently stayed off
+                // after the process died.
                 serviceScope.launch {
+                    val prefs = KidFortPreferences(applicationContext)
                     val paused = try {
-                        KidFortPreferences(applicationContext).internetPaused.first()
+                        prefs.internetPaused.first()
+                    } catch (e: Exception) { false }
+                    val filterOn = try {
+                        prefs.webFilterEnabled.first()
                     } catch (e: Exception) { false }
                     if (paused) {
                         pausedMode = true
+                        startFilter()
+                    } else if (filterOn) {
+                        pausedMode = false
                         startFilter()
                     } else {
                         stopSelf()
@@ -96,10 +110,14 @@ class KidFortVpnService : VpnService() {
         stopFilter()
         // Round 10 item 83: load the parent custom blocked sites
         // once, so the packet loop can check them without touching
-        // DataStore on every query.
+        // DataStore on every query. Round 17 item 106: the
+        // category switches are cached the same way.
         serviceScope.launch {
             try {
-                customBlockedHosts = KidFortPreferences(applicationContext).blockedSites.first()
+                val prefs = KidFortPreferences(applicationContext)
+                customBlockedHosts = prefs.blockedSites.first()
+                adultBlocked = prefs.webFilterAdult.first()
+                gamblingBlocked = prefs.webFilterGambling.first()
             } catch (e: Exception) { customBlockedHosts = emptySet() }
         }
         val builder = Builder()
@@ -194,8 +212,9 @@ class KidFortVpnService : VpnService() {
         // Round 10 item 83: built-in adult and gambling domains,
         // keyword matching and the parent custom blocked sites.
         // The filter covers the whole phone, browser and in-app
-        // browsers alike, because it works on DNS.
-        if (WebFilter.isBlocked(host, WebFilter.DEFAULT_BLOCKED_KEYWORDS, customBlockedHosts)) {
+        // browsers alike, because it works on DNS. Round 17 item
+        // 106: the category switches decide which lists apply.
+        if (WebFilter.isBlocked(host, WebFilter.DEFAULT_BLOCKED_KEYWORDS, customBlockedHosts, adultBlocked, gamblingBlocked)) {
             recordBlockedHost(host)
             return // Drop: no answer, the name does not resolve.
         }

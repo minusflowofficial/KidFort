@@ -143,9 +143,14 @@ data class EnforcementSnapshot(
         val limit = perAppLimits[packageName]
         if (Modes.isAppAtLimit(limit, usedMinutesByPackage[packageName] ?: 0)) return "APP_LIMIT"
         if (ScreenTime.isAtLimit(dailyLimitMinutes, dailyUsedMinutes, rewardMinutes)) return "DAILY_LIMIT"
-        // The rules below need a child profile. In self mode there
-        // is none, so only the rules above apply.
-        if (isSelf) return null
+        // Round 17 item 107: bedtime, school and study work in
+        // self mode too. The old code returned null here whenever
+        // there was no child profile, so on a phone with no child
+        // the Bedtime, School and Study switches did nothing at
+        // all, even though the UI showed them as on. The windows
+        // now come from the snapshot fields, which carry the child
+        // times when a child exists and the self-mode times when
+        // there is none.
         if (schoolEnabled && Modes.isSchoolTimeNow(nowMinutes, schoolStart, schoolEnd) &&
             !Modes.mayOpenDuringSchool(packageName, allowedPackages)
         ) return "SCHOOL"
@@ -231,13 +236,19 @@ object EnforcementRules {
             dailyLimitMinutes = child?.dailyLimitMinutes ?: selfDailyLimitMinutes,
             dailyUsedMinutes = countedUsage.sumOf { it.minutes },
             rewardMinutes = child?.rewardMinutesToday ?: 0,
-            bedtimeEnabled = if (child == null) false else prefs.bedtimeEnabled.first(),
-            bedtimeStart = child?.bedtimeStart ?: "",
-            bedtimeEnd = child?.bedtimeEnd ?: "",
-            schoolEnabled = if (child == null) false else prefs.schoolModeEnabled.first(),
-            schoolStart = child?.schoolStart ?: "",
-            schoolEnd = child?.schoolEnd ?: "",
-            studyEnabled = if (child == null) false else prefs.studyModeEnabled.first(),
+            // Round 17 item 107: in self mode there is no child
+            // profile, so the mode windows come from the self-mode
+            // times in DataStore (same defaults as a child profile).
+            // The old code forced all three modes off whenever
+            // there was no child, so the switches on the Controls
+            // screen did nothing on a phone with no child added.
+            bedtimeEnabled = prefs.bedtimeEnabled.first(),
+            bedtimeStart = child?.bedtimeStart ?: prefs.bedtimeStart.first(),
+            bedtimeEnd = child?.bedtimeEnd ?: prefs.bedtimeEnd.first(),
+            schoolEnabled = prefs.schoolModeEnabled.first(),
+            schoolStart = child?.schoolStart ?: prefs.schoolStart.first(),
+            schoolEnd = child?.schoolEnd ?: prefs.schoolEnd.first(),
+            studyEnabled = prefs.studyModeEnabled.first(),
             allowedPackages = prefs.allowedLearningPackages.first(),
             studyPackages = prefs.studyPackages.first(),
             reelsLimit = reelsLimit,

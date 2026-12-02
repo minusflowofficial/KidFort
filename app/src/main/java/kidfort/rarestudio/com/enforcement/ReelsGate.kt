@@ -161,6 +161,21 @@ object ReelsGate {
             }
         } catch (e: Exception) { /* No Usage Access: nothing to reconcile from. */ }
     }
+
+    /**
+     * Round 17 item 103: midnight reset for reels. When the day
+     * changed, the stored counters for the new day are wiped to 0
+     * first, then the floor is re-derived from today's UsageStats
+     * window only (which is itself day-filtered), so yesterday's
+     * reels can never survive into the new day.
+     */
+    suspend fun rolloverIfNewDay(context: android.content.Context, childId: String) {
+        try {
+            if (ReelsSettings(context).rolloverIfNewDay(childId)) {
+                syncSecondsFromUsageStats(context, childId)
+            }
+        } catch (e: Exception) { /* Reset is best effort. */ }
+    }
     fun keywordMatches(caption: String, blockedKeywords: List<String>): Boolean {
         if (blockedKeywords.isEmpty()) return false
         val text = caption.lowercase()

@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Round 16 item 98: the app-drawer icon looked zoomed.
-     The adaptive-icon foreground viewport is 108dp and the
-     launcher masks everything outside the 66dp safe zone, so a
-     full-bleed PNG (the new maroon shield fills its whole frame)
-     gets its edges cropped and reads as zoomed. The PNG is now
-     inset by 21dp on every side, so the artwork sits inside the
-     66dp safe zone and shows fully, never cropped. The in-app
-     ShieldIcon is untouched: it shows the same PNG whole. -->
+<!-- Round 17 items 101-102: the app-drawer icon still looked zoomed,
+     and it must now be black and white.
+     Root cause found from the Run #128 screenshots: Vivo's launcher
+     does not use the adaptive icon at all, it shows the legacy
+     mipmap PNGs (android:icon="@mipmap/ic_launcher"), and those
+     PNGs are full-bleed RGB with a black background, so the shield
+     fills the whole tile and reads as zoomed. The inset here only
+     ever affected launchers that honour the adaptive icon.
+     Fix: the launcher foreground is now the new black-and-white
+     shield (ic_launcher_foreground_bw.png, same 432px artwork with
+     its own transparent padding), and the mipmap PNGs were
+     regenerated from it with a white tile and clear padding (see
+     ~/workspace/kidfort-mipmaps-round17, browser upload). The
+     inset is 9dp now: with the PNG's own padding the artwork
+     lands at about 60dp inside the 66dp safe zone, full size but
+     never cropped. The colour PNG stays for the in-app shield. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:drawable="@drawable/ic_launcher_foreground"
-        android:insetLeft="21dp"
-        android:insetTop="21dp"
-        android:insetRight="21dp"
-        android:insetBottom="21dp" />
+        android:drawable="@drawable/ic_launcher_foreground_bw"
+        android:insetLeft="9dp"
+        android:insetTop="9dp"
+        android:insetRight="9dp"
+        android:insetBottom="9dp" />
 </layer-list>

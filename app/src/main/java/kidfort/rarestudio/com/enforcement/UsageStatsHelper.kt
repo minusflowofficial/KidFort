@@ -50,7 +50,14 @@ class UsageStatsHelper(private val context: Context) {
         val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, calendar.timeInMillis, now)
             ?: return emptyList()
         val pm = context.packageManager
-        return stats.filter { it.totalTimeInForeground > 0 }
+        // Round 17 item 103: day-boundary guard. The INTERVAL_DAILY
+        // query can hand back the previous day's bucket as well, and
+        // a row whose last use was before midnight is yesterday's
+        // usage, not today's. Without this filter yesterday's
+        // minutes were summed into today, so the daily numbers
+        // never reset at midnight.
+        val midnight = calendar.timeInMillis
+        return stats.filter { it.totalTimeInForeground > 0 && it.lastTimeUsed >= midnight }
             .groupBy { it.packageName }
             .mapNotNull { (packageName, rows) ->
                 // Round 10 item 75: never show a raw package name
@@ -85,7 +92,13 @@ class UsageStatsHelper(private val context: Context) {
         }
         val stats = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, calendar.timeInMillis, now)
             ?: return emptyMap()
-        return stats.filter { it.totalTimeInForeground > 0 }
+        // Round 17 item 103: same day-boundary guard as todayUsage.
+        // A previous-day bucket leaking into this query was written
+        // into today's reels count by the reconcile, and the
+        // reconcile only ever raises the stored value, so
+        // yesterday's reels stayed all day and never reset.
+        val midnight = calendar.timeInMillis
+        return stats.filter { it.totalTimeInForeground > 0 && it.lastTimeUsed >= midnight }
             .groupBy { it.packageName }
             .mapValues { (_, rows) ->
                 (rows.sumOf { it.totalTimeInForeground } / 1000L).toInt()

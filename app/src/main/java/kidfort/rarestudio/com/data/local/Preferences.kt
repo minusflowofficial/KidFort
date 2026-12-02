@@ -83,6 +83,31 @@ class KidFortPreferences(private val context: Context) {
         /** Round 10 item 83: parent custom blocked websites, comma joined like the learning packages. */
         val BLOCKED_SITES = stringPreferencesKey("blocked_sites")
         /**
+         * Round 17 item 106: Web Filter master switch and category
+         * switches. Root cause of "Web Filter does not work": the
+         * VPN filter engine existed, but nothing ever started it.
+         * The only caller of KidFortVpnService.start was Pause
+         * Internet, and there was no on/off switch for the filter
+         * itself, so adult sites were never blocked. The master
+         * switch starts the filter VPN (paused=false, DNS only);
+         * the category switches choose which lists apply.
+         */
+        val WEB_FILTER_ENABLED = booleanPreferencesKey("web_filter_enabled")
+        val WEB_FILTER_ADULT = booleanPreferencesKey("web_filter_adult")
+        val WEB_FILTER_GAMBLING = booleanPreferencesKey("web_filter_gambling")
+        /**
+         * Round 17 item 107: self-mode mode times. Bedtime, school
+         * and study windows used to live only on the child profile,
+         * so on a phone with no child (self mode) the switches did
+         * nothing at all: EnforcementRules forced them off and the
+         * enforcer returned early. These are the self-mode windows,
+         * with the same defaults as a child profile.
+         */
+        val BEDTIME_START = stringPreferencesKey("bedtime_start")
+        val BEDTIME_END = stringPreferencesKey("bedtime_end")
+        val SCHOOL_START = stringPreferencesKey("school_start")
+        val SCHOOL_END = stringPreferencesKey("school_end")
+        /**
          * Round 9 item 61: the pairing link. When the child phone
          * claims a pairing code, the parentUid and the parent
          * childId from the Firestore pairing record are stored
@@ -165,6 +190,24 @@ class KidFortPreferences(private val context: Context) {
     suspend fun setBedtimeEnabled(enabled: Boolean) { context.dataStore.edit { it[BEDTIME_ENABLED] = enabled } }
     suspend fun setSchoolModeEnabled(enabled: Boolean) { context.dataStore.edit { it[SCHOOL_MODE_ENABLED] = enabled } }
     suspend fun setStudyModeEnabled(enabled: Boolean) { context.dataStore.edit { it[STUDY_MODE_ENABLED] = enabled } }
+    /** Round 17 item 107: self-mode Bedtime and School windows. */
+    val bedtimeStart: Flow<String> = context.dataStore.data.map { it[BEDTIME_START] ?: "21:00" }
+    val bedtimeEnd: Flow<String> = context.dataStore.data.map { it[BEDTIME_END] ?: "07:00" }
+    val schoolStart: Flow<String> = context.dataStore.data.map { it[SCHOOL_START] ?: "08:00" }
+    val schoolEnd: Flow<String> = context.dataStore.data.map { it[SCHOOL_END] ?: "15:00" }
+    suspend fun setBedtimeTime(start: String, end: String) {
+        context.dataStore.edit { it[BEDTIME_START] = start; it[BEDTIME_END] = end }
+    }
+    suspend fun setSchoolTime(start: String, end: String) {
+        context.dataStore.edit { it[SCHOOL_START] = start; it[SCHOOL_END] = end }
+    }
+    /** Round 17 item 106: Web Filter switches. */
+    val webFilterEnabled: Flow<Boolean> = context.dataStore.data.map { it[WEB_FILTER_ENABLED] ?: false }
+    val webFilterAdult: Flow<Boolean> = context.dataStore.data.map { it[WEB_FILTER_ADULT] ?: true }
+    val webFilterGambling: Flow<Boolean> = context.dataStore.data.map { it[WEB_FILTER_GAMBLING] ?: true }
+    suspend fun setWebFilterEnabled(enabled: Boolean) { context.dataStore.edit { it[WEB_FILTER_ENABLED] = enabled } }
+    suspend fun setWebFilterAdult(enabled: Boolean) { context.dataStore.edit { it[WEB_FILTER_ADULT] = enabled } }
+    suspend fun setWebFilterGambling(enabled: Boolean) { context.dataStore.edit { it[WEB_FILTER_GAMBLING] = enabled } }
     suspend fun setAllowedLearningPackages(packages: Set<String>) {
         context.dataStore.edit { it[ALLOWED_LEARNING_PACKAGES] = packages.joinToString(",") }
     }

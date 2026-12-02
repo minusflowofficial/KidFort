@@ -256,6 +256,36 @@ class ReelsSettings(private val context: Context) {
         context.reelsDataStore.data.map { it[bonusKey(childId, date)] ?: 0 }.first()
 
     /**
+     * Round 17 item 103: the daily reels reset, made explicit.
+     * The seconds, scroll and bonus keys are all date-keyed, so a
+     * new day already reads 0, but nothing ever recorded the
+     * rollover, and the UsageStats reconcile could still carry
+     * yesterday's minutes into the new day's count (it only ever
+     * raises the stored value). This is the single documented
+     * reset point: when the stored reels date for this child is
+     * not today, the new day starts at 0. Returns true only when
+     * the day actually changed, so callers re-derive today's
+     * floor from the UsageStats window after a rollover.
+     */
+    private fun activeDateKey(childId: String) =
+        stringPreferencesKey("reels_active_date_$childId")
+
+    suspend fun rolloverIfNewDay(childId: String): Boolean {
+        val today = todayDate()
+        var changed = false
+        context.reelsDataStore.edit {
+            if ((it[activeDateKey(childId)] ?: "") != today) {
+                it[activeDateKey(childId)] = today
+                it.remove(secondsKey(childId, today))
+                it.remove(scrollKey(childId, today))
+                it.remove(bonusKey(childId, today))
+                changed = true
+            }
+        }
+        return changed
+    }
+
+    /**
      * Reels counted from scrolls inside reels apps today, recorded
      * by the AccessibilityService (one counted reel per distinct
      * scroll to the next reel). The watched count shown and

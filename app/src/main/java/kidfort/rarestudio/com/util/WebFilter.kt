@@ -29,11 +29,16 @@ package kidfort.rarestudio.com.util
  * screen, not hidden.
  */
 object WebFilter {
-    val DEFAULT_BLOCKED_KEYWORDS = listOf(
+    /** Adult keywords. Kept apart from gambling so each category
+     * can be switched on and off on its own (round 17 item 106). */
+    val ADULT_KEYWORDS = listOf(
         "porn", "porno", "xxx", "sex", "nude", "erotic",
-        "onlyfans", "hentai", "escort", "camgirl",
+        "onlyfans", "hentai", "escort", "camgirl"
+    )
+    val GAMBLING_KEYWORDS = listOf(
         "casino", "betting", "gambling", "poker", "slots"
     )
+    val DEFAULT_BLOCKED_KEYWORDS = ADULT_KEYWORDS + GAMBLING_KEYWORDS
 
     /**
      * Well-known adult and gambling domains. This is a block
@@ -42,7 +47,7 @@ object WebFilter {
      * the keyword layer and the parent custom sites exist for
      * the ones not listed here.
      */
-    val DEFAULT_BLOCKED_DOMAINS = listOf(
+    val ADULT_DOMAINS = listOf(
         "pornhub.com", "pornhubpremium.com", "xvideos.com",
         "xnxx.com", "xhamster.com", "xhamsterlive.com",
         "redtube.com", "youporn.com", "brazzers.com",
@@ -51,12 +56,15 @@ object WebFilter {
         "nudevista.com", "porn300.com", "xvideos2.com",
         "onlyfans.com", "chaturbate.com", "stripchat.com",
         "livejasmin.com", "cam4.com", "bongacams.com",
-        "myfreecams.com", "camsoda.com", "flirt4free.com",
+        "myfreecams.com", "camsoda.com", "flirt4free.com"
+    )
+    val GAMBLING_DOMAINS = listOf(
         "bet365.com", "1xbet.com", "stake.com",
         "betway.com", "888casino.com", "pokerstars.com",
         "williamhill.com", "betfair.com", "unibet.com",
         "draftkings.com", "fanduel.com", "bwin.com"
     )
+    val DEFAULT_BLOCKED_DOMAINS = ADULT_DOMAINS + GAMBLING_DOMAINS
 
     fun hostOf(urlOrHost: String): String =
         urlOrHost.trim().lowercase()
@@ -90,9 +98,35 @@ object WebFilter {
         isBlockedDomain(host, blockedHosts.toList())
 
     fun isBlocked(host: String, keywords: List<String>, blockedHosts: Set<String>): Boolean =
-        isBlockedDomain(host, DEFAULT_BLOCKED_DOMAINS) ||
-            isBlockedByKeyword(host, keywords) ||
+        isBlocked(host, keywords, blockedHosts, adultBlocked = true, gamblingBlocked = true)
+
+    /**
+     * Round 17 item 106: category-aware check. The VPN filter
+     * calls this one with the parent's category switches, so
+     * turning a category off really stops blocking it.
+     */
+    fun isBlocked(
+        host: String,
+        keywords: List<String>,
+        blockedHosts: Set<String>,
+        adultBlocked: Boolean,
+        gamblingBlocked: Boolean
+    ): Boolean {
+        val domains = buildList {
+            if (adultBlocked) addAll(ADULT_DOMAINS)
+            if (gamblingBlocked) addAll(GAMBLING_DOMAINS)
+        }
+        val words = buildList {
+            if (adultBlocked) addAll(ADULT_KEYWORDS)
+            if (gamblingBlocked) addAll(GAMBLING_KEYWORDS)
+        }
+        // The passed-in keywords are the legacy combined list; the
+        // category lists above are what actually decides, so a
+        // switched-off category is never blocked by a stale list.
+        return isBlockedDomain(host, domains) ||
+            isBlockedByKeyword(host, words) ||
             isBlockedByCategory(host, blockedHosts)
+    }
 
     /** SafeSearch forcing: add the SafeSearch parameter for known search engines. */
     fun forceSafeSearch(url: String): String {

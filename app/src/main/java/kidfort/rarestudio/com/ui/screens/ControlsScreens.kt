@@ -1,11 +1,15 @@
 package kidfort.rarestudio.com.ui.screens
 
 import android.app.Activity
+import android.app.TimePickerDialog
+import android.content.Context
 import android.net.VpnService
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +65,9 @@ import kidfort.rarestudio.com.enforcement.ScreenMirror
 import kidfort.rarestudio.com.enforcement.ScreenMirrorService
 import kidfort.rarestudio.com.enforcement.PermissionActions
 import kidfort.rarestudio.com.enforcement.PermissionKey
+import kidfort.rarestudio.com.ui.InstalledAppUi
 import kidfort.rarestudio.com.ui.KidFortViewModel
+import kidfort.rarestudio.com.util.Modes
 import kidfort.rarestudio.com.ui.components.GradientButton
 import kidfort.rarestudio.com.ui.components.KidFortCard
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
@@ -96,6 +105,18 @@ fun ControlsScreen(
             viewModel.setInternetPaused(context, true)
         } else {
             viewModel.setInternetError(context.getString(R.string.vpn_consent_was_declined_pause_internet_needs))
+        }
+    }
+    // Round 17 item 106: the Web Filter has its own consent
+    // launcher. Turning the filter on asks the system VPN dialog
+    // first, and only starts the filter when it is accepted.
+    val filterConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            viewModel.setWebFilterEnabled(context, true)
+        } else {
+            viewModel.setWebFilterError(context.getString(R.string.web_filter_consent_declined))
         }
     }
     Column(modifier = Modifier.fillMaxSize()) {
@@ -189,9 +210,23 @@ fun ControlsScreen(
                     )
                 }
             }
+            // Round 17 item 107: each mode now explains itself.
+            // Root cause of "what happens in Bedtime and Study is
+            // a mystery": the old rows were a bare title, one vague
+            // line and a switch, with no time, no status and no way
+            // to choose the apps. Each mode now shows what it locks,
+            // when it runs, whether it is on right now, and the
+            // controls that make it real: time pickers for Bedtime
+            // and School, app pickers for Study and School.
             KidFortCard {
                 Text(stringResource(R.string.modes), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
+                val nowMinutes = java.util.Calendar.getInstance().let {
+                    it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
+                }
+                var studyPickerExpanded by remember { mutableStateOf(false) }
+                var schoolPickerExpanded by remember { mutableStateOf(false) }
+                // Bedtime
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -200,9 +235,19 @@ fun ControlsScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            stringResource(R.string.bedtime_mode_desc),
+                            stringResource(R.string.bedtime_mode_explained),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            modeStatusText(
+                                enabled = state.bedtimeEnabled,
+                                activeNow = state.bedtimeEnabled && Modes.isBedtimeNow(nowMinutes, state.bedtimeStart, state.bedtimeEnd),
+                                startsAt = formatTime24to12(state.bedtimeStart)
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Switch(
@@ -210,7 +255,31 @@ fun ControlsScreen(
                         onCheckedChange = { viewModel.setBedtimeEnabled(it) }
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TimeButton(
+                        label = stringResource(R.string.bedtime_start_label),
+                        time = formatTime24to12(state.bedtimeStart),
+                        onClick = {
+                            showTimePicker(context, state.bedtimeStart) { hour, minute ->
+                                viewModel.setBedtimeTime(formatTime24(hour, minute), state.bedtimeEnd)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeButton(
+                        label = stringResource(R.string.bedtime_end_label),
+                        time = formatTime24to12(state.bedtimeEnd),
+                        onClick = {
+                            showTimePicker(context, state.bedtimeEnd) { hour, minute ->
+                                viewModel.setBedtimeTime(state.bedtimeStart, formatTime24(hour, minute))
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                // School
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -219,9 +288,19 @@ fun ControlsScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            stringResource(R.string.school_mode_desc),
+                            stringResource(R.string.school_mode_explained),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            modeStatusText(
+                                enabled = state.schoolModeEnabled,
+                                activeNow = state.schoolModeEnabled && Modes.isSchoolTimeNow(nowMinutes, state.schoolStart, state.schoolEnd),
+                                startsAt = formatTime24to12(state.schoolStart)
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Switch(
@@ -229,7 +308,45 @@ fun ControlsScreen(
                         onCheckedChange = { viewModel.setSchoolModeEnabled(it) }
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TimeButton(
+                        label = stringResource(R.string.school_start_label),
+                        time = formatTime24to12(state.schoolStart),
+                        onClick = {
+                            showTimePicker(context, state.schoolStart) { hour, minute ->
+                                viewModel.setSchoolTime(formatTime24(hour, minute), state.schoolEnd)
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TimeButton(
+                        label = stringResource(R.string.school_end_label),
+                        time = formatTime24to12(state.schoolEnd),
+                        onClick = {
+                            showTimePicker(context, state.schoolEnd) { hour, minute ->
+                                viewModel.setSchoolTime(state.schoolStart, formatTime24(hour, minute))
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                ModeAppPicker(
+                    title = stringResource(R.string.choose_learning_apps),
+                    chosen = state.allowedLearningPackages,
+                    apps = state.installedApps,
+                    expanded = schoolPickerExpanded,
+                    onToggleExpanded = { schoolPickerExpanded = !schoolPickerExpanded },
+                    onToggleApp = { packageName ->
+                        val chosen = state.allowedLearningPackages
+                        viewModel.setAllowedLearningPackages(
+                            if (packageName in chosen) chosen - packageName else chosen + packageName
+                        )
+                    }
+                )
+                Spacer(Modifier.height(16.dp))
+                // Study
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -238,9 +355,19 @@ fun ControlsScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            stringResource(R.string.study_mode_desc),
+                            stringResource(R.string.study_mode_explained),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalKidFortColors.current.textMuted
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            modeStatusText(
+                                enabled = state.studyModeEnabled,
+                                activeNow = state.studyModeEnabled,
+                                startsAt = ""
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Switch(
@@ -248,6 +375,20 @@ fun ControlsScreen(
                         onCheckedChange = { viewModel.setStudyModeEnabled(it) }
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                ModeAppPicker(
+                    title = stringResource(R.string.choose_study_apps),
+                    chosen = state.studyPackages,
+                    apps = state.installedApps,
+                    expanded = studyPickerExpanded,
+                    onToggleExpanded = { studyPickerExpanded = !studyPickerExpanded },
+                    onToggleApp = { packageName ->
+                        val chosen = state.studyPackages
+                        viewModel.setStudyPackages(
+                            if (packageName in chosen) chosen - packageName else chosen + packageName
+                        )
+                    }
+                )
             }
             KidFortCard {
                 Text(stringResource(R.string.reels), style = MaterialTheme.typography.titleMedium)
@@ -263,23 +404,100 @@ fun ControlsScreen(
                     onClick = onOpenReels
                 )
             }
-            // Round 10 item 83: Web Filter. Adult, porn and
-            // gambling sites are blocked device-wide through the
-            // VPN DNS filter, in the browser and inside apps. A
-            // blocked site shows the same neutral KidFort block
-            // screen as every other block and sends an alert to
-            // the parent. The parent adds their own blocked
-            // sites here. Honest limit, shown on screen: sites
-            // using private DNS, DNS over HTTPS, cached records
-            // or IPv6 are not covered by this filter.
+            // Round 17 item 106: Web Filter now really works.
+            // Root cause: the VPN filter engine existed, but nothing
+            // ever started it. The only caller of
+            // KidFortVpnService.start was Pause Internet, and there
+            // was no on/off switch for the filter itself, so adult
+            // sites were never blocked. The master switch below
+            // starts the DNS filter VPN (with the system consent
+            // dialog first), the category rows switch the Adult and
+            // Gambling lists on and off, and the custom sites list
+            // is unchanged. A blocked site shows the same neutral
+            // KidFort block screen as every other block and sends
+            // an alert to the parent.
             KidFortCard {
-                Text(stringResource(R.string.web_filter), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.web_filter_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.web_filter), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.web_filter_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (state.webFilterEnabled) stringResource(R.string.web_filter_status_on)
+                            else stringResource(R.string.web_filter_status_off),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Switch(
+                        checked = state.webFilterEnabled,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                val intent = viewModel.webFilterConsentIntent(context)
+                                if (intent == null) {
+                                    viewModel.setWebFilterEnabled(context, true)
+                                } else {
+                                    filterConsentLauncher.launch(intent)
+                                }
+                            } else {
+                                viewModel.setWebFilterEnabled(context, false)
+                            }
+                        }
+                    )
+                }
+                if (state.webFilterError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        state.webFilterError!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.web_filter_adult),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            stringResource(R.string.web_filter_adult_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    Switch(
+                        checked = state.webFilterAdult,
+                        enabled = state.webFilterEnabled,
+                        onCheckedChange = { viewModel.setWebFilterAdult(it) }
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.web_filter_gambling),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            stringResource(R.string.web_filter_gambling_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                    Switch(
+                        checked = state.webFilterGambling,
+                        enabled = state.webFilterEnabled,
+                        onCheckedChange = { viewModel.setWebFilterGambling(it) }
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 var newSite by remember { mutableStateOf("") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -342,6 +560,150 @@ fun ControlsScreen(
                 )
             }
             Spacer(Modifier.height(96.dp))
+        }
+    }
+}
+
+/** Round 17 item 107: "9:00 PM" from "21:00". */
+private fun formatTime24to12(time24: String): String {
+    val parts = time24.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return time24
+    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val suffix = if (hour >= 12) "PM" else "AM"
+    val hour12 = when (hour % 12) { 0 -> 12 else -> hour % 12 }
+    return "$hour12:${minute.toString().padStart(2, '0')} $suffix"
+}
+
+private fun formatTime24(hour: Int, minute: Int): String =
+    "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+
+/** Round 17 item 107: the system time picker for a mode window. */
+private fun showTimePicker(context: Context, current24: String, onPicked: (Int, Int) -> Unit) {
+    val parts = current24.split(":")
+    val hour = parts.getOrNull(0)?.toIntOrNull() ?: 21
+    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    TimePickerDialog(
+        context,
+        { _, pickedHour, pickedMinute -> onPicked(pickedHour, pickedMinute) },
+        hour,
+        minute,
+        DateFormat.is24HourFormat(context)
+    ).show()
+}
+
+/** Round 17 item 107: one plain line saying whether a mode is on right now. */
+@Composable
+private fun modeStatusText(enabled: Boolean, activeNow: Boolean, startsAt: String): String {
+    return when {
+        !enabled -> stringResource(R.string.mode_status_off)
+        activeNow -> stringResource(R.string.mode_status_on_now)
+        else -> stringResource(R.string.mode_status_starts_at, startsAt)
+    }
+}
+
+/** Round 17 item 107: a time button for a mode window. */
+@Composable
+private fun TimeButton(
+    label: String,
+    time: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    KidFortSecondaryButton(
+        text = "$label: $time",
+        onClick = onClick,
+        modifier = modifier
+    )
+}
+
+/**
+ * Round 17 item 107: the app picker for Study and School mode.
+ * The parent taps the row to open the installed-apps list and
+ * checks the apps that may stay open. Without chosen apps the
+ * mode locks everything, and the row says so plainly.
+ */
+@Composable
+private fun ModeAppPicker(
+    title: String,
+    chosen: Set<String>,
+    apps: List<InstalledAppUi>,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onToggleApp: (String) -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable { onToggleExpanded() }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    if (chosen.isEmpty()) stringResource(R.string.no_apps_chosen_yet)
+                    else stringResource(R.string.apps_chosen_count, chosen.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = title
+            )
+        }
+        if (expanded) {
+            for (app in apps) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleApp(app.packageName) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (app.icon != null) {
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = app.appName,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(8.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        app.appName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Checkbox(
+                        checked = app.packageName in chosen,
+                        onCheckedChange = { onToggleApp(app.packageName) }
+                    )
+                }
+            }
         }
     }
 }

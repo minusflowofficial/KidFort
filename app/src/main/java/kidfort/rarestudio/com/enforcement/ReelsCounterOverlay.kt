@@ -150,13 +150,17 @@ object ReelsCounterOverlay {
                 val vertical = dp(appContext, 14f)
                 setPadding(horizontal, vertical, horizontal, vertical)
             }
+            // Round 17 follow-up: the pill carries THIS APP'S ICON,
+            // the KidFort shield, next to the count, so opening any
+            // social app shows the KidFort icon plus the live reels
+            // count. The old badge was a generic play triangle.
             val badge = ImageView(appContext).apply {
                 setImageDrawable(
-                    ContextCompat.getDrawable(appContext, R.drawable.ic_play_small)
+                    ContextCompat.getDrawable(appContext, R.drawable.ic_launcher_foreground)
                 )
-                // The play icon drawable is white, so tint it red
-                // for the white badge, or it would be invisible.
-                setColorFilter(Color.parseColor("#7A0E1E"))
+                // The shield PNG is full colour (the app's identity)
+                // and already has transparent padding baked in, so
+                // no tint and only a small inner padding here.
                 val badgeBackground = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.WHITE)
@@ -164,8 +168,9 @@ object ReelsCounterOverlay {
                 background = badgeBackground
                 val badgeSize = dp(appContext, 48f)
                 layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize)
-                val iconPadding = dp(appContext, 10f)
+                val iconPadding = dp(appContext, 6f)
                 setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
+                scaleType = ImageView.ScaleType.FIT_CENTER
             }
             val textColumn = LinearLayout(appContext).apply {
                 orientation = LinearLayout.VERTICAL

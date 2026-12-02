@@ -92,6 +92,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -1302,11 +1303,33 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
         viewModel.loadUsageToday()
         viewModel.refreshWeeklyReport()
     }
+    // Round 17 item 105: icons for rows the Apps list does not
+    // cover (the system launcher, Facebook Lite when it is not
+    // installed) are loaded on demand into allAppIcons. The Apps
+    // list only holds apps with a launch intent, and the system
+    // launcher has a HOME activity, not a LAUNCHER one, so
+    // getLaunchIntentForPackage returns null for it and it never
+    // got an icon. Facebook Lite is a fixed platform row even when
+    // it is not installed, so it has no icon to load at all.
+    LaunchedEffect(state.topApps, state.homePackage) {
+        val packages = state.topApps.map { it.packageName } +
+            listOf(
+                "com.zhiliaoapp.musically", "com.ss.android.ugc.aweme",
+                "com.facebook.katana", "com.facebook.lite",
+                "com.google.android.youtube"
+            ) +
+            listOfNotNull(state.homePackage)
+        viewModel.ensureAppIcons(packages)
+    }
     // Round 8 item 50: the report shows each app with its real
     // icon, so the icons must be loaded. InstalledAppUi carries
     // the real PackageManager icon, the initial letter is only a
-    // fallback when an icon cannot be loaded.
-    val appIcons = state.installedApps.associateBy { it.packageName }
+    // fallback when an icon cannot be loaded. Round 17 item 105:
+    // the on-demand icons are merged in, so rows for the system
+    // launcher and uninstalled platform apps resolve too.
+    val appIcons: Map<String, ImageBitmap> =
+        state.installedApps.mapNotNull { app -> app.icon?.let { app.packageName to it } }.toMap() +
+            state.allAppIcons
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.weekly_report), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -1350,14 +1373,20 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                     Text(stringResource(R.string.apps), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     report.totalsByApp.forEach { app ->
-                        val installed = appIcons[app.packageName]
+                        // Round 17 item 105: the "System Home
+                        // Screen" row has no launcher icon of its
+                        // own (a launcher has a HOME activity, not
+                        // a LAUNCHER one), so it falls back to the
+                        // resolved home launcher package icon.
+                        val icon = appIcons[app.packageName]
+                            ?: if (app.appName == "System Home Screen") state.homePackage?.let { appIcons[it] } else null
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (installed?.icon != null) {
+                            if (icon != null) {
                                 Image(
-                                    bitmap = installed.icon,
+                                    bitmap = icon,
                                     contentDescription = app.appName,
                                     modifier = Modifier
                                         .size(44.dp)
@@ -1406,6 +1435,12 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                     stringResource(R.string.total_reels_today_0, state.weeklyReelsTotal),
                     style = MaterialTheme.typography.bodyMedium
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.reels_reset_daily_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
                 if (state.weeklyReelsLimit > 0) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -1420,15 +1455,21 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 state.weeklyPlatformReels.forEach { platform ->
-                    val installed = appIcons[platform.packageName]
-                        ?: if (platform.platformId == "tiktok") appIcons["com.ss.android.ugc.aweme"] else null
+                    // Round 17 item 105: Facebook Lite is a fixed
+                    // platform row even when it is not installed,
+                    // so it has no icon to load. It falls back to
+                    // the Facebook icon, the same brand mark.
+                    val icon = appIcons[platform.packageName]
+                        ?: if (platform.platformId == "tiktok") appIcons["com.ss.android.ugc.aweme"]
+                        else if (platform.platformId == "facebook_lite") appIcons["com.facebook.katana"]
+                        else null
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (installed?.icon != null) {
+                        if (icon != null) {
                             Image(
-                                bitmap = installed.icon,
+                                bitmap = icon,
                                 contentDescription = platform.platformName,
                                 modifier = Modifier
                                     .size(44.dp)
@@ -1466,7 +1507,10 @@ fun WeeklyReportScreen(viewModel: KidFortViewModel, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.refreshWeeklyReport() })
+            // Round 17 item 104: Refresh reloads the real usage
+            // first, not just the stored report, so new minutes
+            // and the reset reels count show up right away.
+            OutlineButton(text = stringResource(R.string.refresh_weekly_report), onClick = { viewModel.loadUsageToday() })
             Spacer(Modifier.height(24.dp))
         }
         Spacer(Modifier.height(96.dp))

@@ -294,6 +294,13 @@ private fun ReelsControlCard(settings: ReelsSettings, childId: String, childName
             style = MaterialTheme.typography.bodyMedium,
             color = LocalKidFortColors.current.textMuted
         )
+        // Round 17 item 103: the reset rule, shown on screen, so
+        // the parent can see the count starts again at midnight.
+        Text(
+            stringResource(R.string.reels_reset_daily_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalKidFortColors.current.textMuted
+        )
         if (bonusToday > 0) {
             Text(
                 stringResource(R.string.bonus_reels_from_completed_tasks_today_0, bonusToday),

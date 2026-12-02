@@ -548,9 +548,9 @@
     <string name="menu">Menu</string>
     <string name="theme_system">System theme</string>
     <string name="modes">Modes</string>
-    <string name="bedtime_mode_desc">Blocks apps at bedtime, every night at the set time.</string>
-    <string name="school_mode_desc">Only learning apps during school hours.</string>
-    <string name="study_mode_desc">Only the study apps you chose, nothing else.</string>
+    <string name="bedtime_mode_desc">At bedtime every app except KidFort locks. Only the parent can unlock with PIN or fingerprint.</string>
+    <string name="school_mode_desc">During school hours only the learning apps you chose can open. Every other app locks until school ends.</string>
+    <string name="study_mode_desc">During study time only the study apps you chose can open. Every other app locks until you turn Study off.</string>
     <string name="reels_limit_and_tasks_live_here">Reels limits and tasks are set on the Reels screen.</string>
     <string name="live_view_description">See what your child is doing on their phone right now.</string>
     <string name="child_screen_live">Child screen, live</string>
@@ -778,4 +778,27 @@
     <string name="total_reels_today_0">Total reels today: %1$d (estimated)</string>
     <string name="platform_reels_0_1">%1$d reels, %2$d min</string>
     <string name="reels_left_today_0">%1$d left today</string>
+    <!-- Round 17, items 103, 106 and 107. No em dashes. -->
+    <string name="reels_reset_daily_note">Reels reset every day at 12:00 midnight.</string>
+    <string name="web_filter_status_on">On. Adult and gambling sites are blocked on this phone.</string>
+    <string name="web_filter_status_off">Off. Turn it on to block adult and gambling sites.</string>
+    <string name="web_filter_adult">Adult sites</string>
+    <string name="web_filter_adult_desc">Porn and adult sites are blocked.</string>
+    <string name="web_filter_gambling">Gambling sites</string>
+    <string name="web_filter_gambling_desc">Casino, betting and poker sites are blocked.</string>
+    <string name="web_filter_consent_declined">VPN permission was declined. The Web Filter needs it to block sites.</string>
+    <string name="bedtime_mode_explained">At bedtime every app except KidFort locks. Only the parent can unlock with PIN or fingerprint. The lock stays until the parent unlocks it.</string>
+    <string name="school_mode_explained">During school hours only the learning apps you chose can open. Every other app locks until school ends.</string>
+    <string name="study_mode_explained">During study time only the study apps you chose can open. Every other app locks until you turn Study off.</string>
+    <string name="mode_status_on_now">On now. Apps are locked.</string>
+    <string name="mode_status_starts_at">Starts at %1$s.</string>
+    <string name="mode_status_off">Off.</string>
+    <string name="bedtime_start_label">Bedtime starts</string>
+    <string name="bedtime_end_label">Bedtime ends</string>
+    <string name="school_start_label">School starts</string>
+    <string name="school_end_label">School ends</string>
+    <string name="choose_study_apps">Choose study apps</string>
+    <string name="choose_learning_apps">Choose learning apps</string>
+    <string name="no_apps_chosen_yet">No apps chosen yet. Choose apps below or the mode locks everything.</string>
+    <string name="apps_chosen_count">%1$d apps chosen</string>
 </resources>

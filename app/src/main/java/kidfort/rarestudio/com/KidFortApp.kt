@@ -60,12 +60,19 @@ class KidFortApp : Application(), Configuration.Provider {
         // "paused" while the internet worked again. Only restarts
         // when VPN consent was already granted (prepare returns
         // null); consent itself is never granted silently here.
+        // Round 17 item 106: the Web Filter is restored the same
+        // way. The old code only restored the pause, so a filter
+        // that was on silently stayed off after a restart.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val prefs = KidFortPreferences(applicationContext)
                 if (prefs.internetPaused.first()) {
                     if (VpnService.prepare(applicationContext) == null) {
                         KidFortVpnService.start(applicationContext, paused = true)
+                    }
+                } else if (prefs.webFilterEnabled.first()) {
+                    if (VpnService.prepare(applicationContext) == null) {
+                        KidFortVpnService.start(applicationContext, paused = false)
                     }
                 }
             } catch (e: Exception) { /* Pause stays off until the parent taps it again. */ }

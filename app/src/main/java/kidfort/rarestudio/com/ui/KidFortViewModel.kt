@@ -123,6 +123,28 @@ data class KidFortUiState(
     val studyModeEnabled: Boolean = false,
     val studyPackages: Set<String> = emptySet(),
     val allowedLearningPackages: Set<String> = emptySet(),
+    /** Round 17 item 107: self-mode Bedtime and School windows
+     * (child times live on the child profile). */
+    val bedtimeStart: String = "21:00",
+    val bedtimeEnd: String = "07:00",
+    val schoolStart: String = "08:00",
+    val schoolEnd: String = "15:00",
+    /** Round 17 item 106: Web Filter switches. */
+    val webFilterEnabled: Boolean = false,
+    val webFilterAdult: Boolean = true,
+    val webFilterGambling: Boolean = true,
+    /** Shown when the Web Filter VPN consent was declined. */
+    val webFilterError: String? = null,
+    /** Round 17 item 105: real icons for apps that have no
+     * launcher row (the system launcher, Facebook Lite when it
+     * is not installed), keyed by package name. The Apps screen
+     * list only holds launchable apps, so the report looks icons
+     * up here instead of falling back to a letter tile. */
+    val allAppIcons: Map<String, ImageBitmap> = emptyMap(),
+    /** Package of the current home launcher, resolved from the
+     * HOME intent, so the "System Home Screen" usage row can
+     * show the launcher's real icon. */
+    val homePackage: String? = null,
     /** Round 10 item 83: the parent custom blocked websites. */
     val customBlockedSites: List<String> = emptyList(),
     val usageHistory: List<DailyUsage> = emptyList(),
@@ -372,6 +394,43 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.bedtimeEnabled.collect { enabled ->
                 _state.update { it.copy(bedtimeEnabled = enabled) }
+            }
+        }
+        // Round 17 item 107: self-mode mode windows.
+        viewModelScope.launch {
+            prefs.bedtimeStart.collect { time ->
+                _state.update { it.copy(bedtimeStart = time) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.bedtimeEnd.collect { time ->
+                _state.update { it.copy(bedtimeEnd = time) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.schoolStart.collect { time ->
+                _state.update { it.copy(schoolStart = time) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.schoolEnd.collect { time ->
+                _state.update { it.copy(schoolEnd = time) }
+            }
+        }
+        // Round 17 item 106: Web Filter switches.
+        viewModelScope.launch {
+            prefs.webFilterEnabled.collect { enabled ->
+                _state.update { it.copy(webFilterEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.webFilterAdult.collect { enabled ->
+                _state.update { it.copy(webFilterAdult = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.webFilterGambling.collect { enabled ->
+                _state.update { it.copy(webFilterGambling = enabled) }
             }
         }
         viewModelScope.launch {
@@ -1029,13 +1088,69 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 db.childDao().upsert(child.copy(internetPaused = paused))
             } catch (e: Exception) { /* In-memory state stays truthful. */ }
         }
+        // Round 17 item 106: one place decides what the VPN does,
+        // so pausing, resuming and the Web Filter can never fight.
+        applyVpnState(context)
+    }
+
+    /**
+     * Round 17 item 106: the single place that decides what the
+     * VPN service does. Pause wins over the filter (paused mode
+     * drops everything), the filter runs on its own when the
+     * internet is not paused, and the service stops when neither
+     * is on. Called from setInternetPaused, setWebFilterEnabled
+     * and app start, never directly from a button.
+     */
+    fun applyVpnState(context: Context) {
         try {
-            if (paused) KidFortVpnService.start(context, paused = true)
-            else KidFortVpnService.stop(context)
+            val s = _state.value
+            when {
+                s.internetPaused -> KidFortVpnService.start(context, paused = true)
+                s.webFilterEnabled -> KidFortVpnService.start(context, paused = false)
+                else -> KidFortVpnService.stop(context)
+            }
         } catch (e: Exception) {
             _state.update {
                 it.copy(internetError = s(R.string.internet_pause_could_not_start_check_vpn_cons))
             }
+        }
+    }
+
+    /** Round 17 item 106: the VPN consent intent for the Web
+     * Filter, or null when consent is already granted. The screen
+     * launches it and calls setWebFilterEnabled on success. */
+    fun webFilterConsentIntent(context: Context): android.content.Intent? =
+        android.net.VpnService.prepare(context)
+
+    /** Round 17 item 106: turns the Web Filter on or off for real.
+     * On starts the DNS filter VPN (paused=false); off stops the
+     * service unless the internet is paused, which keeps its own
+     * VPN. The filter also restarts itself after a reboot or a
+     * process death from the persisted flag. */
+    fun setWebFilterEnabled(context: Context, enabled: Boolean) {
+        _state.update { it.copy(webFilterEnabled = enabled, webFilterError = null) }
+        viewModelScope.launch { prefs.setWebFilterEnabled(enabled) }
+        applyVpnState(context)
+    }
+
+    fun setWebFilterError(message: String) = _state.update { it.copy(webFilterError = message) }
+
+    /** Round 17 item 106: Adult sites category switch. The VPN
+     * service re-reads the categories when it next starts, so a
+     * change applies on the next filter start. */
+    fun setWebFilterAdult(enabled: Boolean) {
+        _state.update { it.copy(webFilterAdult = enabled) }
+        viewModelScope.launch { prefs.setWebFilterAdult(enabled) }
+        if (_state.value.webFilterEnabled) {
+            try { KidFortVpnService.start(getApplication(), paused = false) } catch (e: Exception) { }
+        }
+    }
+
+    fun setWebFilterGambling(enabled: Boolean) {
+        _state.update { it.copy(webFilterGambling = enabled) }
+        viewModelScope.launch { prefs.setWebFilterGambling(enabled) }
+        if (_state.value.webFilterEnabled) {
+            try { KidFortVpnService.start(getApplication(), paused = false) } catch (e: Exception) { }
         }
     }
 
@@ -1148,6 +1263,25 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Round 17 item 107: the parent sets the Bedtime window.
+     * Changing the time ends a lock, like turning the mode off. */
+    fun setBedtimeTime(start: String, end: String) {
+        _state.update { it.copy(bedtimeStart = start, bedtimeEnd = end) }
+        viewModelScope.launch {
+            prefs.setBedtimeTime(start, end)
+            prefs.clearLockLatch()
+        }
+    }
+
+    /** Round 17 item 107: the parent sets the School window. */
+    fun setSchoolTime(start: String, end: String) {
+        _state.update { it.copy(schoolStart = start, schoolEnd = end) }
+        viewModelScope.launch {
+            prefs.setSchoolTime(start, end)
+            prefs.clearLockLatch()
+        }
+    }
+
     /** Master protection switch: persisted, and the watch service
      * reads the same flag, so turning protection off really stops
      * enforcement until the parent turns it back on. Round 7 item
@@ -1204,11 +1338,23 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
     /** Restriction right now, from real state and the current time. Null means no restriction. */
     fun restrictionNow(nowMinutes: Int): String? {
         val s = _state.value
-        val child = s.selectedChild ?: return null
+        // Round 17 item 107: works in self mode too, with the
+        // self-mode windows. The old code returned null whenever
+        // there was no child, so the status never showed a mode.
+        val child = s.selectedChild
+        val bedtimeStart = child?.bedtimeStart ?: s.bedtimeStart
+        val bedtimeEnd = child?.bedtimeEnd ?: s.bedtimeEnd
+        val schoolStart = child?.schoolStart ?: s.schoolStart
+        val schoolEnd = child?.schoolEnd ?: s.schoolEnd
+        val dailyAtLimit = if (child != null) {
+            ScreenTime.isAtLimit(child.dailyLimitMinutes, s.usedMinutesToday, child.rewardMinutesToday)
+        } else {
+            ScreenTime.isAtLimit(s.selfDailyLimitMinutes, s.usedMinutesToday, 0)
+        }
         return Modes.restrictionNow(
-            nowMinutes, s.bedtimeEnabled, child.bedtimeStart, child.bedtimeEnd,
-            s.schoolModeEnabled, child.schoolStart, child.schoolEnd,
-            s.studyModeEnabled, ScreenTime.isAtLimit(child.dailyLimitMinutes, s.usedMinutesToday, child.rewardMinutesToday)
+            nowMinutes, s.bedtimeEnabled, bedtimeStart, bedtimeEnd,
+            s.schoolModeEnabled, schoolStart, schoolEnd,
+            s.studyModeEnabled, dailyAtLimit
         )
     }
 
@@ -1218,6 +1364,69 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                 if (it.packageName == packageName) it.copy(blocked = !it.blocked) else it
             })
         }
+    }
+
+    /**
+     * Round 17 item 105: one icon loader for every lookup, with a
+     * fallback chain so one bad icon can never blank a row:
+     * ApplicationInfo.loadIcon first (the canonical API, handles
+     * adaptive icons), then getApplicationIcon by info, then by
+     * package name, then the drawable at its natural size. 144px
+     * so the 48dp row icon stays crisp on xxhdpi screens.
+     */
+    private fun loadAppIconBitmap(pm: PackageManager, packageName: String): ImageBitmap? {
+        val sized = { drawable: android.graphics.drawable.Drawable ->
+            try { drawable.toBitmap(144, 144).asImageBitmap() } catch (e: Exception) {
+                try { drawable.toBitmap().asImageBitmap() } catch (e2: Exception) { null }
+            }
+        }
+        try {
+            val info = pm.getApplicationInfo(packageName, 0)
+            sized(info.loadIcon(pm))?.let { return it }
+            sized(pm.getApplicationIcon(info))?.let { return it }
+        } catch (e: Exception) { /* Fall through to the package lookup. */ }
+        return try {
+            sized(pm.getApplicationIcon(packageName))
+        } catch (e: Exception) { null }
+    }
+
+    /**
+     * Round 17 item 105: loads real icons on demand for packages
+     * the Apps list does not cover. The Apps list only holds apps
+     * with a launch intent, so the system launcher ("System Home
+     * Screen" in the usage list) and uninstalled platform apps
+     * (Facebook Lite when only Facebook is installed) never got
+     * an icon and fell back to a letter tile. The report screens
+     * call this with the packages they show, and the icons land
+     * in allAppIcons for the rows to use.
+     */
+    fun ensureAppIcons(packageNames: Collection<String>) {
+        val missing = packageNames.filter { it.isNotBlank() && it !in _state.value.allAppIcons }
+        if (missing.isEmpty()) return
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val pm = getApplication<Application>().packageManager
+                missing.mapNotNull { pkg ->
+                    loadAppIconBitmap(pm, pkg)?.let { pkg to it }
+                }.toMap()
+            }
+            if (loaded.isNotEmpty()) {
+                _state.update { it.copy(allAppIcons = it.allAppIcons + loaded) }
+            }
+        }
+    }
+
+    /** Round 17 item 105: the package of the current home
+     * launcher, from the HOME intent, so the "System Home Screen"
+     * usage row can show the launcher's real icon. */
+    fun resolveHomePackage(): String? {
+        return try {
+            val pm = getApplication<Application>().packageManager
+            val homeIntent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                .addCategory(android.content.Intent.CATEGORY_HOME)
+            val resolved = pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            resolved?.activityInfo?.packageName
+        } catch (e: Exception) { null }
     }
 
     /**
@@ -1249,21 +1458,8 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
                             // Bhai tested (Run #59): this loader
                             // never called getApplicationIcon at
                             // all, so every row fell back to the
-                            // initial letter. The icon is now
-                            // loaded for every app, with a fallback
-                            // chain so one bad icon can never blank
-                            // the row: info.loadIcon first (the
-                            // canonical API, handles adaptive
-                            // icons), then getApplicationIcon.
-                            // 144px so the 48dp row icon stays
-                            // crisp on xxhdpi screens.
-                            val iconBitmap = try {
-                                info.loadIcon(pm).toBitmap(144, 144).asImageBitmap()
-                            } catch (e: Exception) {
-                                try {
-                                    pm.getApplicationIcon(info).toBitmap(144, 144).asImageBitmap()
-                                } catch (e2: Exception) { null }
-                            }
+                            // initial letter.
+                            val iconBitmap = loadAppIconBitmap(pm, info.packageName)
                             InstalledAppUi(
                                 packageName = info.packageName,
                                 appName = label,
@@ -1340,6 +1536,20 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             }
             withContext(Dispatchers.IO) {
                 try { usageRepo.saveUsage(rows) } catch (e: Exception) { /* In-memory rows stay truthful. */ }
+            }
+            // Round 17 item 105: resolve the home launcher package
+            // once, so the "System Home Screen" usage row shows the
+            // launcher's real icon instead of an "S" letter tile.
+            val homePkg = try { resolveHomePackage() } catch (e: Exception) { null }
+            if (homePkg != null) {
+                _state.update { it.copy(homePackage = homePkg) }
+                ensureAppIcons(listOf(homePkg))
+            }
+            // Round 17 item 103: midnight reset runs on app open
+            // too, so the reels count resets even if the worker has
+            // not run yet today.
+            withContext(Dispatchers.IO) {
+                try { ReelsGate.rolloverIfNewDay(getApplication(), subjectId) } catch (e: Exception) { /* Reset is best effort. */ }
             }
             // Round 8 item 47: reconcile reels seconds from the
             // real UsageStats minutes when the app opens, so the

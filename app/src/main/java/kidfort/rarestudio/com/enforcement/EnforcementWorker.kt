@@ -45,6 +45,10 @@ class EnforcementWorker(appContext: Context, params: WorkerParameters) :
                         .childDao().observeChildren().first().firstOrNull()?.id
                 } catch (e: Exception) { null }
                     ?: kidfort.rarestudio.com.data.local.ReelsSettings.SELF_ID
+                // Round 17 item 103: midnight reset runs here too,
+                // so the reels count resets even if the app is never
+                // opened after midnight.
+                ReelsGate.rolloverIfNewDay(context, subjectId)
                 ReelsGate.syncSecondsFromUsageStats(context, subjectId)
             } catch (e: Exception) { /* Reconcile is best effort. */ }
             val rules = EnforcementRules.load(context) ?: return Result.success()
