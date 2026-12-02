@@ -1,17 +1,16 @@
 name: Publish APK Release
 
-
 on:
   workflow_dispatch:
     inputs:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46719346747'
+        default: '46789729124'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run124'
+        default: 'v1.0.0-run128'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -39,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #124 - KidFort fix round 15 (item 97): PIN setup no longer gated on Firebase cloud backup, save verified before success, saving state" --notes "Debug APK for KidFort Run #124 (Android CI run 46719346747). KidFort fix round 15 (item 97): PIN setup no longer gated on Firebase cloud backup, save verified before success, saving state. Commit ffae0323afff725b67144184ee09df75eddb7866."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #128 - KidFort fix round 16b: GlobeIcon reads theme colour outside Canvas draw scope (fixes @Composable-in-DrawScope build error)" --notes "Debug APK for KidFort Run #128 (Android CI run 46789729124). KidFort fix round 16b: GlobeIcon reads theme colour outside Canvas draw scope (fixes @Composable-in-DrawScope build error). Commit 62b31709aa8c9e1980b3d057c5d497af6284d6d9."
