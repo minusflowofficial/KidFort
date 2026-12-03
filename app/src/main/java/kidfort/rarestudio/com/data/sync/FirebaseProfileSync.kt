@@ -97,6 +97,52 @@ object FirebaseProfileSync {
     } catch (e: Exception) { null }
 
     /**
+     * Round 18 item 112: uploads the registration selfie to
+     * Firebase Storage under the parent account and records its
+     * download URL on the profile document, so the selfie
+     * survives a reinstall and a phone change. Returns the URL,
+     * or null when the upload failed. The local cached copy is
+     * still the one shown first. Honest limit: this is a stored
+     * verification photo, not a face template. KidFort never
+     * compares two faces, so the selfie alone never unlocks.
+     */
+    suspend fun uploadParentSelfie(parentUid: String, jpegBytes: ByteArray): String? = try {
+        val store = storage() ?: return null
+        val ref = store.reference.child("parents/$parentUid/profile/selfie.jpg")
+        ref.putBytes(jpegBytes).await()
+        val url = ref.downloadUrl.await().toString()
+        profileDoc(parentUid)?.set(
+            mapOf("selfieUrl" to url, "updatedAt" to FieldValue.serverTimestamp()),
+            SetOptions.merge()
+        )?.await()
+        url
+    } catch (e: Exception) { null }
+
+    /** The registration selfie download URL stored for this parent, or null when none is saved. */
+    suspend fun fetchParentSelfieUrl(parentUid: String): String? = try {
+        val snap = profileDoc(parentUid)?.get()?.await() ?: return null
+        snap.getString("selfieUrl")
+    } catch (e: Exception) { null }
+
+    /**
+     * Round 18 item 112: stores a selfie taken at unlock time as
+     * a dated verification record under the parent account, so
+     * the parent has a record of who unlocked the app. The file
+     * name carries the time, so records never overwrite each
+     * other. Best effort: returns false when the upload failed.
+     * The record never unlocks anything on its own; the PIN is
+     * still required, because KidFort does no face match.
+     */
+    suspend fun uploadSelfieUnlockRecord(parentUid: String, jpegBytes: ByteArray): Boolean = try {
+        val store = storage() ?: return false
+        val ref = store.reference.child(
+            "parents/$parentUid/verification/selfie-unlock-${System.currentTimeMillis()}.jpg"
+        )
+        ref.putBytes(jpegBytes).await()
+        true
+    } catch (e: Exception) { false }
+
+    /**
      * Saves the salted PIN hash and salt to the parent account, so
      * the PIN survives a reinstall. Returns false when the write
      * failed; the local DataStore copy is still the unlock source.

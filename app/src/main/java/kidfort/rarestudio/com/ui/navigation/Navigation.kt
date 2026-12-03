@@ -54,6 +54,9 @@ sealed class Screen(val route: String) {
     data object Splash : Screen("splash")
     data object Onboarding : Screen("onboarding")
     data object Auth : Screen("auth")
+    // Round 18 item 112: registration selfie, between sign-in
+    // and PIN setup. First the selfie, then the PIN.
+    data object ParentSelfie : Screen("parent_selfie")
     data object PinSetup : Screen("pin_setup")
     data object PinUnlock : Screen("pin_unlock")
     // Round 10 item 78: PIN reset after biometric or ID and

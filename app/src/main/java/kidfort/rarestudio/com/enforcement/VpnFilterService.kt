@@ -35,10 +35,15 @@ import kidfort.rarestudio.com.data.local.ReelsSettings
  *    DNS servers are routed through the tunnel. Plain DNS queries
  *    (UDP port 53) are read, the hostname is checked against the
  *    blocked keywords, blocked queries are dropped with no answer,
- *    and allowed queries are forwarded to 8.8.8.8 through a
+ *    and allowed queries are forwarded to the first upstream that
+ *    answers (8.8.8.8, then 1.1.1.1, then 8.8.4.4) through a
  *    protected socket and the real answer is written back into
  *    the tunnel. All other traffic bypasses the tunnel, so the
- *    internet keeps working.
+ *    internet keeps working. Round 18 item 111: ON means armed,
+ *    not blocking. The filter starts only after a pre-flight DNS
+ *    check proves the upstream answers, and it stops itself
+ *    instead of banning the internet if forwarding dies later.
+ *    A site is blocked only when it is actually opened.
  *
  * What this does NOT do, honestly: it cannot see DNS over HTTPS,
  * hardcoded DNS to an unlisted server, cached DNS records, or
@@ -63,6 +68,10 @@ class KidFortVpnService : VpnService() {
      * DataStore on every DNS query. */
     @Volatile private var adultBlocked: Boolean = true
     @Volatile private var gamblingBlocked: Boolean = true
+    /** Round 18 item 111: how many DNS forwards in a row
+     * answered nothing. At 5 the upstream is treated as dead
+     * and the filter stops instead of banning the internet. */
+    @Volatile private var consecutiveForwardFailures = 0
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -73,7 +82,17 @@ class KidFortVpnService : VpnService() {
             }
             ACTION_START -> {
                 pausedMode = intent.getBooleanExtra(EXTRA_PAUSED, false)
-                startFilter()
+                if (pausedMode) {
+                    startFilter()
+                } else {
+                    // Round 18 item 111: the filter is armed only
+                    // after a pre-flight check proves the DNS path
+                    // works. Without it, a dead upstream meant the
+                    // tunnel swallowed every lookup and the whole
+                    // internet looked banned the moment the filter
+                    // was turned on.
+                    serviceScope.launch { prepareFilterAndStart() }
+                }
                 return START_STICKY
             }
             else -> {
@@ -96,7 +115,7 @@ class KidFortVpnService : VpnService() {
                         startFilter()
                     } else if (filterOn) {
                         pausedMode = false
-                        startFilter()
+                        prepareFilterAndStart()
                     } else {
                         stopSelf()
                     }
@@ -106,20 +125,96 @@ class KidFortVpnService : VpnService() {
         }
     }
 
+    /**
+     * Round 18 item 111: loads the block lists and proves the DNS
+     * path works before the filter tunnel is established. The old
+     * code loaded the lists asynchronously after the tunnel was
+     * already up, and never checked that DNS forwarding worked at
+     * all, so on a phone where the upstream was unreachable the
+     * tunnel swallowed every lookup and the internet looked banned
+     * the moment the filter was turned on. Now a failed check
+     * aborts the start and the internet keeps working.
+     */
+    private suspend fun prepareFilterAndStart() {
+        try {
+            val prefs = KidFortPreferences(applicationContext)
+            customBlockedHosts = prefs.blockedSites.first()
+            adultBlocked = prefs.webFilterAdult.first()
+            gamblingBlocked = prefs.webFilterGambling.first()
+        } catch (e: Exception) { customBlockedHosts = emptySet() }
+        if (!dnsPathWorks()) {
+            postFilterFailedAlert()
+            stopSelf()
+            return
+        }
+        consecutiveForwardFailures = 0
+        startFilter()
+    }
+
+    /**
+     * Round 18 item 111: proves a DNS query can be answered before
+     * the filter is armed. A protected socket sends one real query
+     * for example.com to 8.8.8.8 and waits for the answer. When the
+     * socket cannot be protected, or no answer comes back, the
+     * filter must not start: starting it would route every lookup
+     * into a tunnel that cannot answer, which is exactly the
+     * "internet banned" the parent saw.
+     */
+    private fun dnsPathWorks(): Boolean {
+        var socket: DatagramSocket? = null
+        return try {
+            socket = DatagramSocket()
+            socket.soTimeout = 3000
+            if (!protect(socket)) return false
+            val query = buildDnsQuery("example.com")
+            val server = InetAddress.getByName("8.8.8.8")
+            socket.send(DatagramPacket(query, query.size, server, 53))
+            val answer = ByteArray(4096)
+            val received = DatagramPacket(answer, answer.size)
+            socket.receive(received)
+            received.length > 12 && readU16(received.data, 0) == 0x1234
+        } catch (e: Exception) { false } finally {
+            try { socket?.close() } catch (e: Exception) { /* Ignore. */ }
+        }
+    }
+
+    /** One minimal DNS query (ID 0x1234, one A question) for [host]. */
+    private fun buildDnsQuery(host: String): ByteArray {
+        val labels = host.split(".").filter { it.isNotEmpty() }
+        val out = java.io.ByteArrayOutputStream()
+        out.write(0x12); out.write(0x34) // ID.
+        out.write(0x01); out.write(0x00) // Standard query, recursion wanted.
+        out.write(0x00); out.write(0x01) // QDCOUNT = 1.
+        out.write(0x00); out.write(0x00) // ANCOUNT = 0.
+        out.write(0x00); out.write(0x00) // NSCOUNT = 0.
+        out.write(0x00); out.write(0x00) // ARCOUNT = 0.
+        for (label in labels) {
+            val bytes = label.toByteArray(Charsets.US_ASCII)
+            out.write(bytes.size)
+            out.write(bytes)
+        }
+        out.write(0x00) // End of QNAME.
+        out.write(0x00); out.write(0x01) // QTYPE = A.
+        out.write(0x00); out.write(0x01) // QCLASS = IN.
+        return out.toByteArray()
+    }
+
+    /** Round 18 item 111: one alert when the filter cannot start, at most once an hour. */
+    private fun postFilterFailedAlert() {
+        val now = System.currentTimeMillis()
+        if (now - lastFilterFailedAlertAt < 60 * 60 * 1000L) return
+        lastFilterFailedAlertAt = now
+        try {
+            AlertNotifier.post(
+                this,
+                getString(R.string.web_filter),
+                getString(R.string.web_filter_could_not_reach_dns)
+            )
+        } catch (e: Exception) { /* Best effort. */ }
+    }
+
     private fun startFilter() {
         stopFilter()
-        // Round 10 item 83: load the parent custom blocked sites
-        // once, so the packet loop can check them without touching
-        // DataStore on every query. Round 17 item 106: the
-        // category switches are cached the same way.
-        serviceScope.launch {
-            try {
-                val prefs = KidFortPreferences(applicationContext)
-                customBlockedHosts = prefs.blockedSites.first()
-                adultBlocked = prefs.webFilterAdult.first()
-                gamblingBlocked = prefs.webFilterGambling.first()
-            } catch (e: Exception) { customBlockedHosts = emptySet() }
-        }
         val builder = Builder()
             .setSession("KidFort")
             .addAddress("10.0.0.2", 32)
@@ -128,11 +223,15 @@ class KidFortVpnService : VpnService() {
         if (pausedMode) {
             builder.addRoute("0.0.0.0", 0)
         } else {
+            // Round 18 item 111: only the two declared DNS servers
+            // are routed through the tunnel. The old code also
+            // routed 1.1.1.1, 1.0.0.1 and 9.9.9.9, so any TCP
+            // traffic to those addresses (for example Cloudflare
+            // services on 1.1.1.1) was routed into the tunnel and
+            // dropped, breaking things that had nothing to do with
+            // the filter.
             builder.addRoute("8.8.8.8", 32)
             builder.addRoute("8.8.4.4", 32)
-            builder.addRoute("1.1.1.1", 32)
-            builder.addRoute("1.0.0.1", 32)
-            builder.addRoute("9.9.9.9", 32)
         }
         val fd = try {
             builder.establish()
@@ -219,21 +318,64 @@ class KidFortVpnService : VpnService() {
             return // Drop: no answer, the name does not resolve.
         }
         val query = packet.copyOfRange(dnsStart, packet.size)
-        val response = forwardDns(query, upstream) ?: return
+        val response = forwardDns(query, upstream)
+        if (response == null) {
+            // Round 18 item 111: fail open, never fail closed.
+            // One dead lookup is a dropped query; five dead
+            // lookups in a row means the upstream is gone, and
+            // keeping the tunnel up would ban the whole internet
+            // while the filter is on. Stop the filter instead and
+            // say so, so the internet keeps working.
+            if (++consecutiveForwardFailures >= 5) {
+                failOpenFilter()
+            }
+            return
+        }
+        consecutiveForwardFailures = 0
         val reply = buildDnsReply(packet, headerLength, response) ?: return
         try { output.write(reply) } catch (e: Exception) { /* Tunnel closed. */ }
     }
 
-    /** Sends the DNS query to 8.8.8.8 and returns the raw answer bytes, or null on timeout. */
+    /**
+     * Round 18 item 111: stops the filter when its DNS path is
+     * dead, instead of leaving a tunnel up that answers nothing.
+     * Called from the packet loop thread; stopping the service
+     * tears the tunnel down and the phone falls back to its
+     * normal DNS, so the internet keeps working.
+     */
+    private fun failOpenFilter() {
+        running = false
+        try {
+            AlertNotifier.post(
+                this,
+                getString(R.string.web_filter),
+                getString(R.string.web_filter_stopped_dns_failed)
+            )
+        } catch (e: Exception) { /* Best effort. */ }
+        stopSelf()
+    }
+
+    /**
+     * Round 18 item 111: sends the DNS query to the first
+     * upstream that answers, instead of betting the whole
+     * internet on 8.8.8.8 alone. The old code used one server
+     * with one 3 second wait: when that server was unreachable
+     * from the phone, every lookup timed out and the internet
+     * looked banned the moment the filter was turned on.
+     */
     private fun forwardDns(query: ByteArray, upstream: DatagramSocket): ByteArray? {
-        return try {
-            val server = InetAddress.getByName("8.8.8.8")
-            upstream.send(DatagramPacket(query, query.size, server, 53))
-            val answer = ByteArray(4096)
-            val received = DatagramPacket(answer, answer.size)
-            upstream.receive(received)
-            received.data.copyOf(received.length)
-        } catch (e: Exception) { null }
+        for (serverName in listOf("8.8.8.8", "1.1.1.1", "8.8.4.4")) {
+            try {
+                upstream.soTimeout = 1500
+                val server = InetAddress.getByName(serverName)
+                upstream.send(DatagramPacket(query, query.size, server, 53))
+                val answer = ByteArray(4096)
+                val received = DatagramPacket(answer, answer.size)
+                upstream.receive(received)
+                return received.data.copyOf(received.length)
+            } catch (e: Exception) { /* Try the next upstream. */ }
+        }
+        return null
     }
 
     /**
@@ -335,6 +477,9 @@ class KidFortVpnService : VpnService() {
         const val ACTION_START = "kidfort.rarestudio.com.action.START_FILTER"
         const val ACTION_STOP = "kidfort.rarestudio.com.action.STOP_FILTER"
         const val EXTRA_PAUSED = "paused"
+        /** Round 18 item 111: last filter-failed alert, so a restart
+         * loop cannot spam the parent with the same alert. */
+        @Volatile private var lastFilterFailedAlertAt = 0L
         // Round 10 item 83: the keyword and domain lists live in
         // WebFilter now, so there is one list, not two copies.
 

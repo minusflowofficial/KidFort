@@ -44,4 +44,21 @@ object ScreenTime {
         val m = minutes % 60
         return if (h > 0) "${h}h ${m}m" else "${m}m"
     }
+
+    /**
+     * Round 18 item 113: exact foreground time from seconds,
+     * "1h 20m 32s", "4m 32s" or "45s". The old display only had
+     * whole minutes, so every app showed up to 59 seconds short
+     * and an app used for under a minute showed nothing at all.
+     */
+    fun formatSeconds(seconds: Int): String {
+        val h = seconds / 3600
+        val m = (seconds % 3600) / 60
+        val s = seconds % 60
+        return when {
+            h > 0 -> "${h}h ${m}m ${s}s"
+            m > 0 -> "${m}m ${s}s"
+            else -> "${s}s"
+        }
+    }
 }

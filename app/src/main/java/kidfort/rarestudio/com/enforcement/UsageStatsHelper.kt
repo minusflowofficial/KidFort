@@ -13,7 +13,14 @@ import android.content.pm.PackageManager
  * helper is wired to Room and verified on a real device.
  */
 class UsageStatsHelper(private val context: Context) {
-    data class AppUsage(val packageName: String, val appName: String, val minutes: Int)
+    /**
+     * Round 18 item 113: exact foreground seconds ride along
+     * with the whole minutes. minutes stays truncated, because
+     * the limit checks read it; seconds is the exact total the
+     * Screen Time screen shows, so no app loses up to 59 seconds
+     * to integer division any more.
+     */
+    data class AppUsage(val packageName: String, val appName: String, val minutes: Int, val seconds: Int = 0)
 
     fun hasUsageAccess(): Boolean {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -58,6 +65,18 @@ class UsageStatsHelper(private val context: Context) {
         // never reset at midnight.
         val midnight = calendar.timeInMillis
         return stats.filter { it.totalTimeInForeground > 0 && it.lastTimeUsed >= midnight }
+            // Round 18 item 113: KidFort itself and the system UI
+            // are not screen time. The enforcement path already
+            // excludes them from the daily total, but the display
+            // summed them, so the total on Screen Time was
+            // inflated by the parent's own time inside KidFort
+            // and by System UI time, and it disagreed with the
+            // total the daily limit enforces on. The launcher
+            // stays: home screen time is real usage.
+            .filterNot {
+                it.packageName.startsWith("kidfort.rarestudio.com") ||
+                    it.packageName == "com.android.systemui"
+            }
             .groupBy { it.packageName }
             .mapNotNull { (packageName, rows) ->
                 // Round 10 item 75: never show a raw package name
@@ -68,9 +87,18 @@ class UsageStatsHelper(private val context: Context) {
                 } catch (e: PackageManager.NameNotFoundException) { null }
                 val label = if (rawLabel != null && rawLabel != packageName) rawLabel
                     else kidfort.rarestudio.com.util.AppNames.cleanPackageName(packageName)
-                val minutes = (rows.sumOf { it.totalTimeInForeground } / 60_000L).toInt()
-                if (minutes <= 0) null else AppUsage(packageName, label, minutes)
-            }.sortedByDescending { it.minutes }
+                // Round 18 item 113: exact seconds, not truncated
+                // minutes. The old code divided by 60_000 and
+                // dropped the remainder, so every app lost up to
+                // 59 seconds, and any app used for under a minute
+                // vanished from Screen Time entirely (minutes 0
+                // was filtered out). minutes stays truncated for
+                // the limit checks that read it; the screen shows
+                // the exact seconds.
+                val totalSeconds = (rows.sumOf { it.totalTimeInForeground } / 1000L).toInt()
+                if (totalSeconds <= 0) null
+                else AppUsage(packageName, label, totalSeconds / 60, totalSeconds)
+            }.sortedByDescending { it.seconds }
     }
 
     /**

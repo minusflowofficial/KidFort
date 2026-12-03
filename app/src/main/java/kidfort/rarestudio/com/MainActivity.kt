@@ -73,6 +73,7 @@ import kidfort.rarestudio.com.ui.screens.ModeSelectScreen
 import kidfort.rarestudio.com.ui.screens.OnboardingScreen
 import kidfort.rarestudio.com.ui.screens.PairingCodeScreen
 import kidfort.rarestudio.com.ui.screens.PairingScreen
+import kidfort.rarestudio.com.ui.screens.ParentSelfieScreen
 import kidfort.rarestudio.com.ui.screens.PermissionChecklistScreen
 import kidfort.rarestudio.com.ui.screens.PinSetupScreen
 import kidfort.rarestudio.com.ui.screens.PinUnlockScreen
@@ -394,7 +395,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                         navController.navigate(
                             if (!state.authSignedIn) Screen.Auth.route
                             else if (hasParentUnlock) Screen.PinUnlock.route
-                            else Screen.PinSetup.route
+                            // Round 18 item 112: a signed-in parent
+                            // with no PIN yet registers first: selfie,
+                            // then PIN.
+                            else Screen.ParentSelfie.route
                         )
                     },
                     onChild = { navController.navigate(Screen.Pairing.route) },
@@ -419,7 +423,10 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                         navController.navigate(
                             if (!state.authSignedIn) Screen.Auth.route
                             else if (hasParentUnlock) Screen.PinUnlock.route
-                            else Screen.PinSetup.route
+                            // Round 18 item 112: a signed-in parent
+                            // with no PIN yet registers first: selfie,
+                            // then PIN.
+                            else Screen.ParentSelfie.route
                         )
                     },
                     onChild = { navController.navigate(Screen.Pairing.route) },
@@ -433,11 +440,25 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                     viewModel = viewModel,
                     onSignedIn = {
                         navController.navigate(
-                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                            // Round 18 item 112: first sign-in goes
+                            // to the registration selfie, then PIN
+                            // setup. A returning parent with a PIN
+                            // goes straight to unlock.
+                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.ParentSelfie.route
                         ) {
                             popUpTo(Screen.Auth.route) { inclusive = true }
                         }
                     },
+                    onBack = { navController.navigateUp() }
+                )
+            }
+            // Round 18 item 112: registration selfie, between
+            // sign-in and PIN setup. First the selfie, then the
+            // PIN. Skipping is allowed on the screen itself.
+            composable(Screen.ParentSelfie.route) {
+                ParentSelfieScreen(
+                    viewModel = viewModel,
+                    onDone = { navController.navigate(Screen.PinSetup.route) },
                     onBack = { navController.navigateUp() }
                 )
             }
@@ -600,11 +621,12 @@ fun KidFortNav(viewModel: KidFortViewModel = viewModel(), pendingOpenScreen: Str
                     viewModel,
                     // Child Mode back to Parent Mode: lock first,
                     // then unlock with the parent PIN or biometrics,
-                    // or set a PIN when none exists yet.
+                    // or register (selfie, then PIN) when no parent
+                    // credentials exist yet.
                     onParentMode = {
                         viewModel.lockParentMode()
                         navController.navigate(
-                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.PinSetup.route
+                            if (hasParentUnlock) Screen.PinUnlock.route else Screen.ParentSelfie.route
                         )
                     }
                 )

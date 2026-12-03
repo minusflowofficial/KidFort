@@ -100,6 +100,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.ui.InstalledAppUi
@@ -398,10 +399,26 @@ private fun PremiumDrawerContent(
             .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
     ) {
-        // Light-theme reference match: the drawer has no logo
-        // header. It starts with the Parent Account card, like
-        // the mockup. The updated wide logo stays visible in
-        // the Settings About dialog instead.
+        // Round 18 item 110: the sidebar top shows the KidFort
+        // icon and name, above the Parent Account card. Round 16
+        // removed the wide-logo header to match the mockup, but
+        // the user wants the icon and name here, so they are back
+        // as a compact header row, not a full logo banner.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShieldIcon(sizeDp = 40, monochrome = true)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "KidFort",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         // Round 9 item 52, new reference: Parent Account card.
         // Avatar, "Parent Account", email, pencil to edit, and a
         // "Manage profile" row below a divider.
@@ -693,10 +710,14 @@ fun HomeScreen(
         // the Calm Monochrome Studio mockup. The shield is
         // greyscale here, like the mockup. Tapping the shield
         // and name opens the drawer, the bell opens Alerts.
+        // Round 18 item 109: the top name and shield were far
+        // too small. The shield is 44dp now and the name is a
+        // 26sp SemiBold headline, so the header branding is
+        // clearly visible, like the reference mockup.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(64.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -704,11 +725,11 @@ fun HomeScreen(
                 modifier = Modifier.clickable { drawerScope.launch { drawerState.open() } },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ShieldIcon(sizeDp = 28, monochrome = true)
+                ShieldIcon(sizeDp = 44, monochrome = true)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = "KidFort",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -746,19 +767,30 @@ fun HomeScreen(
                 sizeDp = 48
             )
             Spacer(Modifier.width(12.dp))
-            Column {
+            // Round 18 item 108a: this Column had no weight, so
+            // in the Row it was measured at the full Row width and
+            // the subtitle was clipped by the avatar width at the
+            // right edge ("1 connected devic..."). With weight it
+            // takes only the space left after the avatar, and both
+            // lines ellipsize cleanly instead of running off the
+            // screen.
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     // Round 10 item 69: greet by the account name,
                     // never a generic "Hello, Parent!".
                     stringResource(R.string.hello_name, state.parentDisplayName),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(R.string.home_protections_active_device),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = LocalKidFortColors.current.textMuted
+                    color = LocalKidFortColors.current.textMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -1064,6 +1096,20 @@ fun ScreenTimeScreen(
         viewModel.loadUsageToday()
         viewModel.refreshWeeklyReport()
     }
+    // Round 18 item 113: re-read usage every 30 seconds while
+    // the screen stays open. The old screen loaded once on
+    // entry, so the numbers froze the moment the screen opened
+    // and the parent watched a stale total while apps kept
+    // running. UsageStats itself still lags the live second by
+    // a couple of minutes on some phones: that is the system's
+    // aggregation, not KidFort rounding, and the screen shows
+    // the exact numbers the system has reported so far.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            viewModel.loadUsageToday()
+        }
+    }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         KidFortTopBar(title = stringResource(R.string.screen_time), onBackClick = onBack)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -1094,7 +1140,10 @@ fun ScreenTimeScreen(
                 ) {
                     ProgressRing(
                         fraction = if (effectiveLimit > 0) state.usedMinutesToday.toFloat() / effectiveLimit else 0f,
-                        centreText = ScreenTime.formatMinutes(state.usedMinutesToday),
+                        // Round 18 item 113: the ring centre shows
+                        // the exact seconds today, not truncated
+                        // whole minutes.
+                        centreText = ScreenTime.formatSeconds(state.usedSecondsToday),
                         label = stringResource(R.string.of_0, ScreenTime.formatMinutes(effectiveLimit))
                     )
                 }
@@ -1223,13 +1272,20 @@ fun ScreenTimeScreen(
                             )
                         } else {
                             Text(
-                                stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatMinutes(state.usedMinutesToday), ScreenTime.formatMinutes(state.remainingMinutes)),
+                                // Round 18 item 113: the used total
+                                // is exact seconds; the remaining
+                                // minutes stay whole minutes.
+                                stringResource(R.string.screen_time_today_0_used_1_left, ScreenTime.formatSeconds(state.usedSecondsToday), ScreenTime.formatMinutes(state.remainingMinutes)),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             state.topApps.forEach { app ->
                                 Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(app.appName, style = MaterialTheme.typography.bodyMedium)
-                                    Text(ScreenTime.formatMinutes(app.minutes), style = MaterialTheme.typography.bodyMedium)
+                                    // Round 18 item 113: exact
+                                    // seconds per app, so a 45
+                                    // second check shows "45s"
+                                    // instead of vanishing.
+                                    Text(ScreenTime.formatSeconds(app.seconds), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }

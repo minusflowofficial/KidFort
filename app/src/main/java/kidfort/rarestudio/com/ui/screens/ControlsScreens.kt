@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kidfort.rarestudio.com.R
 import kidfort.rarestudio.com.enforcement.LiveFrameStore
@@ -128,6 +130,14 @@ fun ControlsScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Round 18 item 108c: the floating reels counter
+            // pill sits over the top of this screen, and the
+            // Protection card used to start right under the top
+            // bar, so its title was covered by the pill at rest.
+            // This spacer moves the first card below the pill
+            // band, so the title is fully visible on entry.
+            // The pill itself is untouched: it floats by design.
+            Spacer(Modifier.height(72.dp))
             // Light-theme reference match: the Protection master
             // switch moved here from the Home card. Turning it
             // off pauses rules, blocking and monitoring.
@@ -433,6 +443,17 @@ fun ControlsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        // Round 18 item 111: ON means armed, not
+                        // blocking. Say so on the card, so the
+                        // parent knows turning it on bans nothing
+                        // by itself: a site is blocked only when
+                        // it is actually opened.
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.web_filter_armed_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
                     }
                     Switch(
                         checked = state.webFilterEnabled,
@@ -601,7 +622,13 @@ private fun modeStatusText(enabled: Boolean, activeNow: Boolean, startsAt: Strin
     }
 }
 
-/** Round 17 item 107: a time button for a mode window. */
+/** Round 18 item 108d: a time button for a mode window. The old
+ * one put "Bedtime starts: 9:00 PM" on one line inside a
+ * KidFortSecondaryButton whose text wraps inside a fixed-height
+ * pill, so the text wrapped to two lines and overflowed the pill.
+ * This one is two short lines that can never wrap: the label in
+ * small muted text, the time in SemiBold below it, each a single
+ * line that ellipsizes instead of overflowing. */
 @Composable
 private fun TimeButton(
     label: String,
@@ -609,11 +636,37 @@ private fun TimeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    KidFortSecondaryButton(
-        text = "$label: $time",
-        onClick = onClick,
+    Box(
         modifier = modifier
-    )
+            .height(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalKidFortColors.current.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 /**

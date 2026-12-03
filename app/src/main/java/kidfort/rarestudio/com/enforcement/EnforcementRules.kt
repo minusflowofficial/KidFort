@@ -28,9 +28,10 @@ import java.util.Calendar
 data class EnforcementSnapshot(
     val childId: String,
     /** True when no child profile exists and the rules belong to the
-     * person using this phone themselves (self mode). Child-only
-     * rules (daily limit, bedtime, school, study, per-app limits)
-     * do not apply in self mode; the reels limit does. */
+     * person using this phone themselves (self mode). Bedtime,
+     * school and study modes apply in self mode too, from the
+     * DataStore windows, since round 17 item 107. The reels limit
+     * applies as well. */
     val isSelf: Boolean,
     val blockedPackages: Set<String>,
     val perAppLimits: Map<String, Int>,
@@ -208,17 +209,31 @@ object EnforcementRules {
         val reelsScrollToday = try { reels.scrollReelsToday(subjectId) } catch (e: Exception) { 0 }
         val reelsAllowed = try { reels.allowed(subjectId) } catch (e: Exception) { true }
         val reelsTimeLimitMinutes = try { reels.timeLimit(subjectId) } catch (e: Exception) { 0 }
+        // Round 18 item 107: read the mode switches BEFORE the
+        // nothing-set check below. The old code never looked at
+        // them here, so on a phone with no child profile a Bedtime
+        // or School window that was set and switched on still
+        // returned null from load(), and the watch service and the
+        // worker both returned early before blockReason was ever
+        // called. The times were saved, the switches showed on,
+        // and nothing enforced. That is exactly the bug Azhar
+        // Bhai reported: times set, modes never enforce.
+        val bedtimeOn = try { prefs.bedtimeEnabled.first() } catch (e: Exception) { true }
+        val schoolOn = try { prefs.schoolModeEnabled.first() } catch (e: Exception) { false }
+        val studyOn = try { prefs.studyModeEnabled.first() } catch (e: Exception) { false }
         // In self mode there is no child profile, so return null
         // only when nothing is set at all: no blocked app, no
         // per-app limit, no daily limit, no reels limit or time
-        // limit, and reels allowed. A set daily limit or a blocked
-        // app still needs a snapshot, or the watch service would
-        // have no rules and enforce nothing.
+        // limit, reels allowed, and no mode switched on. A set
+        // daily limit, a blocked app or a mode that is on still
+        // needs a snapshot, or the watch service would have no
+        // rules and enforce nothing.
         val selfDailyLimitMinutes = if (child == null) {
             try { prefs.selfDailyLimitMinutes.first() } catch (e: Exception) { 0 }
         } else 0
         if (child == null && rules.isEmpty() && reelsLimit <= 0 && reelsTimeLimitMinutes <= 0 &&
-            reelsAllowed && selfDailyLimitMinutes <= 0
+            reelsAllowed && selfDailyLimitMinutes <= 0 &&
+            !bedtimeOn && !schoolOn && !studyOn
         ) return null
         return EnforcementSnapshot(
             childId = subjectId,
@@ -242,13 +257,16 @@ object EnforcementRules {
             // The old code forced all three modes off whenever
             // there was no child, so the switches on the Controls
             // screen did nothing on a phone with no child added.
-            bedtimeEnabled = prefs.bedtimeEnabled.first(),
+            // Round 18 item 107: the switches are the ones read
+            // before the nothing-set check above, so the snapshot
+            // and the check can never disagree about them.
+            bedtimeEnabled = bedtimeOn,
             bedtimeStart = child?.bedtimeStart ?: prefs.bedtimeStart.first(),
             bedtimeEnd = child?.bedtimeEnd ?: prefs.bedtimeEnd.first(),
-            schoolEnabled = prefs.schoolModeEnabled.first(),
+            schoolEnabled = schoolOn,
             schoolStart = child?.schoolStart ?: prefs.schoolStart.first(),
             schoolEnd = child?.schoolEnd ?: prefs.schoolEnd.first(),
-            studyEnabled = prefs.studyModeEnabled.first(),
+            studyEnabled = studyOn,
             allowedPackages = prefs.allowedLearningPackages.first(),
             studyPackages = prefs.studyPackages.first(),
             reelsLimit = reelsLimit,

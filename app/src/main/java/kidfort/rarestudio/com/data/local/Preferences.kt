@@ -42,6 +42,11 @@ class KidFortPreferences(private val context: Context) {
         // offline too and survives a restart.
         val PROFILE_PHOTO_URL = stringPreferencesKey("profile_photo_url")
         val PROFILE_PHOTO_LOCAL_PATH = stringPreferencesKey("profile_photo_local_path")
+        // Round 18 item 112: the registration selfie, stored like
+        // the profile photo: a Firebase Storage URL plus a cached
+        // local copy, so it shows offline too.
+        val PARENT_SELFIE_URL = stringPreferencesKey("parent_selfie_url")
+        val PARENT_SELFIE_LOCAL_PATH = stringPreferencesKey("parent_selfie_local_path")
         // Update source: the owner publishes an update.json file
         // next to the APK. Empty until the owner sets it, so the
         // app never checks an invented URL.
@@ -136,6 +141,9 @@ class KidFortPreferences(private val context: Context) {
     // Round 10 item 76: the parent profile photo, cached locally.
     val profilePhotoUrl: Flow<String?> = context.dataStore.data.map { it[PROFILE_PHOTO_URL] }
     val profilePhotoLocalPath: Flow<String?> = context.dataStore.data.map { it[PROFILE_PHOTO_LOCAL_PATH] }
+    // Round 18 item 112: the registration selfie, cached locally.
+    val parentSelfieUrl: Flow<String?> = context.dataStore.data.map { it[PARENT_SELFIE_URL] }
+    val parentSelfieLocalPath: Flow<String?> = context.dataStore.data.map { it[PARENT_SELFIE_LOCAL_PATH] }
     /** Internet pause, persisted so the Home toggle survives a restart (Milestone 2). */
     val internetPaused: Flow<Boolean> = context.dataStore.data.map { it[INTERNET_PAUSED] ?: false }
     /** Master protection switch, on by default. */
@@ -183,6 +191,14 @@ class KidFortPreferences(private val context: Context) {
         context.dataStore.edit {
             if (url == null) it.remove(PROFILE_PHOTO_URL) else it[PROFILE_PHOTO_URL] = url
             if (localPath == null) it.remove(PROFILE_PHOTO_LOCAL_PATH) else it[PROFILE_PHOTO_LOCAL_PATH] = localPath
+        }
+    }
+    // Round 18 item 112: save the registration selfie URL from
+    // Firebase Storage and the cached copy on this phone.
+    suspend fun setParentSelfie(url: String?, localPath: String?) {
+        context.dataStore.edit {
+            if (url == null) it.remove(PARENT_SELFIE_URL) else it[PARENT_SELFIE_URL] = url
+            if (localPath == null) it.remove(PARENT_SELFIE_LOCAL_PATH) else it[PARENT_SELFIE_LOCAL_PATH] = localPath
         }
     }
     suspend fun setInternetPaused(paused: Boolean) { context.dataStore.edit { it[INTERNET_PAUSED] = paused } }

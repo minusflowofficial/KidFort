@@ -2,7 +2,12 @@ package kidfort.rarestudio.com.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,11 +54,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,7 +81,10 @@ import kidfort.rarestudio.com.ui.components.KidFortWordmark
 import kidfort.rarestudio.com.ui.components.ShieldIcon
 import kidfort.rarestudio.com.ui.components.KidFortSecondaryButton
 import kidfort.rarestudio.com.ui.theme.LocalKidFortColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 
 // Starting screens, structural clone of RareVid's SplashScreen and
@@ -904,6 +916,176 @@ fun PinSetupScreen(
     }
 }
 
+/**
+ * Round 18 item 112: the registration selfie step. It runs
+ * between sign-in and PIN setup: first the parent takes a
+ * selfie, then they set the PIN. The photo is picked from the
+ * gallery (the same GetContent picker the reset flow uses), so
+ * no camera permission or FileProvider is needed. The selfie is
+ * saved by the ViewModel to the local cache and to Firebase
+ * Storage under the signed-in account, as the parent's
+ * registered identity. Skipping is allowed: the selfie is a
+ * verification photo, not a gate, and a parent who skips can
+ * add one later from the Profile screen. Honest limit, shown
+ * on the screen itself: the selfie is not a face match.
+ * Unlocking still needs the PIN or fingerprint.
+ */
+@Composable
+fun ParentSelfieScreen(
+    viewModel: KidFortViewModel,
+    onDone: () -> Unit,
+    onBack: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selfieUri by remember { mutableStateOf<Uri?>(null) }
+    var selfieBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        selfieUri = uri
+        error = null
+        scope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                try {
+                    val input = context.contentResolver.openInputStream(uri)
+                    val decoded = BitmapFactory.decodeStream(input)
+                    input?.close()
+                    decoded
+                } catch (e: Exception) { null }
+            }
+            selfieBitmap = bitmap
+        }
+    }
+    fun saveSelfie() {
+        val uri = selfieUri
+        if (uri == null) {
+            error = context.getString(R.string.selfie_needed_to_continue)
+            return
+        }
+        if (saving) return
+        error = null
+        saving = true
+        viewModel.saveParentSelfie(uri) { saved ->
+            saving = false
+            if (saved) onDone()
+            else error = context.getString(R.string.could_not_save_selfie)
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.Start
+    ) {
+        Spacer(Modifier.height(16.dp))
+        AuthBackButton(onBack)
+        Spacer(Modifier.height(48.dp))
+        AnimatedVisibility(visible = visible, enter = fadeEnter(0)) {
+            Column {
+                Text(
+                    stringResource(R.string.parent_selfie_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.parent_selfie_desc),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LocalKidFortColors.current.textMuted
+                )
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        AnimatedVisibility(visible = visible, enter = fadeEnter(150)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(160.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val bitmap = selfieBitmap
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Filled.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(72.dp),
+                            tint = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                KidFortSecondaryButton(
+                    text = stringResource(
+                        if (selfieUri == null) R.string.take_selfie else R.string.retake_selfie
+                    ),
+                    onClick = { picker.launch("image/*") },
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
+                GradientButton(
+                    text = stringResource(R.string.save_selfie_and_continue),
+                    onClick = { saveSelfie() },
+                    enabled = !saving && selfieUri != null,
+                    heightDp = 56
+                )
+                if (saving) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.saving_your_selfie),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalKidFortColors.current.textMuted
+                        )
+                    }
+                }
+                if (error != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(error!!, color = MaterialTheme.colorScheme.error)
+                }
+                Spacer(Modifier.height(14.dp))
+                OrDivider()
+                Spacer(Modifier.height(14.dp))
+                KidFortSecondaryButton(
+                    text = stringResource(R.string.skip_for_now),
+                    onClick = onDone,
+                    heightDp = 56
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    stringResource(R.string.parent_selfie_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKidFortColors.current.textMuted,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
 /** Opens the system screen that enrolls a fingerprint or face, with a fallback to Security settings. */
 private fun openBiometricSettings(context: Context) {
     val targets = listOf(
@@ -928,10 +1110,28 @@ fun PinUnlockScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val state by viewModel.state.collectAsState()
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var verifying by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
+    // Round 18 item 112: unlock-with-selfie record state. The
+    // picker saves the new selfie as a verification record and
+    // the info line tells the parent the PIN is still needed.
+    var info by remember { mutableStateOf<String?>(null) }
+    var savingSelfie by remember { mutableStateOf(false) }
+    val selfieUnlockPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (savingSelfie) return@rememberLauncherForActivityResult
+        savingSelfie = true
+        viewModel.saveSelfieUnlockRecord(uri) { saved ->
+            savingSelfie = false
+            if (saved) info = context.getString(R.string.selfie_saved_enter_pin)
+            else error = context.getString(R.string.could_not_save_selfie_record)
+        }
+    }
     LaunchedEffect(Unit) { visible = true }
     // Round 13 item 92: one submit path shared by the Unlock
     // button, the keyboard Done key and the 4th digit. The old
@@ -1000,6 +1200,15 @@ fun PinUnlockScreen(
                     Spacer(Modifier.height(14.dp))
                     Text(error!!, color = MaterialTheme.colorScheme.error)
                 }
+                if (info != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        info!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalKidFortColors.current.textMuted,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 if (verifying) {
                     Spacer(Modifier.height(14.dp))
                     CircularProgressIndicator(modifier = Modifier.size(32.dp))
@@ -1019,6 +1228,19 @@ fun PinUnlockScreen(
                     onClick = onBiometric,
                     heightDp = 56
                 )
+                // Round 18 item 112: unlock with selfie, shown only
+                // when a registration selfie exists. It saves the
+                // new selfie as a verification record and then the
+                // parent still enters the PIN: the selfie alone
+                // never unlocks, because KidFort does no face match.
+                if (state.parentSelfieUrl != null || state.parentSelfieLocalPath != null) {
+                    Spacer(Modifier.height(14.dp))
+                    KidFortSecondaryButton(
+                        text = stringResource(R.string.unlock_with_selfie),
+                        onClick = { selfieUnlockPicker.launch("image/*") },
+                        heightDp = 56
+                    )
+                }
                 // Round 14 item 95: show the real biometric state
                 // instead of a dead button. When no fingerprint is
                 // enrolled, say so plainly and offer the Settings

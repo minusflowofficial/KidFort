@@ -798,6 +798,22 @@
     <string name="school_start_label">School starts</string>
     <string name="school_end_label">School ends</string>
     <string name="choose_study_apps">Choose study apps</string>
+    <!-- Round 18, items 108, 111 and 112. No em dashes. -->
+    <string name="web_filter_armed_note">On means armed: nothing is blocked until a blocked site is actually opened.</string>
+    <string name="web_filter_could_not_reach_dns">Web Filter could not reach the internet address book, so it stayed off and the internet keeps working.</string>
+    <string name="web_filter_stopped_dns_failed">Web Filter stopped because it could not reach the internet address book. The internet keeps working.</string>
+    <string name="parent_selfie_title">Take your selfie</string>
+    <string name="parent_selfie_desc">First, take a selfie so KidFort knows who the parent is. Your photo is saved as your registered identity. Then you set your PIN.</string>
+    <string name="parent_selfie_note">Your selfie is a verification photo. It is not a face match: unlocking still needs your PIN or fingerprint.</string>
+    <string name="take_selfie">Take selfie</string>
+    <string name="retake_selfie">Retake selfie</string>
+    <string name="save_selfie_and_continue">Save selfie and continue</string>
+    <string name="saving_your_selfie">Saving your selfie...</string>
+    <string name="could_not_save_selfie">Could not save the selfie. Try again.</string>
+    <string name="selfie_needed_to_continue">Take a selfie first, or skip for now.</string>
+    <string name="unlock_with_selfie">Unlock with selfie</string>
+    <string name="selfie_saved_enter_pin">Selfie saved as a verification record. Enter your PIN to unlock.</string>
+    <string name="could_not_save_selfie_record">Could not save the selfie. Try again, or use your PIN.</string>
     <string name="choose_learning_apps">Choose learning apps</string>
     <string name="no_apps_chosen_yet">No apps chosen yet. Choose apps below or the mode locks everything.</string>
     <string name="apps_chosen_count">%1$d apps chosen</string>

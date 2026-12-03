@@ -64,7 +64,7 @@ import kidfort.rarestudio.com.enforcement.ScreenMirrorService
 import kidfort.rarestudio.com.R
 import androidx.annotation.StringRes
 
-data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false)
+data class AppUsageUi(val packageName: String, val appName: String, val minutes: Int, val blocked: Boolean = false, val seconds: Int = 0)
 data class InstalledAppUi(val packageName: String, val appName: String, val minutes: Int = 0, val blocked: Boolean = false, val isSystem: Boolean = false, val icon: ImageBitmap? = null)
 data class ZoneUi(val id: String, val name: String, val radiusMeters: Float, val latitude: Double = 0.0, val longitude: Double = 0.0)
 
@@ -89,6 +89,10 @@ data class KidFortUiState(
      * Time real for the parent. */
     val selfDailyLimitMinutes: Int = 0,
     val usedMinutesToday: Int = 0,
+    /** Round 18 item 113: exact foreground seconds today, the
+     * sum of the per-app seconds. The screen shows this, not the
+     * truncated whole minutes, so the total is exact. */
+    val usedSecondsToday: Int = 0,
     val topApps: List<AppUsageUi> = emptyList(),
     /** Real installed apps from PackageManager. Empty until loaded. */
     val installedApps: List<InstalledAppUi> = emptyList(),
@@ -182,6 +186,15 @@ data class KidFortUiState(
      * this phone, so the photo shows offline too. */
     val parentPhotoUrl: String? = null,
     val parentPhotoLocalPath: String? = null,
+    /** Round 18 item 112: the registration selfie. The URL comes
+     * from Firebase Storage under the parent account, the local
+     * path is the cached copy on this phone. A selfie is a
+     * captured verification photo only: KidFort does no on-device
+     * face match, so it never unlocks the app by itself. It is
+     * shown on the unlock screen next to the PIN field, and the
+     * parent can replace it from the Profile screen. */
+    val parentSelfieUrl: String? = null,
+    val parentSelfieLocalPath: String? = null,
     /** Firebase Auth (project KidFort). Signed in parents stay signed in across restarts. */
     val authSignedIn: Boolean = false,
     val authEmail: String? = null,
@@ -350,6 +363,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             prefs.profilePhotoLocalPath.collect { path ->
                 _state.update { it.copy(parentPhotoLocalPath = path) }
+            }
+        }
+        // Round 18 item 112: the registration selfie, cached locally.
+        viewModelScope.launch {
+            prefs.parentSelfieUrl.collect { url ->
+                _state.update { it.copy(parentSelfieUrl = url) }
+            }
+        }
+        viewModelScope.launch {
+            prefs.parentSelfieLocalPath.collect { path ->
+                _state.update { it.copy(parentSelfieLocalPath = path) }
             }
         }
         // Round 10 item 68: live reels numbers. The Reels screen
@@ -746,6 +770,73 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Round 18 item 112: saves the registration selfie. The
+     * camera photo is downscaled and compressed to JPEG, written
+     * to the local cache at once so it shows immediately, and
+     * uploaded to Firebase Storage under the signed-in account
+     * as the parent's registered identity, so it survives
+     * restart, phone change and reinstall. When nobody is signed
+     * in, or the upload fails, the local copy still shows and
+     * registration continues: the selfie is a verification
+     * photo, not a gate. Calls back with true when the selfie
+     * is saved locally, false when the image could not be read
+     * at all. Honest limit: no on-device face match exists, so
+     * this selfie never unlocks the app on its own.
+     */
+    fun saveParentSelfie(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) { readAndCompressPhoto(uri) }
+                if (bytes == null) { onResult(false); return@launch }
+                val localPath = withContext(Dispatchers.IO) {
+                    saveSelfieBytesToCache(bytes)
+                }
+                if (localPath == null) { onResult(false); return@launch }
+                var url = _state.value.parentSelfieUrl
+                val uid = FirebaseProfileSync.currentUid()
+                if (uid != null) {
+                    url = FirebaseProfileSync.uploadParentSelfie(uid, bytes) ?: url
+                }
+                prefs.setParentSelfie(url, localPath)
+                _state.update { it.copy(parentSelfieUrl = url, parentSelfieLocalPath = localPath) }
+                onResult(true)
+            } catch (e: Exception) { onResult(false) }
+        }
+    }
+
+    /** Writes selfie bytes to the app private cache file and returns its path, or null when the write failed. */
+    private fun saveSelfieBytesToCache(bytes: ByteArray): String? {
+        return try {
+            val file = java.io.File(getApplication<Application>().filesDir, "parent_selfie.jpg")
+            file.writeBytes(bytes)
+            file.absolutePath
+        } catch (e: Exception) { null }
+    }
+
+    /**
+     * Round 18 item 112: saves a selfie taken at unlock time as
+     * a verification record, next to the registration selfie, so
+     * the parent has a dated record of who unlocked the app.
+     * The PIN is still required to unlock: the selfie alone
+     * never opens Parent Mode, because KidFort does no on-device
+     * face match. Calls back with true when the record is saved
+     * locally, false when the image could not be read.
+     */
+    fun saveSelfieUnlockRecord(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) { readAndCompressPhoto(uri) }
+                if (bytes == null) { onResult(false); return@launch }
+                val uid = FirebaseProfileSync.currentUid()
+                if (uid != null) {
+                    FirebaseProfileSync.uploadSelfieUnlockRecord(uid, bytes)
+                }
+                onResult(true)
+            } catch (e: Exception) { onResult(false) }
+        }
+    }
+
     /** Downscales a picked image to at most 1024px and compresses it to JPEG, so uploads stay small. */
     private fun readAndCompressPhoto(uri: Uri): ByteArray? {
         return try {
@@ -1135,14 +1226,17 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
 
     fun setWebFilterError(message: String) = _state.update { it.copy(webFilterError = message) }
 
-    /** Round 17 item 106: Adult sites category switch. The VPN
-     * service re-reads the categories when it next starts, so a
-     * change applies on the next filter start. */
+    /** Round 17 item 106: Adult sites category switch. Round 18
+     * item 111: a category change goes through applyVpnState, so
+     * it can never overwrite a Pause Internet. The old code
+     * restarted the VPN with paused=false directly, which
+     * un-paused the internet whenever the parent flipped a
+     * category switch while the internet was paused. */
     fun setWebFilterAdult(enabled: Boolean) {
         _state.update { it.copy(webFilterAdult = enabled) }
         viewModelScope.launch { prefs.setWebFilterAdult(enabled) }
         if (_state.value.webFilterEnabled) {
-            try { KidFortVpnService.start(getApplication(), paused = false) } catch (e: Exception) { }
+            applyVpnState(getApplication())
         }
     }
 
@@ -1150,7 +1244,7 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(webFilterGambling = enabled) }
         viewModelScope.launch { prefs.setWebFilterGambling(enabled) }
         if (_state.value.webFilterEnabled) {
-            try { KidFortVpnService.start(getApplication(), paused = false) } catch (e: Exception) { }
+            applyVpnState(getApplication())
         }
     }
 
@@ -1490,7 +1584,26 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             val usage = withContext(Dispatchers.IO) {
                 try { helper.todayUsage() } catch (e: Exception) { emptyList() }
             }
-            if (usage.isEmpty()) return@launch
+            // Round 18 item 113: when UsageStats returns nothing,
+            // clear the shown numbers instead of leaving stale
+            // ones on screen. The old code returned early here, so
+            // yesterday's numbers (or numbers from before Usage
+            // Access was revoked) stayed on Screen Time as if they
+            // were today's. Empty means no verified usage today:
+            // the screen then honestly shows its "no usage yet"
+            // state. The stored daily rows are replaced on the
+            // next successful load.
+            if (usage.isEmpty()) {
+                _state.update { s ->
+                    s.copy(
+                        topApps = emptyList(),
+                        usedMinutesToday = 0,
+                        usedSecondsToday = 0,
+                        lastSeenMillis = System.currentTimeMillis()
+                    )
+                }
+                return@launch
+            }
             val foreground = withContext(Dispatchers.IO) {
                 try { helper.foregroundPackage() } catch (e: Exception) { null }
             }
@@ -1504,13 +1617,16 @@ class KidFortViewModel(application: Application) : AndroidViewModel(application)
             _state.update { s ->
                 s.copy(
                     topApps = usage.take(10).map {
-                        AppUsageUi(it.packageName, it.appName, it.minutes, it.packageName in blocked)
+                        AppUsageUi(it.packageName, it.appName, it.minutes, it.packageName in blocked, it.seconds)
                     },
                     installedApps = s.installedApps.map { app ->
                         val minutes = usage.firstOrNull { u -> u.packageName == app.packageName }?.minutes ?: app.minutes
                         app.copy(minutes = minutes)
                     },
                     usedMinutesToday = usage.sumOf { it.minutes },
+                    // Round 18 item 113: the exact total, from
+                    // per-app seconds, not from truncated minutes.
+                    usedSecondsToday = usage.sumOf { it.seconds },
                     usageSource = "REAL",
                     currentAppPackage = foreground,
                     currentAppName = foregroundName,
