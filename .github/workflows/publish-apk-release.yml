@@ -6,11 +6,11 @@ on:
       run_id:
         description: 'Android CI run id to publish (e.g. 46056016588)'
         required: true
-        default: '46971208843'
+        default: '47185290469'
       tag:
         description: 'Release tag'
         required: true
-        default: 'v1.0.0-run136'
+        default: 'v1.0.0-run138'
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           APK=$(find apk -name '*.apk' | head -n 1)
           echo "APK=$APK"
           ls -lh "$APK"
-          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #136 - Add black and white launcher icon (round 17)" --notes "Debug APK for KidFort Run #136 (Android CI run 46971208843). Add black and white launcher icon (round 17). Commit 69d019f3d172e886854911f00a458a0e4c32f01e."
+          gh release create "${{ inputs.tag }}" "$APK" --title "KidFort Run #138 - KidFort fix round 18 (items 107-113): Bedtime/School modes enforce in self mode, Home/Controls overlap fixes, bigger top branding, drawer icon and name, Web Filter armed-only with fail-open DNS, parent selfie registration and unlock record, exact Screen Time seconds" --notes "Debug APK for KidFort Run #138 (Android CI run 47185290469). KidFort fix round 18 (items 107-113): Bedtime/School modes enforce in self mode, Home/Controls overlap fixes, bigger top branding, drawer icon and name, Web Filter armed-only with fail-open DNS, parent selfie registration and unlock record, exact Screen Time seconds. Commit 831825a151ef5d69ecb961243c824f0bbf55ac82."
